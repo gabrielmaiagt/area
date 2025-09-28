@@ -215,7 +215,7 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
         return null;
     }
     
-    const profileAvatar = user.avatarUrl ? { imageUrl: user.avatarUrl } : PlaceHolderImages.find(img => img.id === user.avatarId);
+    const profileAvatar = user.avatarUrl ? { imageUrl: user.avatarUrl, description: user.name, imageHint: "profile picture" } : PlaceHolderImages.find(img => img.id === user.avatarId);
     const profileBanner = PlaceHolderImages.find(img => img.id === 'profile-banner');
 
   return (

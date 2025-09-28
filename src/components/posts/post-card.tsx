@@ -41,7 +41,7 @@ export function PostCard({ post, currentUserId }: PostCardProps) {
   const [isBookmarked, setIsBookmarked] = useState(post.currentUserHasBookmarked);
   const [likeCount, setLikeCount] = useState(post.likes.length);
 
-  const authorAvatar = post.author.avatarUrl ? { imageUrl: post.author.avatarUrl } : PlaceHolderImages.find(img => img.id === post.author.avatarId);
+  const authorAvatar = post.author.avatarUrl ? { imageUrl: post.author.avatarUrl, description: post.author.name, imageHint: "profile picture" } : PlaceHolderImages.find(img => img.id === post.author.avatarId);
   const postImage = post.image ? PlaceHolderImages.find(img => img.id === post.image) : null;
   
   let formattedDate = 'agora';

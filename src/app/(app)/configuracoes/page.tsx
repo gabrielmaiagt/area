@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
 import { db, storage } from "@/lib/firebase";
-import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
+import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -47,10 +47,9 @@ export default function SettingsPage() {
     },
   });
 
-  useEffect(() => {
-    const fetchUserData = async () => {
+  const fetchUserData = async () => {
       if (!userId) return;
-      setLoading(true);
+      if(!loading) setLoading(true);
       try {
         const userRef = doc(db, "users", userId);
         const userSnap = await getDoc(userRef);
@@ -89,6 +88,7 @@ export default function SettingsPage() {
       }
     };
 
+  useEffect(() => {
     fetchUserData();
   }, [userId, form, toast]);
   
@@ -158,28 +158,6 @@ export default function SettingsPage() {
       setIsSaving(false);
     }
   };
-
-  // Function to re-fetch user data to revert avatar preview on error
-    const fetchUserData = async () => {
-        if (!userId) return;
-        try {
-            const userRef = doc(db, "users", userId);
-            const userSnap = await getDoc(userRef);
-            if (userSnap.exists()) {
-                const userData = userSnap.data();
-                 if (userData.avatarUrl) {
-                    setAvatarPreview(userData.avatarUrl);
-                } else {
-                    const avatarId = userData.avatarId || "profile-avatar-large";
-                    const avatar = PlaceHolderImages.find(img => img.id === avatarId);
-                    if (avatar) setAvatarPreview(avatar.imageUrl);
-                }
-            }
-        } catch (error) {
-            console.error("Error refetching user data:", error);
-        }
-    };
-
 
   if (loading) {
       return (

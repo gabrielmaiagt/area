@@ -109,7 +109,7 @@ function PostComposer() {
         }
     };
 
-    const userAvatar = userData?.avatarUrl ? { imageUrl: userData.avatarUrl } : PlaceHolderImages.find(img => img.id === (userData?.avatarId || 'user-avatar-40'));
+    const userAvatar = userData?.avatarUrl ? { imageUrl: userData.avatarUrl, description: "User Avatar" } : PlaceHolderImages.find(img => img.id === (userData?.avatarId || 'user-avatar-40'));
 
     return (
         <Card className="mb-8 rounded-2xl bg-card/70 backdrop-blur-xl border-border/20">
