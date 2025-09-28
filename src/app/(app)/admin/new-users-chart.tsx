@@ -34,7 +34,6 @@ export function NewUsersChart({ data }: { data: ChartData }) {
                     fontSize={12} 
                     tickLine={false} 
                     axisLine={false}
-                    domain={['dataMin - 5', 'dataMax + 5']}
                     allowDecimals={false}
                 />
                 <Tooltip 
