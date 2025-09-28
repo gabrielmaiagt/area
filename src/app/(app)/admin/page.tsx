@@ -1,11 +1,12 @@
 
+
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { BookOpen, MessageSquare, Users } from "lucide-react";
 import { NewUsersChart } from "./new-users-chart";
 import { db } from "@/lib/firebase";
 import { collection, getDocs, getCountFromServer, query, orderBy, limit, where, Timestamp } from "firebase/firestore";
-import { subMonths, format, startOfMonth, endOfMonth, formatDistanceToNow } from 'date-fns';
+import { subMonths, format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from "@/lib/utils";
 
@@ -200,7 +201,7 @@ export default async function AdminDashboardPage() {
           <CardContent>
             <div className="space-y-4">
               {recentUsers.map(user => {
-                const timeSince = formatDistanceToNow(user.createdAt, { addSuffix: true, locale: ptBR });
+                const formattedDate = format(user.createdAt, "HH:mm dd/MM", { locale: ptBR });
                 return (
                   <div key={user.id} className="flex items-center gap-4">
                     <Avatar className="h-9 w-9 flex-shrink-0">
@@ -214,7 +215,7 @@ export default async function AdminDashboardPage() {
                       </p>
                     </div>
                     <div className="flex-shrink-0 ml-auto text-right">
-                       <p className="text-sm font-medium whitespace-nowrap">{timeSince}</p>
+                       <p className="text-sm font-medium whitespace-nowrap text-muted-foreground">{formattedDate}</p>
                     </div>
                   </div>
                 );
