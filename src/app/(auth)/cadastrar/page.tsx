@@ -14,10 +14,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { db } from "@/lib/firebase";
-import { collection, addDoc, query, where, getDocs, serverTimestamp } from "firebase/firestore";
+import { db, storage } from "@/lib/firebase";
+import { collection, addDoc, query, where, getDocs, serverTimestamp, doc, updateDoc } from "firebase/firestore";
+import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
 import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
+import { useState, useRef } from "react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Camera, User } from "lucide-react";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -26,6 +29,22 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isRegistering, setIsRegistering] = useState(false);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleAvatarChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      setAvatarFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setAvatarPreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
 
   const handleRegister = async (e: React.FormEvent) => {
       e.preventDefault();
@@ -55,8 +74,8 @@ export default function RegisterPage() {
             return;
         }
 
-        // Criar novo usuário no Firestore com senha em texto simples
-        const docRef = await addDoc(usersRef, {
+        // Criar novo usuário no Firestore 
+        const newUserDoc = await addDoc(usersRef, {
             name: name,
             email: email,
             password: password, // AVISO: Armazenando senha em texto simples
@@ -69,9 +88,21 @@ export default function RegisterPage() {
             savedPosts: [],
             enrolledCourses: [],
         });
+        
+        // Fazer upload do avatar se um arquivo foi selecionado
+        if (avatarFile) {
+            const filePath = `avatars/${newUserDoc.id}/${avatarFile.name}`;
+            const fileRef = storageRef(storage, filePath);
+            const snapshot = await uploadBytes(fileRef, avatarFile);
+            const avatarUrl = await getDownloadURL(snapshot.ref);
+
+            // Atualizar o documento do usuário com a URL do avatar
+            await updateDoc(doc(db, "users", newUserDoc.id), { avatarUrl });
+        }
+
 
         // Simular login e redirecionar
-        localStorage.setItem("currentUserId", docRef.id);
+        localStorage.setItem("currentUserId", newUserDoc.id);
         
         toast({
             title: "Bem-vindo(a)!",
@@ -104,6 +135,35 @@ export default function RegisterPage() {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleRegister} className="space-y-4">
+          <div className="flex justify-center">
+            <div className="relative group">
+              <Avatar className="h-24 w-24">
+                <AvatarImage src={avatarPreview || undefined} alt="Avatar" />
+                <AvatarFallback>
+                  <User className="h-12 w-12 text-muted-foreground" />
+                </AvatarFallback>
+              </Avatar>
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleAvatarChange}
+                className="hidden"
+                accept="image/png, image/jpeg"
+                disabled={isRegistering}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                onClick={() => fileInputRef.current?.click()}
+                className="absolute bottom-0 right-0 rounded-full h-8 w-8 group-hover:bg-primary group-hover:text-primary-foreground"
+                disabled={isRegistering}
+              >
+                <Camera className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+
           <div className="space-y-2">
             <Label htmlFor="name">Nome</Label>
             <Input id="name" placeholder="Seu nome completo" required value={name} onChange={(e) => setName(e.target.value)} disabled={isRegistering} />

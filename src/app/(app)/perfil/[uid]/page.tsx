@@ -2,19 +2,21 @@
 
 "use client"
 
-import { useState, useEffect, use } from "react";
-import { doc, getDoc, collection, query, where, getDocs, orderBy, DocumentData } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { useState, useEffect, use, useRef } from "react";
+import { doc, getDoc, collection, query, where, getDocs, orderBy, DocumentData, updateDoc } from "firebase/firestore";
+import { db, storage } from "@/lib/firebase";
+import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { UserPlus, MessageCircle, User } from "lucide-react";
+import { UserPlus, MessageCircle, User, Camera } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PostCard } from "@/components/posts/post-card";
 import { PostSkeleton } from "@/components/posts/post-skeleton";
 import { ThreadCard, ThreadSkeleton } from "@/components/profile/thread-card";
 import { CourseProfileCard, CourseProfileSkeleton } from "@/components/profile/course-card";
+import { useToast } from "@/hooks/use-toast";
 
 type UserProfile = {
     id: string;
@@ -107,6 +109,7 @@ function ProfileSkeleton() {
 
 export default function ProfilePage({ params }: { params: Promise<{ uid: string }> }) {
     const { uid } = use(params);
+    const { toast } = useToast();
     const [user, setUser] = useState<UserProfile | null>(null);
     const [posts, setPosts] = useState<Post[]>([]);
     const [threads, setThreads] = useState<Thread[]>([]);
@@ -115,51 +118,54 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
     const [error, setError] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState("posts");
     const [loadingTab, setLoadingTab] = useState(true);
+    const [isUploading, setIsUploading] = useState(false);
     
+    const fileInputRef = useRef<HTMLInputElement>(null);
     const currentUserId = '12345-placeholder';
     const isOwnProfile = uid === currentUserId;
-
-    useEffect(() => {
+    
+    const fetchInitialData = async () => {
         if (!uid) return;
 
-        const fetchInitialData = async () => {
-            setLoading(true);
-            try {
-                const userRef = doc(db, "users", uid);
-                const userSnap = await getDoc(userRef);
+        setLoading(true);
+        try {
+            const userRef = doc(db, "users", uid);
+            const userSnap = await getDoc(userRef);
 
-                if (userSnap.exists()) {
-                    const userData = userSnap.data();
+            if (userSnap.exists()) {
+                const userData = userSnap.data();
 
-                    const postsQuery = query(collection(db, "posts"), where("author.uid", "==", uid));
-                    const postsSnapshot = await getDocs(postsQuery);
-                    
-                    const threadsQuery = query(collection(db, "forum_threads"), where("author.uid", "==", uid));
-                    const threadsSnapshot = await getDocs(threadsQuery);
+                const postsQuery = query(collection(db, "posts"), where("author.uid", "==", uid));
+                const postsSnapshot = await getDocs(postsQuery);
+                
+                const threadsQuery = query(collection(db, "forum_threads"), where("author.uid", "==", uid));
+                const threadsSnapshot = await getDocs(threadsQuery);
 
-                    setUser({
-                        id: userSnap.id,
-                        name: userData.name || "Usuário",
-                        bio: userData.bio || "Sem biografia.",
-                        avatarUrl: userData.avatarUrl,
-                        likedPosts: userData.likedPosts || [],
-                        savedPosts: userData.savedPosts || [],
-                        enrolledCourses: userData.enrolledCourses || [],
-                        postCount: postsSnapshot.size,
-                        threadCount: threadsSnapshot.size,
-                    });
-                } else {
-                    setError("Usuário não encontrado.");
-                }
-            } catch (err) {
-                console.error("Error fetching user profile:", err);
-                setError("Ocorreu um erro ao buscar o perfil.");
-            } finally {
-                setLoading(false);
+                setUser({
+                    id: userSnap.id,
+                    name: userData.name || "Usuário",
+                    bio: userData.bio || "Sem biografia.",
+                    avatarUrl: userData.avatarUrl,
+                    likedPosts: userData.likedPosts || [],
+                    savedPosts: userData.savedPosts || [],
+                    enrolledCourses: userData.enrolledCourses || [],
+                    postCount: postsSnapshot.size,
+                    threadCount: threadsSnapshot.size,
+                });
+            } else {
+                setError("Usuário não encontrado.");
             }
-        };
+        } catch (err) {
+            console.error("Error fetching user profile:", err);
+            setError("Ocorreu um erro ao buscar o perfil.");
+        } finally {
+            setLoading(false);
+        }
+    };
 
+    useEffect(() => {
         fetchInitialData();
+         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [uid]);
     
     useEffect(() => {
@@ -298,6 +304,32 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
 
         fetchTabData();
     }, [user, activeTab, uid, isOwnProfile, currentUserId]);
+    
+     const handleAvatarChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (file && isOwnProfile) {
+            setIsUploading(true);
+
+            try {
+                const filePath = `avatars/${uid}/${file.name}`;
+                const fileRef = storageRef(storage, filePath);
+                
+                const snapshot = await uploadBytes(fileRef, file);
+                const avatarUrl = await getDownloadURL(snapshot.ref);
+
+                const userRef = doc(db, "users", uid);
+                await updateDoc(userRef, { avatarUrl });
+
+                setUser(prev => prev ? { ...prev, avatarUrl } : null);
+                toast({ title: "Foto de perfil atualizada!" });
+            } catch (error) {
+                console.error("Error uploading avatar:", error);
+                toast({ variant: "destructive", title: "Erro no Upload", description: "Não foi possível salvar sua nova foto." });
+            } finally {
+                setIsUploading(false);
+            }
+        }
+    };
 
 
     if (loading) {
@@ -339,13 +371,34 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
             <CardContent className="p-4 sm:p-6">
                 <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start">
                     <div className="flex flex-col sm:flex-row items-center gap-4">
-                        <div className="relative -mt-16 sm:-mt-20 shrink-0">
+                        <div className="relative -mt-16 sm:-mt-20 shrink-0 group">
                             <Avatar className="h-24 w-24 sm:h-32 sm:w-32 border-4 border-card">
                                 <AvatarImage src={user.avatarUrl} />
                                 <AvatarFallback className="text-4xl">
-                                    {user.name ? user.name.charAt(0) : <User className="h-12 w-12" />}
+                                    {isUploading ? <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div> : (user.name ? user.name.charAt(0) : <User className="h-12 w-12" />)}
                                 </AvatarFallback>
                             </Avatar>
+                             {isOwnProfile && (
+                                <>
+                                    <input 
+                                        type="file" 
+                                        ref={fileInputRef} 
+                                        onChange={handleAvatarChange}
+                                        className="hidden" 
+                                        accept="image/png, image/jpeg"
+                                        disabled={isUploading}
+                                    />
+                                    <Button
+                                        size="icon"
+                                        variant="outline"
+                                        className="absolute bottom-2 right-2 h-8 w-8 rounded-full bg-background/50 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity"
+                                        onClick={() => fileInputRef.current?.click()}
+                                        disabled={isUploading}
+                                    >
+                                        <Camera className="h-4 w-4" />
+                                    </Button>
+                                </>
+                             )}
                         </div>
                         <div className="mt-2 sm:mt-0 text-center sm:text-left">
                             <h2 className="text-2xl font-bold">{user.name}</h2>
