@@ -18,10 +18,41 @@ import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Icons } from "../icons";
 import { MainNav } from "./main-nav";
 import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+
+type UserData = {
+    name: string;
+    avatarId: string;
+    avatarUrl?: string;
+};
+
+// TODO: Replace with actual authenticated user ID
+const currentUserId = "12345-placeholder"; 
 
 export function Header() {
-  const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar-32');
   const router = useRouter();
+  const [userData, setUserData] = useState<UserData | null>(null);
+
+  useEffect(() => {
+    const fetchUserData = async () => {
+        if (!currentUserId) return;
+        const userRef = doc(db, "users", currentUserId);
+        const userSnap = await getDoc(userRef);
+        if (userSnap.exists()) {
+            const data = userSnap.data();
+            setUserData({
+                name: data.name || "Usuário",
+                avatarId: data.avatarId || "user-avatar-32",
+                avatarUrl: data.avatarUrl,
+            });
+        }
+    };
+    fetchUserData();
+  }, []);
+
+  const userAvatar = userData?.avatarUrl ? { imageUrl: userData.avatarUrl } : PlaceHolderImages.find(img => img.id === (userData?.avatarId || 'user-avatar-32'));
 
   const handleLogout = () => {
     // TODO: Implement actual logout logic (e.g., clearing auth tokens)
@@ -83,8 +114,8 @@ export function Header() {
                   <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon" className="rounded-full">
                       <Avatar className="h-8 w-8">
-                      <AvatarImage src={userAvatar?.imageUrl} data-ai-hint={userAvatar?.imageHint} />
-                      <AvatarFallback>U</AvatarFallback>
+                      <AvatarImage src={userAvatar?.imageUrl} />
+                      <AvatarFallback>{userData?.name?.charAt(0) || 'U'}</AvatarFallback>
                       </Avatar>
                   </Button>
                   </DropdownMenuTrigger>
@@ -157,8 +188,8 @@ export function Header() {
                   <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon" className="rounded-full">
                       <Avatar className="h-8 w-8">
-                      <AvatarImage src={userAvatar?.imageUrl} data-ai-hint={userAvatar?.imageHint} />
-                      <AvatarFallback>U</AvatarFallback>
+                      <AvatarImage src={userAvatar?.imageUrl} />
+                      <AvatarFallback>{userData?.name?.charAt(0) || 'U'}</AvatarFallback>
                       </Avatar>
                   </Button>
                   </DropdownMenuTrigger>

@@ -12,10 +12,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { doc, getDoc, updateDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { db, storage } from "@/lib/firebase";
+import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { User } from "lucide-react";
@@ -32,6 +32,7 @@ export default function SettingsPage() {
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   
@@ -59,10 +60,15 @@ export default function SettingsPage() {
             name: userData.name || "",
             bio: userData.bio || "",
           });
-          const avatarId = userData.avatarId || "profile-avatar-large";
-          const avatar = PlaceHolderImages.find(img => img.id === avatarId);
-          if (avatar) {
-            setAvatarPreview(avatar.imageUrl);
+          
+          if (userData.avatarUrl) {
+            setAvatarPreview(userData.avatarUrl);
+          } else {
+            const avatarId = userData.avatarId || "profile-avatar-large";
+            const avatar = PlaceHolderImages.find(img => img.id === avatarId);
+            if (avatar) {
+              setAvatarPreview(avatar.imageUrl);
+            }
           }
         } else {
            toast({
@@ -86,16 +92,46 @@ export default function SettingsPage() {
     fetchUserData();
   }, [userId, form, toast]);
   
-  const handleAvatarChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAvatarChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
+      if (!userId) return;
+      setIsUploading(true);
+
       const reader = new FileReader();
       reader.onloadend = () => {
         setAvatarPreview(reader.result as string);
-        // In a real app, you would upload this file to a service like Firebase Storage
-        // and then save the URL to the user's profile.
       };
       reader.readAsDataURL(file);
+
+      try {
+        const filePath = `avatars/${userId}/${file.name}`;
+        const fileRef = storageRef(storage, filePath);
+        
+        const snapshot = await uploadBytes(fileRef, file);
+        const avatarUrl = await getDownloadURL(snapshot.ref);
+
+        const userRef = doc(db, "users", userId);
+        await updateDoc(userRef, { avatarUrl });
+
+        setAvatarPreview(avatarUrl);
+        toast({
+          title: "Foto de perfil atualizada!",
+          description: "Sua nova foto já foi salva.",
+        });
+
+      } catch (error) {
+         console.error("Error uploading avatar:", error);
+         toast({
+            variant: "destructive",
+            title: "Erro no Upload",
+            description: "Não foi possível salvar sua nova foto. Tente novamente.",
+         });
+         // Revert preview if upload fails
+         fetchUserData(); // Refetch to get the old avatar
+      } finally {
+        setIsUploading(false);
+      }
     }
   };
 
@@ -106,8 +142,6 @@ export default function SettingsPage() {
       await updateDoc(userRef, {
         name: data.name,
         bio: data.bio,
-        // In a real app, you would save the uploaded avatar URL here
-        // avatarUrl: uploadedAvatarUrl,
       });
       toast({
         title: "Perfil atualizado!",
@@ -124,6 +158,28 @@ export default function SettingsPage() {
       setIsSaving(false);
     }
   };
+
+  // Function to re-fetch user data to revert avatar preview on error
+    const fetchUserData = async () => {
+        if (!userId) return;
+        try {
+            const userRef = doc(db, "users", userId);
+            const userSnap = await getDoc(userRef);
+            if (userSnap.exists()) {
+                const userData = userSnap.data();
+                 if (userData.avatarUrl) {
+                    setAvatarPreview(userData.avatarUrl);
+                } else {
+                    const avatarId = userData.avatarId || "profile-avatar-large";
+                    const avatar = PlaceHolderImages.find(img => img.id === avatarId);
+                    if (avatar) setAvatarPreview(avatar.imageUrl);
+                }
+            }
+        } catch (error) {
+            console.error("Error refetching user data:", error);
+        }
+    };
+
 
   if (loading) {
       return (
@@ -154,7 +210,7 @@ export default function SettingsPage() {
                     <Avatar className="h-24 w-24">
                         <AvatarImage src={avatarPreview || undefined} />
                         <AvatarFallback>
-                            <User className="h-10 w-10 text-muted-foreground" />
+                            {isUploading ? <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div> : <User className="h-10 w-10 text-muted-foreground" />}
                         </AvatarFallback>
                     </Avatar>
                     <div className="space-y-2">
@@ -164,8 +220,11 @@ export default function SettingsPage() {
                             onChange={handleAvatarChange}
                             className="hidden" 
                             accept="image/png, image/jpeg"
+                            disabled={isUploading}
                         />
-                        <Button type="button" onClick={() => fileInputRef.current?.click()}>Alterar Foto</Button>
+                        <Button type="button" onClick={() => fileInputRef.current?.click()} disabled={isUploading}>
+                            {isUploading ? "Enviando..." : "Alterar Foto"}
+                        </Button>
                         <p className="text-xs text-muted-foreground">JPG, PNG. Tamanho máximo de 5MB.</p>
                     </div>
                 </div>
@@ -202,7 +261,7 @@ export default function SettingsPage() {
               />
             </CardContent>
             <CardFooter className="border-t px-6 py-4">
-              <Button type="submit" disabled={isSaving}>
+              <Button type="submit" disabled={isSaving || isUploading}>
                 {isSaving ? "Salvando..." : "Salvar Alterações"}
               </Button>
             </CardFooter>

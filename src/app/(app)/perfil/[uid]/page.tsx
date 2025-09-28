@@ -20,6 +20,7 @@ type UserProfile = {
     name: string;
     bio: string;
     avatarId: string;
+    avatarUrl?: string;
     likedPosts: string[];
     savedPosts: string[];
 };
@@ -30,6 +31,7 @@ type Post = {
     uid: string;
     name: string;
     avatarId: string;
+    avatarUrl?: string;
   };
   createdAt: any;
   content: string;
@@ -115,6 +117,7 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
                         name: userData.name || "Usuário",
                         bio: userData.bio || "Sem biografia.",
                         avatarId: userData.avatarId || "profile-avatar-large",
+                        avatarUrl: userData.avatarUrl,
                         likedPosts: userData.likedPosts || [],
                         savedPosts: userData.savedPosts || [],
                     });
@@ -163,7 +166,8 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
                         author: {
                             uid: data.author.uid || "",
                             name: data.author.name || "Usuário Anônimo",
-                            avatarId: data.author.avatarId || "user-avatar-40"
+                            avatarId: data.author.avatarId || "user-avatar-40",
+                            avatarUrl: data.author.avatarUrl
                         },
                         content: data.content,
                         createdAt: data.createdAt,
@@ -211,7 +215,7 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
         return null;
     }
     
-    const profileAvatar = PlaceHolderImages.find(img => img.id === user.avatarId);
+    const profileAvatar = user.avatarUrl ? { imageUrl: user.avatarUrl } : PlaceHolderImages.find(img => img.id === user.avatarId);
     const profileBanner = PlaceHolderImages.find(img => img.id === 'profile-banner');
 
   return (

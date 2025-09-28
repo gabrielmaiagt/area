@@ -20,6 +20,7 @@ type Post = {
     uid: string;
     name: string;
     avatarId: string;
+    avatarUrl?: string;
   };
   createdAt: any; // Can be Firestore Timestamp or string
   content: string;
@@ -40,7 +41,7 @@ export function PostCard({ post, currentUserId }: PostCardProps) {
   const [isBookmarked, setIsBookmarked] = useState(post.currentUserHasBookmarked);
   const [likeCount, setLikeCount] = useState(post.likes.length);
 
-  const authorAvatar = PlaceHolderImages.find(img => img.id === post.author.avatarId);
+  const authorAvatar = post.author.avatarUrl ? { imageUrl: post.author.avatarUrl } : PlaceHolderImages.find(img => img.id === post.author.avatarId);
   const postImage = post.image ? PlaceHolderImages.find(img => img.id === post.image) : null;
   
   let formattedDate = 'agora';
