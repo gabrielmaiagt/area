@@ -90,7 +90,7 @@ export default async function AdminDashboardPage() {
             <CardDescription>
               Os usuários mais recentes que se juntaram à plataforma.
             </CardDescription>
-          </Header>
+          </CardHeader>
           <CardContent>
             <div className="space-y-4">
               {recentUsers.map(user => {
