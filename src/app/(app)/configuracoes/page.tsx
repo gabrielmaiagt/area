@@ -90,6 +90,7 @@ export default function SettingsPage() {
 
   useEffect(() => {
     fetchUserData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
   
   const handleAvatarChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -250,5 +251,3 @@ export default function SettingsPage() {
     </div>
   );
 }
-
-    
