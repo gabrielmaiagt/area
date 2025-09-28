@@ -44,6 +44,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { useToast } from "@/hooks/use-toast";
+import Link from "next/link";
 
 type Course = {
   id: string;
@@ -347,15 +348,17 @@ function EditModuleDialog({
   );
 }
 
-function LessonItem({ lesson }: { lesson: Lesson }) {
+function LessonItem({ lesson, courseId }: { lesson: Lesson, courseId: string }) {
   return (
     <div className="flex items-center gap-2 rounded-md border bg-background p-2 pr-3">
         <GripVertical className="h-8 w-8 text-muted-foreground/50 cursor-grab p-1" />
         <FileVideo className="h-4 w-4 text-muted-foreground"/>
         <span className="flex-1 text-sm font-medium">{lesson.title}</span>
-         <Button variant="ghost" size="icon" className="h-7 w-7">
-            <Pencil className="h-4 w-4" />
-            <span className="sr-only">Editar Aula</span>
+         <Button variant="ghost" size="icon" className="h-7 w-7" asChild>
+            <Link href={`/admin/lessons/${lesson.id}/edit?courseId=${courseId}`}>
+                <Pencil className="h-4 w-4" />
+                <span className="sr-only">Editar Aula</span>
+            </Link>
           </Button>
           <Button
             variant="ghost"
@@ -438,7 +441,7 @@ function ModuleItem({
               ) : lessons.length > 0 ? (
                 <div className="space-y-3">
                     {lessons.map(lesson => (
-                        <LessonItem key={lesson.id} lesson={lesson} />
+                        <LessonItem key={lesson.id} lesson={lesson} courseId={courseId} />
                     ))}
                 </div>
               ) : (
@@ -466,9 +469,9 @@ function ModuleItem({
 export default function EditCoursePage({
   params,
 }: {
-  params: Promise<{ courseId: string }>;
+  params: { courseId: string };
 }) {
-  const { courseId } = use(params);
+  const { courseId } = params;
 
   const [course, setCourse] = useState<Course | null>(null);
   const [modules, setModules] = useState<Module[]>([]);
