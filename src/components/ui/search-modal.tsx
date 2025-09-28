@@ -6,7 +6,6 @@ import {
 	ModalTitle,
 	ModalTrigger,
 } from '@/components/ui/modal';
-import { Button } from '@/components/ui/button';
 import {
 	Command,
 	CommandEmpty,
@@ -15,9 +14,9 @@ import {
 	CommandItem,
 	CommandList,
 } from '@/components/ui/command';
-
 import { LucideIcon, SearchIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Button } from './button';
 
 export type CommandItem = {
 	id: string;
@@ -58,26 +57,19 @@ export function SearchModal({ children, data }: SearchModalProps) {
 	return (
 		<Modal open={open} onOpenChange={setOpen}>
 			<ModalTrigger asChild>{children}</ModalTrigger>
-			<ModalContent className="p-1 max-w-2xl">
-				<ModalTitle className="sr-only">Search</ModalTitle>
-				<Command className="bg-background md:bg-card rounded-md md:border">
+			<ModalContent className="p-0 max-w-2xl shadow-lg">
+				<Command className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground">
 					<CommandInput
-						className={cn(
-							'placeholder:text-muted-foreground flex h-12 w-full rounded-md bg-transparent py-3 text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50',
-						)}
 						placeholder="Pesquisar..."
 						value={query}
 						onValueChange={setQuery}
 					/>
-					<CommandList className="max-h-[380px] min-h-[380px] px-2 md:px-0">
-						<CommandEmpty className="flex min-h-[280px] flex-col items-center justify-center">
-							<SearchIcon className="text-muted-foreground mb-2 size-6" />
-							<p className="text-muted-foreground mb-1 text-xs">
+					<CommandList>
+						<CommandEmpty className="flex min-h-[280px] flex-col items-center justify-center p-6">
+							<SearchIcon className="text-muted-foreground mb-4 size-8" />
+							<p className="text-muted-foreground text-center">
 								Nenhum resultado encontrado para "{query}"
 							</p>
-							<Button onClick={() => setQuery('')} variant="ghost">
-								Limpar busca
-							</Button>
 						</CommandEmpty>
                         <CommandGroup heading="Sugestões">
 							{data.map((item, i) => {
