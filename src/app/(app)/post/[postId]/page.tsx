@@ -176,17 +176,19 @@ function CommentComposer({ postId, onCommentAdded }: { postId: string, onComment
     );
 }
 
-export default function PostPage({ params }: { params: { postId: string } }) {
-    const { postId } = params;
+export default function PostPage({ params }: { params: Promise<{ postId: string }> }) {
+    const { postId } = use(params);
     const [post, setPost] = useState<Post | null>(null);
     const [comments, setComments] = useState<Comment[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
     const fetchData = useCallback(async () => {
-        if (!postId) return;
+        if (!postId) {
+            setLoading(false);
+            return;
+        };
         
-        setLoading(true);
         setError(null);
         try {
             // Fetch post
@@ -195,7 +197,6 @@ export default function PostPage({ params }: { params: { postId: string } }) {
 
             if (!postSnap.exists()) {
                 setError("Post não encontrado.");
-                setLoading(false);
                 return;
             }
 
@@ -236,6 +237,7 @@ export default function PostPage({ params }: { params: { postId: string } }) {
     }, [postId]);
     
     useEffect(() => {
+        setLoading(true);
         fetchData();
     }, [fetchData]);
 
