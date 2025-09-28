@@ -17,15 +17,40 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal } from "lucide-react";
+import { MoreHorizontal, PlusCircle } from "lucide-react";
 import NextImage from "next/image";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
-import { collection, getDocs, orderBy, query } from "firebase/firestore";
+import { collection, getDocs, orderBy, query, addDoc, deleteDoc, doc } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import Link from "next/link";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogClose
+} from "@/components/ui/dialog"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { useToast } from "@/hooks/use-toast";
 
 type Course = {
     id: string;
@@ -36,57 +61,158 @@ type Course = {
     imageId: string;
 }
 
+function AddCourseDialog({ onCourseAdded }: { onCourseAdded: () => void }) {
+    const [title, setTitle] = useState("");
+    const [isOpen, setIsOpen] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
+    const { toast } = useToast();
+
+    const handleAddCourse = async () => {
+        if (!title) {
+            toast({
+                variant: "destructive",
+                title: "Campo obrigatório",
+                description: "Por favor, preencha o título do curso.",
+            });
+            return;
+        }
+
+        setIsSaving(true);
+        try {
+            await addDoc(collection(db, "courses"), {
+                title,
+                status: "Rascunho",
+                students: 0,
+                createdAt: new Date().toISOString(),
+                imageId: "course-react"
+            });
+            toast({
+                title: "Curso adicionado!",
+                description: `O curso "${title}" foi criado como rascunho.`,
+            });
+            onCourseAdded();
+            setIsOpen(false);
+            setTitle("");
+        } catch (error) {
+            console.error("Error adding course:", error);
+            toast({
+                variant: "destructive",
+                title: "Erro ao adicionar",
+                description: "Não foi possível adicionar o curso. Tente novamente.",
+            });
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    return (
+        <Dialog open={isOpen} onOpenChange={setIsOpen}>
+            <DialogTrigger asChild>
+                <Button>
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    Adicionar Curso
+                </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                    <DialogTitle>Adicionar Novo Curso</DialogTitle>
+                    <DialogDescription>
+                        Preencha o título do novo curso. Outros detalhes poderão ser adicionados depois.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="title" className="text-right">
+                            Título
+                        </Label>
+                        <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} className="col-span-3" />
+                    </div>
+                </div>
+                <DialogFooter>
+                    <DialogClose asChild>
+                        <Button variant="outline">Cancelar</Button>
+                    </DialogClose>
+                    <Button onClick={handleAddCourse} disabled={isSaving}>
+                        {isSaving ? "Salvando..." : "Salvar Curso"}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 export default function AdminCoursesPage() {
     const [courses, setCourses] = useState<Course[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const { toast } = useToast();
 
-     useEffect(() => {
-        const fetchCourses = async () => {
-            try {
-                // Assuming you have a 'courses' collection in Firestore
-                const coursesCollection = collection(db, "courses");
-                const q = query(coursesCollection, orderBy("createdAt", "desc"));
-                const coursesSnapshot = await getDocs(q);
-                const coursesList = coursesSnapshot.docs.map(doc => {
-                    const data = doc.data();
-                    const date = data.createdAt?.toDate ? data.createdAt.toDate() : new Date(data.createdAt);
-                    return {
-                        id: doc.id,
-                        title: data.title,
-                        status: data.status || "Rascunho",
-                        students: data.students || 0,
-                        createdAt: date.toLocaleDateString('pt-BR'),
-                        imageId: data.imageId || "course-react",
-                    } as Course;
-                });
-                setCourses(coursesList);
-            } catch (err) {
-                 console.error("Error fetching courses:", err);
-                if (err instanceof Error && 'code' in err && (err as any).code === 'permission-denied') {
-                    setError("Permissão negada. Verifique as regras de segurança do Firestore para a coleção 'courses'.");
-                } else if (err instanceof Error && 'code' in err && (err as any).code === 'failed-precondition') {
-                    setError("A consulta requer um índice. Por favor, crie o índice no Firestore.");
-                }
-                else {
-                    setError("Falha ao buscar cursos. A coleção 'courses' pode não existir.");
-                }
-            } finally {
-                setLoading(false);
+    const fetchCourses = async () => {
+        setLoading(true);
+        try {
+            const coursesCollection = collection(db, "courses");
+            const q = query(coursesCollection, orderBy("createdAt", "desc"));
+            const coursesSnapshot = await getDocs(q);
+            const coursesList = coursesSnapshot.docs.map(doc => {
+                const data = doc.data();
+                const date = data.createdAt?.toDate ? data.createdAt.toDate() : new Date(data.createdAt);
+                return {
+                    id: doc.id,
+                    title: data.title,
+                    status: data.status || "Rascunho",
+                    students: data.students || 0,
+                    createdAt: date.toLocaleDateString('pt-BR'),
+                    imageId: data.imageId || "course-react",
+                } as Course;
+            });
+            setCourses(coursesList);
+        } catch (err) {
+             console.error("Error fetching courses:", err);
+            if (err instanceof Error && 'code' in err && (err as any).code === 'permission-denied') {
+                setError("Permissão negada. Verifique as regras de segurança do Firestore para a coleção 'courses'.");
+            } else if (err instanceof Error && 'code' in err && (err as any).code === 'failed-precondition') {
+                setError("A consulta requer um índice. Por favor, crie o índice no Firestore.");
             }
-        };
+            else {
+                setError("Falha ao buscar cursos. A coleção 'courses' pode não existir.");
+            }
+        } finally {
+            setLoading(false);
+        }
+    };
 
+    useEffect(() => {
         fetchCourses();
     }, []);
 
+    const handleDeleteCourse = async (courseId: string) => {
+        try {
+            await deleteDoc(doc(db, "courses", courseId));
+            toast({
+                title: "Curso excluído!",
+                description: "O curso foi removido com sucesso.",
+            });
+            fetchCourses(); // Refresh the list
+        } catch (error) {
+            console.error("Error deleting course:", error);
+            toast({
+                variant: "destructive",
+                title: "Erro ao excluir",
+                description: "Não foi possível remover o curso. Tente novamente.",
+            });
+        }
+    };
 
     return (
         <div className="space-y-4">
-            <div>
-                <h1 className="text-2xl font-bold">Gerenciamento de Cursos</h1>
-                <p className="text-muted-foreground">
-                    Adicione, edite e gerencie os cursos da plataforma.
-                </p>
+             <div className="flex justify-between items-center">
+                <div>
+                    <h1 className="text-2xl font-bold">Gerenciamento de Cursos</h1>
+                    <p className="text-muted-foreground">
+                        Adicione, edite e gerencie os cursos da plataforma.
+                    </p>
+                </div>
+                <AddCourseDialog onCourseAdded={fetchCourses} />
             </div>
 
             {error && (
@@ -157,19 +283,37 @@ export default function AdminCoursesPage() {
                                         <TableCell className="hidden md:table-cell">{course.students.toLocaleString()}</TableCell>
                                         <TableCell className="hidden lg:table-cell">{course.createdAt}</TableCell>
                                         <TableCell>
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button aria-haspopup="true" size="icon" variant="ghost">
-                                                        <MoreHorizontal className="h-4 w-4" />
-                                                        <span className="sr-only">Alternar menu</span>
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end">
-                                                    <DropdownMenuItem>Editar</DropdownMenuItem>
-                                                    <DropdownMenuItem>Ver Alunos</DropdownMenuItem>
-                                                    <DropdownMenuItem className="text-destructive">Excluir</DropdownMenuItem>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
+                                            <AlertDialog>
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button aria-haspopup="true" size="icon" variant="ghost">
+                                                            <MoreHorizontal className="h-4 w-4" />
+                                                            <span className="sr-only">Alternar menu</span>
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end">
+                                                        <DropdownMenuItem asChild>
+                                                            <Link href={`/admin/courses/${course.id}/edit`}>Editar</Link>
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem>Ver Alunos</DropdownMenuItem>
+                                                         <AlertDialogTrigger asChild>
+                                                            <DropdownMenuItem className="text-destructive">Excluir</DropdownMenuItem>
+                                                        </AlertDialogTrigger>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                                 <AlertDialogContent>
+                                                    <AlertDialogHeader>
+                                                    <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+                                                    <AlertDialogDescription>
+                                                        Essa ação não pode ser desfeita. Isso excluirá permanentemente o curso e todos os seus módulos e aulas.
+                                                    </AlertDialogDescription>
+                                                    </AlertDialogHeader>
+                                                    <AlertDialogFooter>
+                                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                    <AlertDialogAction onClick={() => handleDeleteCourse(course.id)} className="bg-destructive hover:bg-destructive/90">Excluir</AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                            </AlertDialog>
                                         </TableCell>
                                     </TableRow>
                                 );
@@ -188,3 +332,5 @@ export default function AdminCoursesPage() {
         </div>
     );
 }
+
+    
