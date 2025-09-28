@@ -1,12 +1,35 @@
 
 "use client"
 
-import { Area, AreaChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { Area, AreaChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, TooltipProps } from 'recharts';
 
 type ChartData = {
   month: string;
   newUsers: number;
 }[];
+
+
+const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="rounded-lg border bg-background p-2 shadow-sm">
+        <div className="grid grid-cols-2 gap-2">
+          <div className="flex flex-col space-y-1">
+            <span className="text-[0.70rem] uppercase text-muted-foreground">
+              {label}
+            </span>
+            <span className="font-bold text-muted-foreground">
+              +{payload[0].value} Usuários
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return null;
+};
+
 
 export function NewUsersChart({ data }: { data: ChartData }) {
     return (
@@ -38,11 +61,7 @@ export function NewUsersChart({ data }: { data: ChartData }) {
                 />
                 <Tooltip 
                     cursor={{fill: 'hsl(var(--accent))'}}
-                    contentStyle={{
-                        background: 'hsl(var(--background))',
-                        borderColor: 'hsl(var(--border))',
-                        borderRadius: 'var(--radius)'
-                    }}
+                    content={<CustomTooltip />}
                 />
                 <Area 
                     type="monotone" 
@@ -51,6 +70,7 @@ export function NewUsersChart({ data }: { data: ChartData }) {
                     fillOpacity={1} 
                     fill="url(#colorNewUsers)" 
                     strokeWidth={2}
+                    name="Novos usuários"
                 />
             </AreaChart>
         </ResponsiveContainer>
