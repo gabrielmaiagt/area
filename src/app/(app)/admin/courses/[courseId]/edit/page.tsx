@@ -132,13 +132,18 @@ function ModuleItem({ module }: { module: Module }) {
 
 
 export default function EditCoursePage({ params }: { params: { courseId: string } }) {
+    const [courseId, setCourseId] = useState<string | null>(null);
     const [course, setCourse] = useState<Course | null>(null);
     const [modules, setModules] = useState<Module[]>([]);
     const [loading, setLoading] = useState(true);
     const [loadingModules, setLoadingModules] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    const courseId = params.courseId;
+    useEffect(() => {
+        if (params.courseId) {
+            setCourseId(params.courseId);
+        }
+    }, [params]);
 
     const fetchCourseAndModules = async () => {
         if (!courseId) return;
@@ -188,7 +193,9 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
 
 
     useEffect(() => {
-        fetchCourseAndModules();
+        if (courseId) {
+            fetchCourseAndModules();
+        }
     }, [courseId]);
 
     if (loading) {
@@ -237,7 +244,7 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
         return <div className="text-destructive">{error}</div>;
     }
 
-    if (!course) {
+    if (!course || !courseId) {
         return null;
     }
 
@@ -327,5 +334,3 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
         </div>
     );
 }
-
-    
