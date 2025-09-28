@@ -469,9 +469,9 @@ function ModuleItem({
 export default function EditCoursePage({
   params,
 }: {
-  params: { courseId: string };
+  params: Promise<{ courseId: string }>;
 }) {
-  const { courseId } = params;
+  const { courseId } = use(params);
 
   const [course, setCourse] = useState<Course | null>(null);
   const [modules, setModules] = useState<Module[]>([]);
