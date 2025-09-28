@@ -207,7 +207,9 @@ export default function ForumCategoryPage({ params }: { params: Promise<{ catego
                     ) : threads.length > 0 ? (
                         <div className="divide-y">
                             {threads.map(thread => {
-                                const authorAvatar = thread.author.avatarUrl ? { imageUrl: thread.author.avatarUrl } : PlaceHolderImages.find(img => img.id === thread.author.avatarId);
+                                const authorAvatar = thread.author.avatarUrl 
+                                    ? { imageUrl: thread.author.avatarUrl } 
+                                    : PlaceHolderImages.find(img => img.id === thread.author.avatarId);
                                 const formattedDate = thread.createdAt?.toDate ? formatDistanceToNow(thread.createdAt.toDate(), { addSuffix: true, locale: ptBR }) : 'data indisponível';
                                 
                                 return (
@@ -255,3 +257,5 @@ export default function ForumCategoryPage({ params }: { params: Promise<{ catego
         </div>
     );
 }
+
+    

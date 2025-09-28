@@ -56,7 +56,9 @@ type UserData = {
 };
 
 function CommentCard({ comment }: { comment: Comment }) {
-    const authorAvatar = comment.author.avatarUrl ? { imageUrl: comment.author.avatarUrl } : PlaceHolderImages.find(img => img.id === comment.author.avatarId);
+    const authorAvatar = comment.author.avatarUrl 
+        ? { imageUrl: comment.author.avatarUrl } 
+        : PlaceHolderImages.find(img => img.id === comment.author.avatarId);
     const formattedDate = comment.createdAt?.toDate ? formatDistanceToNow(comment.createdAt.toDate(), { addSuffix: true, locale: ptBR }) : 'agora';
 
     return (
@@ -146,7 +148,9 @@ function CommentComposer({ postId, onCommentAdded }: { postId: string, onComment
         }
     };
     
-    const userAvatar = userData?.avatarUrl ? { imageUrl: userData.avatarUrl } : PlaceHolderImages.find(img => img.id === (userData?.avatarId || 'user-avatar-40'));
+    const userAvatar = userData?.avatarUrl 
+        ? { imageUrl: userData.avatarUrl } 
+        : PlaceHolderImages.find(img => img.id === (userData?.avatarId || 'user-avatar-40'));
 
     return (
         <Card className="mt-6 bg-transparent border-0 shadow-none">
@@ -282,3 +286,5 @@ export default function PostPage({ params }: { params: Promise<{ postId: string 
         </div>
     );
 }
+
+    

@@ -58,7 +58,9 @@ type UserData = {
 };
 
 function PostCard({ post }: { post: Post }) {
-    const authorAvatar = post.author.avatarUrl ? { imageUrl: post.author.avatarUrl } : PlaceHolderImages.find(img => img.id === post.author.avatarId);
+    const authorAvatar = post.author.avatarUrl 
+        ? { imageUrl: post.author.avatarUrl } 
+        : PlaceHolderImages.find(img => img.id === post.author.avatarId);
     const formattedDate = post.createdAt?.toDate ? formatDistanceToNow(post.createdAt.toDate(), { addSuffix: true, locale: ptBR }) : 'data indisponível';
 
     return (
@@ -157,7 +159,9 @@ function ReplyComposer({ threadId, onReplyAdded }: { threadId: string, onReplyAd
         }
     };
     
-    const userAvatar = userData?.avatarUrl ? { imageUrl: userData.avatarUrl } : PlaceHolderImages.find(img => img.id === (userData?.avatarId || 'user-avatar-40'));
+    const userAvatar = userData?.avatarUrl 
+        ? { imageUrl: userData.avatarUrl } 
+        : PlaceHolderImages.find(img => img.id === (userData?.avatarId || 'user-avatar-40'));
 
     return (
         <Card className="mt-6">
@@ -326,3 +330,5 @@ export default function ThreadPage({ params }: { params: Promise<{ categoryId: s
     );
 }
 
+
+    

@@ -148,7 +148,10 @@ export function Header() {
   }, []);
 
 
-  const userAvatar = userData?.avatarUrl ? { imageUrl: userData.avatarUrl, description: "User Avatar" } : PlaceHolderImages.find(img => img.id === (userData?.avatarId || 'user-avatar-32'));
+  const userAvatar = userData?.avatarUrl 
+    ? { imageUrl: userData.avatarUrl, description: "User Avatar" } 
+    : PlaceHolderImages.find(img => img.id === (userData?.avatarId || 'user-avatar-32'));
+
 
   const handleLogout = () => {
     // TODO: Implement actual logout logic (e.g., clearing auth tokens)
@@ -373,3 +376,5 @@ export function Header() {
     </header>
   );
 }
+
+    
