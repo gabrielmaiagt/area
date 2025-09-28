@@ -10,22 +10,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-      <main className="flex-1 p-4 sm:p-6 lg:p-8 mt-16 sm:mb-0 mb-20">
+      <main className="flex-1 mt-16 sm:mb-0 mb-20">
           {promoBanner && (
-            <div className="container max-w-7xl mx-auto mb-6">
-                <Link href="/cursos" className="block relative w-full h-40 sm:h-52 md:h-64 rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-300">
+             <div className="w-full mb-6">
+                <Link href="/cursos" className="block w-full h-auto shadow-lg hover:shadow-xl transition-shadow duration-300">
                     <NextImage
                         src={promoBanner.imageUrl}
                         alt={promoBanner.description}
-                        fill
-                        className="object-cover"
+                        width={1920}
+                        height={512}
+                        className="w-full h-auto"
                         data-ai-hint={promoBanner.imageHint}
                         priority
                     />
                 </Link>
             </div>
           )}
-          {children}
+          <div className="container max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+            {children}
+          </div>
       </main>
       {/* Mobile nav bar at the bottom */}
       <div className="sm:hidden">
