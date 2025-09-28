@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useForm, SubmitHandler } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -16,6 +16,9 @@ import { db } from "@/lib/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Separator } from "@/components/ui/separator";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { User } from "lucide-react";
 
 // Schema for form validation
 const profileFormSchema = z.object({
@@ -29,6 +32,8 @@ export default function SettingsPage() {
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
   // TODO: Replace with actual authenticated user ID
   const userId = "12345-placeholder"; 
@@ -54,6 +59,11 @@ export default function SettingsPage() {
             name: userData.name || "",
             bio: userData.bio || "",
           });
+          const avatarId = userData.avatarId || "profile-avatar-large";
+          const avatar = PlaceHolderImages.find(img => img.id === avatarId);
+          if (avatar) {
+            setAvatarPreview(avatar.imageUrl);
+          }
         } else {
            toast({
             variant: "destructive",
@@ -75,6 +85,19 @@ export default function SettingsPage() {
 
     fetchUserData();
   }, [userId, form, toast]);
+  
+  const handleAvatarChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setAvatarPreview(reader.result as string);
+        // In a real app, you would upload this file to a service like Firebase Storage
+        // and then save the URL to the user's profile.
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   const onSubmit: SubmitHandler<ProfileFormValues> = async (data) => {
     setIsSaving(true);
@@ -83,6 +106,8 @@ export default function SettingsPage() {
       await updateDoc(userRef, {
         name: data.name,
         bio: data.bio,
+        // In a real app, you would save the uploaded avatar URL here
+        // avatarUrl: uploadedAvatarUrl,
       });
       toast({
         title: "Perfil atualizado!",
@@ -125,6 +150,26 @@ export default function SettingsPage() {
               <CardDescription>Esta informação será exibida publicamente.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
+                <div className="flex items-center gap-6">
+                    <Avatar className="h-24 w-24">
+                        <AvatarImage src={avatarPreview || undefined} />
+                        <AvatarFallback>
+                            <User className="h-10 w-10 text-muted-foreground" />
+                        </AvatarFallback>
+                    </Avatar>
+                    <div className="space-y-2">
+                         <input 
+                            type="file" 
+                            ref={fileInputRef} 
+                            onChange={handleAvatarChange}
+                            className="hidden" 
+                            accept="image/png, image/jpeg"
+                        />
+                        <Button type="button" onClick={() => fileInputRef.current?.click()}>Alterar Foto</Button>
+                        <p className="text-xs text-muted-foreground">JPG, PNG. Tamanho máximo de 5MB.</p>
+                    </div>
+                </div>
+
               <FormField
                 control={form.control}
                 name="name"
