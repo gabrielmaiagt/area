@@ -30,9 +30,12 @@ export function NavBar({ items, className }: NavBarProps) {
   }, [pathname, items]);
 
   return (
-    <div
+    <nav
       className={cn(
-        "fixed bottom-0 sm:top-0 left-1/2 -translate-x-1/2 z-50 mb-6 sm:mt-4",
+        // Mobile-first: bottom bar
+        "fixed bottom-0 left-0 right-0 z-50 p-1 flex justify-center",
+        // SM and up: centered top bar
+        "sm:relative sm:p-0",
         className,
       )}
     >
@@ -47,7 +50,7 @@ export function NavBar({ items, className }: NavBarProps) {
               href={item.url}
               onClick={() => setActiveTab(item.name)}
               className={cn(
-                "relative cursor-pointer text-sm font-semibold px-5 py-2.5 sm:px-6 sm:py-2 rounded-full transition-colors",
+                "relative cursor-pointer text-sm font-semibold px-4 py-2 sm:px-5 sm:py-2 rounded-full transition-colors",
                 "text-foreground/70 hover:text-primary",
                 isActive && "text-primary",
               )}
@@ -72,12 +75,18 @@ export function NavBar({ items, className }: NavBarProps) {
                     <div className="absolute w-8 h-6 bg-primary/20 rounded-full blur-md -top-1" />
                     <div className="absolute w-4 h-4 bg-primary/20 rounded-full blur-sm top-0 left-2" />
                   </div>
+                  {/* Bottom lamp for mobile */}
+                  <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-8 h-1 bg-primary rounded-b-full sm:hidden">
+                    <div className="absolute w-12 h-6 bg-primary/20 rounded-full blur-md -bottom-2 -left-2" />
+                    <div className="absolute w-8 h-6 bg-primary/20 rounded-full blur-md -bottom-1" />
+                    <div className="absolute w-4 h-4 bg-primary/20 rounded-full blur-sm bottom-0 left-2" />
+                  </div>
                 </motion.div>
               )}
             </Link>
           )
         })}
       </div>
-    </div>
+    </nav>
   )
 }
