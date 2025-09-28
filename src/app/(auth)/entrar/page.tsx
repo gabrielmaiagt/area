@@ -138,6 +138,12 @@ export default function LoginPage() {
               </Link>
             </div>
             <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} disabled={isLoggingIn} />
+             <div className="text-center text-sm text-muted-foreground">
+                Não tem conta ainda?{' '}
+                <Link href="#" className="underline hover:text-primary">
+                    cadastre-se
+                </Link>
+            </div>
           </div>
           <Button type="submit" className="w-full" disabled={isLoggingIn}>
             {isLoggingIn ? "Entrando..." : "Entrar"}
