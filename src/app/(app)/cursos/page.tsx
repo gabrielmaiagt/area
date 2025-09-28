@@ -23,15 +23,14 @@ function CourseCard({ course }: { course: (typeof courses)[0] }) {
   return (
     <Link href={`/curso/${course.id}`} className="block group">
       <Card className="rounded-2xl overflow-hidden shadow-md transition-transform group-hover:scale-[1.02] group-hover:shadow-xl">
-        <div className="relative w-full aspect-video">
-           <NextImage
-            src={course.image.imageUrl}
-            alt={course.image.description}
-            fill
-            className="object-cover"
-            data-ai-hint={course.image.imageHint}
-          />
-        </div>
+        <NextImage
+          src={course.image.imageUrl}
+          alt={course.image.description}
+          width={600}
+          height={338}
+          className="w-full h-auto"
+          data-ai-hint={course.image.imageHint}
+        />
       </Card>
     </Link>
   );
