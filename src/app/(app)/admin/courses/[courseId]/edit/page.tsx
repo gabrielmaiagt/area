@@ -7,6 +7,7 @@ import {
   doc,
   getDoc,
   addDoc,
+  updateDoc,
   query,
   orderBy,
   getDocs,
@@ -144,24 +145,133 @@ function AddModuleDialog({
   );
 }
 
-function ModuleItem({ module }: { module: Module }) {
+function EditModuleDialog({
+  courseId,
+  module,
+  onModuleUpdated,
+  isOpen,
+  setIsOpen,
+}: {
+  courseId: string;
+  module: Module;
+  onModuleUpdated: () => void;
+  isOpen: boolean;
+  setIsOpen: (isOpen: boolean) => void;
+}) {
+  const [title, setTitle] = useState(module.title);
+  const [isSaving, setIsSaving] = useState(false);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    setTitle(module.title);
+  }, [module.title]);
+
+  const handleEditModule = async () => {
+    if (!title.trim()) {
+      toast({
+        variant: "destructive",
+        title: "Campo obrigatório",
+        description: "Por favor, preencha o título do módulo.",
+      });
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const moduleRef = doc(db, "courses", courseId, "modules", module.id);
+      await updateDoc(moduleRef, {
+        title,
+      });
+
+      toast({
+        title: "Módulo atualizado!",
+        description: `O módulo foi renomeado para "${title}".`,
+      });
+      onModuleUpdated();
+      setIsOpen(false);
+    } catch (error) {
+      console.error("Error updating module:", error);
+      toast({
+        variant: "destructive",
+        title: "Erro ao atualizar",
+        description: "Não foi possível salvar as alterações. Tente novamente.",
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   return (
-    <div className="flex items-center gap-2 rounded-lg border bg-card p-3">
-      <GripVertical className="h-5 w-5 text-muted-foreground cursor-grab" />
-      <div className="flex-1 font-medium">{module.title}</div>
-      <Button variant="ghost" size="sm">
-        Editar
-      </Button>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="text-destructive hover:text-destructive"
-      >
-        Excluir
-      </Button>
-    </div>
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle>Editar Módulo</DialogTitle>
+          <DialogDescription>Altere o título do módulo.</DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-4 py-4">
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="edit-title" className="text-right">
+              Título
+            </Label>
+            <Input
+              id="edit-title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="col-span-3"
+            />
+          </div>
+        </div>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="outline">Cancelar</Button>
+          </DialogClose>
+          <Button onClick={handleEditModule} disabled={isSaving}>
+            {isSaving ? "Salvando..." : "Salvar Alterações"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
+
+
+function ModuleItem({
+  module,
+  courseId,
+  onModuleUpdated,
+}: {
+  module: Module;
+  courseId: string;
+  onModuleUpdated: () => void;
+}) {
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  return (
+    <>
+      <div className="flex items-center gap-2 rounded-lg border bg-card p-3">
+        <GripVertical className="h-5 w-5 text-muted-foreground cursor-grab" />
+        <div className="flex-1 font-medium">{module.title}</div>
+        <Button variant="ghost" size="sm" onClick={() => setIsEditOpen(true)}>
+          Editar
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-destructive hover:text-destructive"
+        >
+          Excluir
+        </Button>
+      </div>
+      <EditModuleDialog
+        courseId={courseId}
+        module={module}
+        onModuleUpdated={onModuleUpdated}
+        isOpen={isEditOpen}
+        setIsOpen={setIsEditOpen}
+      />
+    </>
+  );
+}
+
 
 // ✅ params agora é Promise e é descompactado com React.use()
 export default function EditCoursePage({
@@ -348,7 +458,12 @@ export default function EditCoursePage({
               ) : modules.length > 0 ? (
                 <div className="space-y-3">
                   {modules.map((module) => (
-                    <ModuleItem key={module.id} module={module} />
+                    <ModuleItem
+                      key={module.id}
+                      module={module}
+                      courseId={courseId}
+                      onModuleUpdated={fetchModules}
+                    />
                   ))}
                 </div>
               ) : (
