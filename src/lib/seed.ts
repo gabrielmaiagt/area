@@ -6,6 +6,8 @@ const API_ENDPOINT = "http://127.0.0.1:9002/api/create-user";
 const usersToCreate = [
   { email: "admin@exemplo.com", name: "Admin User" },
   { email: "usuario@exemplo.com", name: "Regular User" },
+  { email: "jane.doe@exemplo.com", name: "Jane Doe" },
+  { email: "john.smith@exemplo.com", name: "John Smith" },
 ];
 
 async function seedUsers() {

@@ -44,12 +44,14 @@ export async function POST(req: NextRequest) {
       uid: userRecord.uid,
       name: name || email.split('@')[0],
       email: email,
-      role: 'Usuário',
+      role: email === 'admin@exemplo.com' ? 'Admin' : 'Usuário',
       createdAt: new Date().toISOString(),
       bio: `Bem-vindo ao meu perfil!`,
       avatarId: 'profile-avatar-large',
       likedPosts: [],
       savedPosts: [],
+      enrolledCourses: [],
+      status: "Ativo",
     });
 
     return NextResponse.json({
@@ -61,7 +63,34 @@ export async function POST(req: NextRequest) {
     console.error('Error creating user:', error);
     // Check if user already exists in Firebase Authentication
     if (error.code === 'auth/email-already-exists') {
-      return NextResponse.json({ message: 'User with this email already exists in Authentication.' }, { status: 409 });
+      try {
+        // If user exists in Auth but not Firestore, maybe we just create the Firestore doc.
+        // For this seed script, let's just log it and move on.
+        const user = await authAdmin().getUserByEmail(email);
+        const userRef = firestoreAdmin().collection('users').doc(user.uid);
+        const userDoc = await userRef.get();
+        if (!userDoc.exists) {
+            // User exists in auth, but not in firestore, let's create it
+             await userRef.set({
+              uid: user.uid,
+              name: name || email.split('@')[0],
+              email: email,
+              role: email === 'admin@exemplo.com' ? 'Admin' : 'Usuário',
+              createdAt: new Date().toISOString(),
+              bio: `Bem-vindo ao meu perfil!`,
+              avatarId: 'profile-avatar-large',
+              likedPosts: [],
+              savedPosts: [],
+              enrolledCourses: [],
+              status: "Ativo",
+            });
+            return NextResponse.json({ message: 'User existed in Auth, created in Firestore.' }, { status: 200 });
+        }
+
+      } catch (e) {
+          // Ignore inner error
+      }
+      return NextResponse.json({ message: 'User with this email already exists.' }, { status: 409 });
     }
     return NextResponse.json({ message: 'Internal Server Error', error: error.message }, { status: 500 });
   }
