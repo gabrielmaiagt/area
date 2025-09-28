@@ -140,8 +140,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         try {
             const userRef = doc(db, "users", currentUserId);
             const userSnap = await getDoc(userRef);
+            
+            const adminEmails = ["gabrielmaiaads1@gmail.com", "lohansantosborges@gmail.com"];
 
-            if (userSnap.exists() && userSnap.data().role === 'Admin') {
+            if (userSnap.exists() && adminEmails.includes(userSnap.data().email)) {
                 setIsAuthorized(true);
             } else {
                  toast({

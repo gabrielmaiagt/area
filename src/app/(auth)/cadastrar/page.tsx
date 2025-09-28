@@ -96,16 +96,13 @@ export default function RegisterPage() {
             return;
         }
 
-        const adminEmails = ["admin@exemplo.com", "gabrielmaiaads1@gmail.com", "lohansantosborges@gmail.com"];
-        const userRole = adminEmails.includes(email.toLowerCase()) ? "Admin" : "Usuário";
-
         // Criar novo usuário no Firestore 
         const newUserDoc = await addDoc(usersRef, {
             name: name.trim(),
             username: username.trim(),
             email: email.trim(),
             password: password, // AVISO: Armazenando senha em texto simples
-            role: userRole,
+            role: "Usuário",
             status: "Ativo",
             createdAt: serverTimestamp(),
             bio: "Bem-vindo(a) ao meu perfil!",
