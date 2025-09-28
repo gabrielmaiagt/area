@@ -5,7 +5,7 @@ import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { NewUsersChart } from "./new-users-chart";
 import { db } from "@/lib/firebase";
 import { collection, getDocs, getCountFromServer, query, orderBy, limit, where, Timestamp } from "firebase/firestore";
-import { subMonths, format, startOfMonth, endOfMonth } from 'date-fns';
+import { subMonths, format, startOfMonth, endOfMonth, formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
 async function getAdminDashboardData() {
@@ -26,11 +26,15 @@ async function getAdminDashboardData() {
     const recentUsersSnapshot = await getDocs(recentUsersQuery);
     const recentUsers = recentUsersSnapshot.docs.map(doc => {
         const data = doc.data();
+        const createdAt = data.createdAt;
+        // Handle both ISO string and Firestore Timestamp
+        const date = createdAt?.toDate ? createdAt.toDate() : new Date(createdAt);
         return {
             id: doc.id,
             name: data.name,
             email: data.email,
-            avatarId: "user-avatar-40" 
+            avatarId: data.avatarId || "user-avatar-40",
+            createdAt: date,
         };
     });
 
@@ -184,6 +188,7 @@ export default async function AdminDashboardPage() {
             <div className="space-y-4">
               {recentUsers.map(user => {
                 const avatar = PlaceHolderImages.find(img => img.id === user.avatarId);
+                const timeSince = formatDistanceToNow(user.createdAt, { addSuffix: true, locale: ptBR });
                 return (
                   <div key={user.id} className="flex items-center">
                     <Avatar className="h-9 w-9">
@@ -195,6 +200,9 @@ export default async function AdminDashboardPage() {
                       <p className="text-sm text-muted-foreground">
                         {user.email}
                       </p>
+                    </div>
+                    <div className="ml-auto text-right">
+                       <p className="text-sm font-medium">{timeSince}</p>
                     </div>
                   </div>
                 );
