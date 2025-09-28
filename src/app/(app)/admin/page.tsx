@@ -3,31 +3,70 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { BookOpen, MessageSquare, Users } from "lucide-react";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { NewUsersChart } from "./new-users-chart";
-// import { db } from "@/lib/firebase";
-// import { collection, getCountFromServer } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { collection, getDocs, getCountFromServer, query, orderBy, limit } from "firebase/firestore";
 
-const recentUsers = [
-    { id: 1, name: "Ana Silva", email: "ana.silva@example.com", avatarId: "avatar1" },
-    { id: 2, name: "Carlos Souza", email: "carlos.souza@example.com", avatarId: "avatar2" },
-    { id: 3, name: "Beatriz Costa", email: "beatriz.costa@example.com", avatarId: "user-avatar-40" },
-];
-
-/*
-async function getUserCount() {
+async function getAdminDashboardData() {
   try {
     const usersCollection = collection(db, "users");
-    const snapshot = await getCountFromServer(usersCollection);
-    return snapshot.data().count;
+    const coursesCollection = collection(db, "courses");
+
+    const usersSnapshot = await getCountFromServer(usersCollection);
+    const coursesSnapshot = await getCountFromServer(coursesCollection);
+    
+    const totalUsers = usersSnapshot.data().count;
+    const totalCourses = coursesSnapshot.data().count;
+
+    const recentUsersQuery = query(usersCollection, orderBy("createdAt", "desc"), limit(3));
+    const recentUsersSnapshot = await getDocs(recentUsersQuery);
+    const recentUsers = recentUsersSnapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+            id: doc.id,
+            name: data.name,
+            email: data.email,
+            // You might want to add a real avatar URL to your user data
+            avatarId: "user-avatar-40" 
+        };
+    });
+
+    return { totalUsers, totalCourses, recentUsers, error: null };
   } catch (error) {
-    console.error("Error fetching user count:", error);
-    return 0;
+    console.error("Error fetching admin dashboard data:", error);
+    if (error instanceof Error && 'code' in error && (error as any).code === 'permission-denied') {
+        return { 
+            totalUsers: 0, 
+            totalCourses: 0, 
+            recentUsers: [],
+            error: "Permission denied. Check your Firestore security rules." 
+        };
+    }
+    return { totalUsers: 0, totalCourses: 0, recentUsers: [], error: "Failed to fetch data." };
   }
 }
-*/
 
 export default async function AdminDashboardPage() {
-  // const totalUsers = await getUserCount();
-  const totalUsers = 125;
+  const { totalUsers, totalCourses, recentUsers, error } = await getAdminDashboardData();
+
+  if (error) {
+    return (
+        <div className="flex items-center justify-center h-full">
+            <Card className="w-full max-w-md">
+                <CardHeader>
+                    <CardTitle>Erro de Acesso</CardTitle>
+                    <CardDescription>Não foi possível carregar os dados do painel.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <p className="text-destructive">{error}</p>
+                    <p className="text-muted-foreground mt-2 text-sm">
+                        Por favor, verifique se as regras de segurança do seu Firestore permitem a leitura das coleções 'users' e 'courses'.
+                    </p>
+                </CardContent>
+            </Card>
+        </div>
+    )
+  }
+
 
   return (
     <div className="space-y-6">
@@ -56,9 +95,9 @@ export default async function AdminDashboardPage() {
             <BookOpen className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">28</div>
+            <div className="text-2xl font-bold">{totalCourses}</div>
             <p className="text-xs text-muted-foreground">
-              +2 cursos adicionados este mês
+              Cursos disponíveis na plataforma.
             </p>
           </CardContent>
         </Card>
@@ -102,7 +141,7 @@ export default async function AdminDashboardPage() {
                   <div key={user.id} className="flex items-center">
                     <Avatar className="h-9 w-9">
                       <AvatarImage src={avatar?.imageUrl} alt={avatar?.description} />
-                      <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+                      <AvatarFallback>{user.name ? user.name.charAt(0) : 'U'}</AvatarFallback>
                     </Avatar>
                     <div className="ml-4 space-y-1">
                       <p className="text-sm font-medium leading-none">{user.name}</p>
