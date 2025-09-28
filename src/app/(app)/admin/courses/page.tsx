@@ -170,7 +170,7 @@ export default function AdminCoursesPage() {
                                                     <DropdownMenuItem className="text-destructive">Excluir</DropdownMenuItem>
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
-                                        </TableCell>w
+                                        </TableCell>
                                     </TableRow>
                                 );
                             })
