@@ -12,13 +12,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <main className="flex-1 p-4 sm:p-6 lg:p-8 mt-16">
           {promoBanner && (
             <div className="container max-w-7xl mx-auto mb-6">
-                <Link href="/cursos" className="block w-full rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-300">
+                <Link href="/cursos" className="block relative w-full h-40 sm:h-52 md:h-64 rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-300">
                     <NextImage
                         src={promoBanner.imageUrl}
                         alt={promoBanner.description}
-                        width={1200}
-                        height={400}
-                        className="w-full h-auto object-cover"
+                        fill
+                        className="object-cover"
                         data-ai-hint={promoBanner.imageHint}
                         priority
                     />
