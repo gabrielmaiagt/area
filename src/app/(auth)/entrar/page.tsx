@@ -15,9 +15,8 @@ import { Label } from "@/components/ui/label";
 import { Icons } from "@/components/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { auth, db, googleProvider } from "@/lib/firebase";
-import { signInWithPopup, signInWithEmailAndPassword } from "firebase/auth";
-import { doc, getDoc, setDoc, serverTimestamp, updateDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { collection, query, where, getDocs } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 import { FcGoogle } from "react-icons/fc";
@@ -29,72 +28,55 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
-  const handleUserSetup = async (user: any) => {
-      // Check if user exists in Firestore
-      const userRef = doc(db, "users", user.uid);
-      const userSnap = await getDoc(userRef);
-
-      if (userSnap.exists()) {
-        // If user exists, just redirect
-      } else {
-        // Define o papel do usuário. Se for o email admin, define como Admin.
-        const userRole = user.email === "admin@exemplo.com" ? "Admin" : "Usuário";
-
-        // Create a new user document in Firestore if it's their first time
-        await setDoc(userRef, {
-          uid: user.uid,
-          name: user.displayName || user.email?.split('@')[0],
-          email: user.email,
-          avatarUrl: user.photoURL,
-          bio: "Bem-vindo(a) ao meu perfil!",
-          role: userRole,
-          status: "Ativo",
-          createdAt: serverTimestamp(),
-          likedPosts: [],
-          savedPosts: [],
-          enrolledCourses: [],
-        });
-        toast({
-            title: "Bem-vindo(a)!",
-            description: "Sua conta foi criada com sucesso.",
-        });
-      }
-      
-      router.push("/inicio");
-  }
-
-  const handleGoogleLogin = async () => {
-    setIsLoggingIn(true);
-    try {
-      const result = await signInWithPopup(auth, googleProvider);
-      await handleUserSetup(result.user);
-    } catch (error) {
-      console.error("Error during Google login: ", error);
-      toast({
-        variant: "destructive",
-        title: "Erro no Login",
-        description: "Não foi possível fazer login com o Google. Tente novamente."
-      })
-    } finally {
-        setIsLoggingIn(false);
-    }
-  };
-
   const handleEmailLogin = async (e: React.FormEvent) => {
       e.preventDefault();
       setIsLoggingIn(true);
       try {
-        const result = await signInWithEmailAndPassword(auth, email, password);
-        await handleUserSetup(result.user);
+        const usersRef = collection(db, "users");
+        const q = query(usersRef, where("email", "==", email));
+        const querySnapshot = await getDocs(q);
+
+        if (querySnapshot.empty) {
+            toast({
+                variant: "destructive",
+                title: "Erro no Login",
+                description: "Email ou senha inválidos. Por favor, tente novamente.",
+            });
+            setIsLoggingIn(false);
+            return;
+        }
+
+        const userDoc = querySnapshot.docs[0];
+        const userData = userDoc.data();
+
+        if (userData.password !== password) {
+             toast({
+                variant: "destructive",
+                title: "Erro no Login",
+                description: "Email ou senha inválidos. Por favor, tente novamente.",
+            });
+            setIsLoggingIn(false);
+            return;
+        }
+
+        // Login bem-sucedido
+        // Em um app real, você criaria uma sessão segura (ex: com JWT).
+        // Aqui, para fins de demonstração, simplesmente redirecionamos.
+        // A aplicação continuará a usar o '12345-placeholder' como ID do usuário.
+        localStorage.setItem("currentUserId", userDoc.id);
+
+        router.push("/inicio");
+
       } catch (error: any) {
-        console.error("Error during email login:", error);
+        console.error("Error during Firestore login:", error);
          toast({
             variant: "destructive",
-            title: "Erro no Login",
-            description: "Email ou senha inválidos. Por favor, tente novamente.",
+            title: "Erro no Servidor",
+            description: "Ocorreu um erro inesperado. Tente novamente mais tarde.",
         });
       } finally {
-        setIsLoggingIn(false);
+        // Não definimos setIsLoggingIn(false) aqui para o caso de sucesso,
+        // pois a página será redirecionada.
       }
   }
 
@@ -109,19 +91,13 @@ export default function LoginPage() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-1 gap-2">
-            <Button variant="outline" className="w-full" onClick={handleGoogleLogin} disabled={isLoggingIn}>
-            <FcGoogle className="mr-2 h-4 w-4" />
-            Entrar com Google
-            </Button>
-        </div>
         <div className="relative">
           <div className="absolute inset-0 flex items-center">
             <span className="w-full border-t" />
           </div>
           <div className="relative flex justify-center text-xs uppercase">
             <span className="bg-card px-2 text-muted-foreground">
-              Ou entre com seu email
+              Entre com seu email
             </span>
           </div>
         </div>
@@ -153,4 +129,3 @@ export default function LoginPage() {
     </Card>
   );
 }
-

@@ -15,9 +15,8 @@ import { Label } from "@/components/ui/label";
 import { Icons } from "@/components/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { auth, db } from "@/lib/firebase";
-import { createUserWithEmailAndPassword } from "firebase/auth";
-import { doc, setDoc, serverTimestamp } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { collection, addDoc, query, where, getDocs, serverTimestamp } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 
@@ -29,58 +28,67 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [isRegistering, setIsRegistering] = useState(false);
 
-  const handleUserSetup = async (user: any, name: string) => {
-      const userRef = doc(db, "users", user.uid);
-      
-      const userRole = user.email === "admin@exemplo.com" ? "Admin" : "Usuário";
-
-      await setDoc(userRef, {
-        uid: user.uid,
-        name: name,
-        email: user.email,
-        avatarUrl: user.photoURL, // Will be null for email/pass
-        bio: "Bem-vindo(a) ao meu perfil!",
-        role: userRole,
-        status: "Ativo",
-        createdAt: serverTimestamp(),
-        likedPosts: [],
-        savedPosts: [],
-        enrolledCourses: [],
-      });
-      toast({
-          title: "Bem-vindo(a)!",
-          description: "Sua conta foi criada com sucesso.",
-      });
-      
-      router.push("/inicio");
-  }
-
-  const handleEmailRegister = async (e: React.FormEvent) => {
+  const handleRegister = async (e: React.FormEvent) => {
       e.preventDefault();
-      if (!name.trim()) {
+      if (!name.trim() || !email.trim() || !password.trim()) {
            toast({
             variant: "destructive",
-            title: "Nome é obrigatório",
-            description: "Por favor, preencha seu nome.",
+            title: "Campos obrigatórios",
+            description: "Por favor, preencha todos os campos.",
         });
         return;
       }
       setIsRegistering(true);
+      
       try {
-        const result = await createUserWithEmailAndPassword(auth, email, password);
-        await handleUserSetup(result.user, name);
-      } catch (error: any) {
-        console.error("Error during email registration:", error);
-        let description = "Ocorreu um erro. Tente novamente.";
-        if (error.code === 'auth/email-already-in-use') {
-            description = "Este endereço de e-mail já está em uso.";
-        } else if (error.code === 'auth/weak-password') {
-            description = "Sua senha deve ter pelo menos 6 caracteres.";
+        // Verificar se o email já existe
+        const usersRef = collection(db, "users");
+        const q = query(usersRef, where("email", "==", email));
+        const querySnapshot = await getDocs(q);
+
+        if (!querySnapshot.empty) {
+            toast({
+                variant: "destructive",
+                title: "Erro no Cadastro",
+                description: "Este endereço de e-mail já está em uso.",
+            });
+            setIsRegistering(false);
+            return;
         }
-         toast({
+
+        // Criar novo usuário no Firestore com senha em texto simples
+        const docRef = await addDoc(usersRef, {
+            name: name,
+            email: email,
+            password: password, // AVISO: Armazenando senha em texto simples
+            role: email === "admin@exemplo.com" ? "Admin" : "Usuário",
+            status: "Ativo",
+            createdAt: serverTimestamp(),
+            bio: "Bem-vindo(a) ao meu perfil!",
+            avatarId: "profile-avatar-large",
+            likedPosts: [],
+            savedPosts: [],
+            enrolledCourses: [],
+        });
+
+        // Simular login e redirecionar
+        // Em um app real, você criaria uma sessão aqui.
+        // Por agora, vamos usar o ID estático para demonstração.
+        localStorage.setItem("currentUserId", docRef.id);
+        
+        toast({
+            title: "Bem-vindo(a)!",
+            description: "Sua conta foi criada com sucesso.",
+        });
+        
+        router.push("/inicio");
+
+      } catch (error: any) {
+        console.error("Error during registration:", error);
+        toast({
             variant: "destructive",
             title: "Erro no Cadastro",
-            description: description,
+            description: "Ocorreu um erro inesperado. Tente novamente.",
         });
       } finally {
         setIsRegistering(false);
@@ -97,7 +105,7 @@ export default function RegisterPage() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleEmailRegister} className="space-y-4">
+        <form onSubmit={handleRegister} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="name">Nome</Label>
             <Input id="name" placeholder="Seu nome completo" required value={name} onChange={(e) => setName(e.target.value)} disabled={isRegistering} />
