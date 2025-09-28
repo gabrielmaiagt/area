@@ -30,7 +30,7 @@ async function getAdminDashboardData() {
         const data = doc.data();
         const createdAt = data.createdAt;
         // Handle both ISO string and Firestore Timestamp
-        const date = createdAt?.toDate ? createdAt.toDate() : new Date(createdAt);
+        const date = createdAt?.toDate ? createdAt.toDate() : (typeof createdAt === 'string' ? new Date(createdAt) : new Date());
         return {
             id: doc.id,
             name: data.name,
@@ -46,7 +46,7 @@ async function getAdminDashboardData() {
         const data = doc.data();
         const createdAt = data.createdAt;
         // Handle both ISO string and Firestore Timestamp
-        const date = createdAt?.toDate ? createdAt.toDate() : new Date(createdAt);
+        const date = createdAt?.toDate ? createdAt.toDate() : (typeof createdAt === 'string' ? new Date(createdAt) : new Date());
         return { createdAt: date };
     });
 
@@ -91,28 +91,40 @@ async function getAdminDashboardData() {
             totalPosts: 0,
             recentUsers: [],
             chartData: [],
-            error: "Permission denied. Check your Firestore security rules." 
+            error: "Permissão negada. Verifique as regras de segurança do Firestore para garantir que os administradores tenham permissão para ler as coleções 'users', 'courses' e 'posts'." 
         };
     }
-    return { totalUsers: 0, totalCourses: 0, totalPosts: 0, recentUsers: [], chartData: [], error: "Failed to fetch data." };
+     if (error instanceof Error && 'code' in error && (error as any).code === 'failed-precondition') {
+        return { 
+            totalUsers: 0, 
+            totalCourses: 0,
+            totalPosts: 0,
+            recentUsers: [],
+            chartData: [],
+            error: "A consulta requer um índice que não existe. Por favor, crie o índice necessário no console do Firebase, conforme indicado na mensagem de erro no console do navegador." 
+        };
+    }
+    return { totalUsers: 0, totalCourses: 0, totalPosts: 0, recentUsers: [], chartData: [], error: "Falha ao buscar dados. Verifique o console para mais detalhes." };
   }
 }
 
 export default async function AdminDashboardPage() {
   const { totalUsers, totalCourses, totalPosts, recentUsers, chartData, error } = await getAdminDashboardData();
 
-  if (error) {
+  if (error && totalUsers === 0 && totalCourses === 0 && totalPosts === 0) {
     return (
         <div className="flex items-center justify-center h-full">
-            <Card className="w-full max-w-md">
+            <Card className="w-full max-w-lg bg-destructive/10 border-destructive/30">
                 <CardHeader>
-                    <CardTitle>Erro de Acesso</CardTitle>
-                    <CardDescription>Não foi possível carregar os dados do painel.</CardDescription>
+                    <CardTitle className="text-destructive">Erro de Acesso ao Banco de Dados</CardTitle>
+                    <CardDescription className="text-destructive/90">Não foi possível carregar os dados do painel.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <p className="text-destructive">{error}</p>
-                    <p className="text-muted-foreground mt-2 text-sm">
-                        Por favor, verifique se as regras de segurança do seu Firestore permitem a leitura das coleções 'users', 'courses' e 'posts'.
+                    <p className="text-sm font-semibold">Causa Provável:</p>
+                    <p className="text-sm text-destructive/90">{error}</p>
+                    <p className="text-sm font-semibold mt-4">Solução:</p>
+                    <p className="text-sm text-destructive/90">
+                        Por favor, verifique se as regras de segurança do seu Firestore permitem que um administrador autenticado leia as coleções 'users', 'courses' e 'posts', ou se algum índice composto precisa ser criado.
                     </p>
                 </CardContent>
             </Card>
@@ -209,9 +221,12 @@ export default async function AdminDashboardPage() {
                   </div>
                 );
               })}
-               {recentUsers.length === 0 && (
+               {recentUsers.length === 0 && !error && (
                   <p className="text-sm text-muted-foreground text-center py-4">Nenhum usuário recente.</p>
               )}
+               {error && recentUsers.length === 0 && (
+                  <p className="text-sm text-destructive text-center py-4">Não foi possível carregar usuários recentes.</p>
+               )}
             </div>
           </CardContent>
         </Card>

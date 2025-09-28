@@ -71,6 +71,7 @@ function AddUserDialog({ onUserAdded }: { onUserAdded: () => void }) {
     const [isSaving, setIsSaving] = useState(false);
     const { toast } = useToast();
 
+    // In a real app, this would call a secure backend endpoint
     const handleAddUser = async () => {
         if (!name || !email || !password) {
             toast({
@@ -83,10 +84,15 @@ function AddUserDialog({ onUserAdded }: { onUserAdded: () => void }) {
 
         setIsSaving(true);
         try {
+            // This is a placeholder for a secure user creation flow
+            // In a real app, you would call a server-side function/API route
+            // that uses the Firebase Admin SDK to create a user in Auth
+            // and then creates the corresponding doc in Firestore.
             await addDoc(collection(db, "users"), {
                 name,
                 email,
-                // In a real app, password would be hashed. This is for placeholder UI.
+                // NEVER store passwords in plain text in Firestore.
+                // This is a placeholder for UI demonstration ONLY.
                 role: "Usuário",
                 status: "Ativo",
                 createdAt: new Date().toISOString(),
@@ -257,8 +263,9 @@ function UserRow({ user, onUserDeleted, onUserUpdated }: { user: User, onUserDel
                 </TableCell>
                 <TableCell className="hidden md:table-cell">{user.email}</TableCell>
                 <TableCell>
-                    <Badge 
+                     <Badge 
                         variant={user.role === 'Admin' ? 'destructive' : user.role === 'Moderador' ? 'secondary' : 'outline'}
+                        className={cn(user.role === 'Moderador' && 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-700')}
                     >
                         {user.role}
                     </Badge>
