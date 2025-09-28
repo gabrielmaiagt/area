@@ -26,7 +26,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Upload, GripVertical, PlusCircle } from "lucide-react";
+import { Upload, GripVertical, PlusCircle, Pencil, Trash2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -36,6 +36,12 @@ import {
   DialogTitle,
   DialogClose,
 } from "@/components/ui/dialog";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { useToast } from "@/hooks/use-toast";
 
 type Course = {
@@ -234,7 +240,6 @@ function EditModuleDialog({
   );
 }
 
-
 function ModuleItem({
   module,
   courseId,
@@ -247,20 +252,37 @@ function ModuleItem({
   const [isEditOpen, setIsEditOpen] = useState(false);
   return (
     <>
-      <div className="flex items-center gap-2 rounded-lg border bg-card p-3">
-        <GripVertical className="h-5 w-5 text-muted-foreground cursor-grab" />
-        <div className="flex-1 font-medium">{module.title}</div>
-        <Button variant="ghost" size="sm" onClick={() => setIsEditOpen(true)}>
-          Editar
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-destructive hover:text-destructive"
-        >
-          Excluir
-        </Button>
-      </div>
+      <AccordionItem value={module.id} className="border-b-0">
+        <div className="flex items-center gap-2 rounded-lg border bg-card p-1 pr-3">
+          <GripVertical className="h-8 w-8 text-muted-foreground cursor-grab p-1" />
+          <AccordionTrigger className="flex-1 text-left font-medium text-base py-2 hover:no-underline">
+            {module.title}
+          </AccordionTrigger>
+          <Button variant="ghost" size="icon" onClick={() => setIsEditOpen(true)}>
+            <Pencil className="h-4 w-4" />
+            <span className="sr-only">Editar</span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-destructive hover:text-destructive"
+          >
+            <Trash2 className="h-4 w-4" />
+            <span className="sr-only">Excluir</span>
+          </Button>
+        </div>
+        <AccordionContent className="p-4 bg-muted/50 rounded-b-lg">
+          <div className="space-y-4">
+            <div className="text-center text-muted-foreground italic py-4">
+              <p>Nenhuma aula adicionada a este módulo.</p>
+            </div>
+            <Button variant="outline" size="sm">
+              <PlusCircle className="mr-2 h-4 w-4" />
+              Adicionar Aula
+            </Button>
+          </div>
+        </AccordionContent>
+      </AccordionItem>
       <EditModuleDialog
         courseId={courseId}
         module={module}
@@ -456,7 +478,7 @@ export default function EditCoursePage({
                   <Skeleton className="h-14 w-full" />
                 </div>
               ) : modules.length > 0 ? (
-                <div className="space-y-3">
+                <Accordion type="multiple" className="w-full space-y-3">
                   {modules.map((module) => (
                     <ModuleItem
                       key={module.id}
@@ -465,7 +487,7 @@ export default function EditCoursePage({
                       onModuleUpdated={fetchModules}
                     />
                   ))}
-                </div>
+                </Accordion>
               ) : (
                 <div className="border-2 border-dashed rounded-xl p-8 text-center text-muted-foreground">
                   <p>Nenhum módulo adicionado ainda.</p>
