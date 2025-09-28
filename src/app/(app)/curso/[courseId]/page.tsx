@@ -9,6 +9,8 @@ import {
   getDocs,
   query,
   orderBy,
+  updateDoc,
+  arrayUnion,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import {
@@ -19,15 +21,23 @@ import {
 } from "@/components/ui/accordion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
-import { CheckCircle2, Lock } from "lucide-react";
+import { CheckCircle2, Lock, Star, Users, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import NextImage from "next/image";
+import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { useToast } from "@/hooks/use-toast";
+
+// TODO: Replace with actual authenticated user ID
+const currentUserId = "12345-placeholder";
 
 type Course = {
   id: string;
   title: string;
   description: string;
+  imageId: string;
+  status: "Publicado" | "Rascunho";
 };
 
 type Module = {
@@ -43,6 +53,10 @@ type Lesson = {
   order: number;
   isCompleted?: boolean;
 };
+
+type UserData = {
+    enrolledCourses: string[];
+}
 
 function CourseLessonItem({
   lesson,
@@ -81,19 +95,24 @@ function CourseLessonItem({
 
 function CourseSidebar({
   modules,
+  courseId,
   activeLesson,
   onLessonClick,
 }: {
   modules: Module[];
+  courseId: string;
   activeLesson: string | null;
   onLessonClick: (lessonId: string) => void;
 }) {
+  const defaultOpenModule = modules.find(m => m.lessons.some(l => l.id === activeLesson));
+
   return (
     <Card className="h-full rounded-2xl">
       <CardContent className="p-3">
         <Accordion
-          type="multiple"
-          defaultValue={modules.map((m) => m.id)}
+          type="single"
+          collapsible
+          defaultValue={defaultOpenModule?.id}
           className="w-full"
         >
           {modules.map((module) => (
@@ -107,7 +126,7 @@ function CourseSidebar({
                     <CourseLessonItem
                       key={lesson.id}
                       lesson={lesson}
-                      courseId={module.id}
+                      courseId={courseId}
                       isActive={activeLesson === lesson.id}
                       onClick={() => onLessonClick(lesson.id)}
                     />
@@ -128,38 +147,50 @@ export default function CoursePage({
   params: Promise<{ courseId: string }>;
 }) {
   const { courseId } = use(params);
+  const { toast } = useToast();
 
   const [course, setCourse] = useState<Course | null>(null);
   const [modules, setModules] = useState<Module[]>([]);
+  const [isEnrolled, setIsEnrolled] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [isEnrolling, setIsEnrolling] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeLesson, setActiveLesson] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchCourseData = async () => {
-      if (!courseId) return;
+  const fetchCourseData = useCallback(async () => {
+    if (!courseId) return;
 
-      setLoading(true);
-      setError(null);
-      try {
-        // Fetch course details
-        const courseRef = doc(db, "courses", courseId);
-        const courseSnap = await getDoc(courseRef);
-
-        if (!courseSnap.exists() || courseSnap.data().status !== "Publicado") {
-          setError("Curso não encontrado ou não está disponível.");
-          setLoading(false);
-          return;
+    setLoading(true);
+    setError(null);
+    try {
+      // Check user enrollment status first
+      let userIsEnrolled = false;
+      if (currentUserId) {
+        const userRef = doc(db, "users", currentUserId);
+        const userSnap = await getDoc(userRef);
+        if (userSnap.exists()) {
+           const userData = userSnap.data() as UserData;
+           userIsEnrolled = (userData.enrolledCourses || []).includes(courseId);
+           setIsEnrolled(userIsEnrolled);
         }
+      }
 
-        const courseData = courseSnap.data();
-        setCourse({
-          id: courseSnap.id,
-          title: courseData.title,
-          description: courseData.description,
-        });
+      // Fetch course details
+      const courseRef = doc(db, "courses", courseId);
+      const courseSnap = await getDoc(courseRef);
 
-        // Fetch modules and their lessons
+      if (!courseSnap.exists() || courseSnap.data().status !== "Publicado") {
+        throw new Error("Curso não encontrado ou não está disponível.");
+      }
+
+      const courseData = courseSnap.data() as Course;
+      setCourse({
+        id: courseSnap.id,
+        ...courseData,
+      });
+
+      // If user is enrolled, fetch modules and lessons
+      if (userIsEnrolled) {
         const modulesCollection = collection(db, "courses", courseId, "modules");
         const qModules = query(modulesCollection, orderBy("order"));
         const modulesSnapshot = await getDocs(qModules);
@@ -181,40 +212,66 @@ export default function CoursePage({
         }
         setModules(modulesList);
         
-        // Set the first lesson of the first module as active by default
         if (modulesList.length > 0 && modulesList[0].lessons.length > 0) {
             setActiveLesson(modulesList[0].lessons[0].id);
         }
-
-      } catch (err) {
-        console.error("Error fetching course data:", err);
-        setError("Falha ao carregar o curso.");
-      } finally {
-        setLoading(false);
       }
-    };
-
-    fetchCourseData();
+    } catch (err: any) {
+      console.error("Error fetching course data:", err);
+      setError(err.message || "Falha ao carregar o curso.");
+    } finally {
+      setLoading(false);
+    }
   }, [courseId]);
 
-  const handleLessonClick = (lessonId: string) => {
-    setActiveLesson(lessonId);
-  };
-  
-  const activeLessonData = modules.flatMap(m => m.lessons).find(l => l.id === activeLesson);
+  useEffect(() => {
+    fetchCourseData();
+  }, [fetchCourseData]);
+
+  const handleEnroll = async () => {
+      if (!currentUserId || !courseId) return;
+
+      setIsEnrolling(true);
+      try {
+        const userRef = doc(db, "users", currentUserId);
+        await updateDoc(userRef, {
+            enrolledCourses: arrayUnion(courseId)
+        });
+
+        toast({
+            title: "Inscrição realizada!",
+            description: `Você agora tem acesso ao curso "${course?.title}".`,
+        });
+
+        // Re-fetch data to show course content
+        fetchCourseData();
+
+      } catch (error) {
+        console.error("Error enrolling in course: ", error);
+         toast({
+            variant: "destructive",
+            title: "Erro na inscrição",
+            description: "Não foi possível realizar sua inscrição. Tente novamente.",
+        });
+      } finally {
+        setIsEnrolling(false);
+      }
+  }
 
 
   if (loading) {
     return (
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-4">
-          <Skeleton className="h-8 w-3/4" />
-          <Skeleton className="h-6 w-full" />
-          <Skeleton className="h-6 w-5/6" />
-          <Skeleton className="aspect-video w-full rounded-2xl" />
-        </div>
-        <div className="lg:col-span-1">
-          <Skeleton className="h-[500px] w-full rounded-2xl" />
+      <div className="space-y-6">
+        <Skeleton className="h-96 w-full rounded-2xl" />
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <div className="lg:col-span-2 space-y-4">
+                <Skeleton className="h-8 w-3/4" />
+                <Skeleton className="h-6 w-full" />
+                <Skeleton className="h-6 w-5/6" />
+            </div>
+            <div className="lg:col-span-1">
+                <Skeleton className="h-24 w-full rounded-2xl" />
+            </div>
         </div>
       </div>
     );
@@ -227,40 +284,101 @@ export default function CoursePage({
   if (!course) {
     return null;
   }
+  
+  const courseImage = PlaceHolderImages.find(p => p.id === course.imageId);
+  const activeLessonData = modules.flatMap(m => m.lessons).find(l => l.id === activeLesson);
 
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-[1fr,380px] gap-8">
-      {/* Main Content */}
-      <div className="space-y-4">
-        <div>
-          <h1 className="text-3xl font-bold">{course.title}</h1>
-          <p className="text-muted-foreground mt-2">{course.description}</p>
+
+  // Render state for ENROLLED users
+  if (isEnrolled) {
+    return (
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr,380px] gap-8">
+        {/* Main Content */}
+        <div className="space-y-4">
+            <div>
+            <h1 className="text-3xl font-bold">{course.title}</h1>
+            <p className="text-muted-foreground mt-2">{course.description}</p>
+            </div>
+            <Card className="aspect-video w-full rounded-2xl overflow-hidden flex items-center justify-center bg-muted">
+            {activeLesson ? (
+                    <div className="text-center">
+                        <h2 className="text-xl font-semibold">{activeLessonData?.title}</h2>
+                        <p className="text-muted-foreground">O conteúdo do vídeo da aula aparecerá aqui.</p>
+                        <Button asChild className="mt-4">
+                            <Link href={`/licao/${activeLesson}?courseId=${courseId}`}>
+                                Iniciar Aula
+                            </Link>
+                        </Button>
+                    </div>
+                ) : (
+                    <p className="text-muted-foreground">Selecione uma aula para começar.</p>
+                )}
+            </Card>
         </div>
-        <Card className="aspect-video w-full rounded-2xl overflow-hidden flex items-center justify-center bg-muted">
-           {activeLesson ? (
-                <div className="text-center">
-                    <h2 className="text-xl font-semibold">{activeLessonData?.title}</h2>
-                    <p className="text-muted-foreground">O conteúdo do vídeo da aula aparecerá aqui.</p>
-                     <Button asChild className="mt-4">
-                        <Link href={`/licao/${activeLesson}?courseId=${courseId}`}>
-                            Iniciar Aula
-                        </Link>
-                    </Button>
-                </div>
-            ) : (
-                <p className="text-muted-foreground">Selecione uma aula para começar.</p>
-            )}
-        </Card>
-      </div>
 
-      {/* Sidebar */}
-      <div className="lg:col-start-2">
-        <CourseSidebar
-          modules={modules}
-          activeLesson={activeLesson}
-          onLessonClick={handleLessonClick}
-        />
-      </div>
+        {/* Sidebar */}
+        <div className="lg:col-start-2">
+            <CourseSidebar
+            modules={modules}
+            courseId={courseId}
+            activeLesson={activeLesson}
+            onLessonClick={(id) => setActiveLesson(id)}
+            />
+        </div>
+        </div>
+    );
+  }
+
+  // Render state for NOT ENROLLED users
+  return (
+    <div className="max-w-5xl mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
+            <div className="space-y-4">
+                 <h1 className="text-4xl font-bold tracking-tight">{course.title}</h1>
+                 <p className="text-lg text-muted-foreground">{course.description}</p>
+                 <div className="flex items-center gap-4 text-sm text-muted-foreground pt-2">
+                     <div className="flex items-center gap-1.5">
+                        <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
+                        <span className="font-semibold text-foreground">4.8</span>
+                        <span>(256 avaliações)</span>
+                     </div>
+                     <div className="flex items-center gap-1.5">
+                        <Users className="w-4 h-4" />
+                        <span>1.2k Alunos</span>
+                     </div>
+                     <div className="flex items-center gap-1.5">
+                        <Clock className="w-4 h-4" />
+                        <span>4h 30min</span>
+                     </div>
+                 </div>
+                 <div className="pt-4">
+                    <Button size="lg" className="w-full sm:w-auto" onClick={handleEnroll} disabled={isEnrolling}>
+                        {isEnrolling ? "Processando..." : "Inscrever-se neste curso"}
+                    </Button>
+                 </div>
+            </div>
+             <div className="order-first lg:order-last">
+                <Card className="rounded-2xl overflow-hidden shadow-lg">
+                     {courseImage && (
+                        <div className="aspect-video">
+                            <NextImage 
+                                src={courseImage.imageUrl} 
+                                alt={courseImage.description}
+                                width={600}
+                                height={338}
+                                className="w-full h-full object-cover"
+                            />
+                        </div>
+                    )}
+                    <CardContent className="p-4 bg-muted/30">
+                        <p className="text-sm">Ao se inscrever, você terá acesso vitalício a este curso em todos os seus dispositivos.</p>
+                    </CardContent>
+                </Card>
+            </div>
+        </div>
+        
     </div>
-  );
+  )
 }
+
+    
