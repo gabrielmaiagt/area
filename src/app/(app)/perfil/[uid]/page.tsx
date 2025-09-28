@@ -15,6 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PostCard } from "@/components/posts/post-card";
 import { PostSkeleton } from "@/components/posts/post-skeleton";
 import { ThreadCard, ThreadSkeleton } from "@/components/profile/thread-card";
+import { CourseProfileCard, CourseProfileSkeleton } from "@/components/profile/course-card";
 
 type UserProfile = {
     id: string;
@@ -24,6 +25,7 @@ type UserProfile = {
     avatarUrl?: string;
     likedPosts: string[];
     savedPosts: string[];
+    enrolledCourses: string[];
     postCount: number;
     threadCount: number;
 };
@@ -53,6 +55,12 @@ type Thread = {
     categoryName?: string;
 };
 
+type Course = {
+    id: string;
+    title: string;
+    imageId: string;
+}
+
 
 function ProfileSkeleton() {
     return (
@@ -80,6 +88,10 @@ function ProfileSkeleton() {
                             <Skeleton className="h-6 w-8" />
                             <Skeleton className="h-4 w-12" />
                         </div>
+                         <div className="space-y-1">
+                            <Skeleton className="h-6 w-8" />
+                            <Skeleton className="h-4 w-12" />
+                        </div>
                     </div>
                 </CardContent>
             </Card>
@@ -100,6 +112,7 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
     const [user, setUser] = useState<UserProfile | null>(null);
     const [posts, setPosts] = useState<Post[]>([]);
     const [threads, setThreads] = useState<Thread[]>([]);
+    const [courses, setCourses] = useState<Course[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState("posts");
@@ -134,6 +147,7 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
                         avatarUrl: userData.avatarUrl,
                         likedPosts: userData.likedPosts || [],
                         savedPosts: userData.savedPosts || [],
+                        enrolledCourses: userData.enrolledCourses || [],
                         postCount: postsSnapshot.size,
                         threadCount: threadsSnapshot.size,
                     });
@@ -158,6 +172,7 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
             setLoadingTab(true);
             setPosts([]);
             setThreads([]);
+            setCourses([]);
 
             try {
                  if (activeTab === 'posts' || (isOwnProfile && (activeTab === 'likes' || activeTab === 'saved'))) {
@@ -237,6 +252,17 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
                          } as Thread;
                      }));
                      setThreads(threadsData);
+                } else if (activeTab === 'courses') {
+                    if (user.enrolledCourses.length === 0) { setLoadingTab(false); return; }
+
+                    const coursesQuery = query(collection(db, "courses"), where("__name__", "in", user.enrolledCourses));
+                    const coursesSnapshot = await getDocs(coursesQuery);
+                    const coursesData = coursesSnapshot.docs.map(doc => ({
+                        id: doc.id,
+                        title: doc.data().title,
+                        imageId: doc.data().imageId,
+                    } as Course));
+                    setCourses(coursesData);
                 }
 
             } catch (err) {
@@ -312,9 +338,13 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
                         <p className="text-xl font-bold">{user.postCount}</p>
                         <p className="text-sm text-muted-foreground">Postagens</p>
                     </div>
-                    <div>
+                     <div>
                         <p className="text-xl font-bold">{user.threadCount}</p>
                         <p className="text-sm text-muted-foreground">Tópicos</p>
+                    </div>
+                     <div>
+                        <p className="text-xl font-bold">{user.enrolledCourses.length}</p>
+                        <p className="text-sm text-muted-foreground">Cursos</p>
                     </div>
                 </div>
             </CardContent>
@@ -325,6 +355,7 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
                 <TabsList>
                     <TabsTrigger value="posts">Postagens</TabsTrigger>
                     <TabsTrigger value="threads">Tópicos</TabsTrigger>
+                    <TabsTrigger value="courses">Cursos</TabsTrigger>
                     {isOwnProfile && <TabsTrigger value="likes">Curtidas</TabsTrigger>}
                     {isOwnProfile && <TabsTrigger value="saved">Salvos</TabsTrigger>}
                 </TabsList>
@@ -344,6 +375,15 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
                         currentUserId={currentUserId}
                         emptyMessage="Este usuário ainda não criou nenhum tópico."
                         type="threads"
+                    />
+                </TabsContent>
+                 <TabsContent value="courses" className="mt-6">
+                    <ActivityTabContent
+                        loading={loadingTab}
+                        courses={courses}
+                        currentUserId={currentUserId}
+                        emptyMessage={isOwnProfile ? "Você ainda não se inscreveu em nenhum curso." : "Este usuário não está inscrito em nenhum curso."}
+                        type="courses"
                     />
                 </TabsContent>
                 {isOwnProfile && (
@@ -374,26 +414,28 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
   );
 }
 
-function ActivityTabContent({ loading, posts, threads, currentUserId, emptyMessage, type }: { loading: boolean, posts?: Post[], threads?: Thread[], currentUserId: string | null, emptyMessage: string, type: 'posts' | 'threads' }) {
+function ActivityTabContent({ loading, posts, threads, courses, currentUserId, emptyMessage, type }: { 
+    loading: boolean, 
+    posts?: Post[], 
+    threads?: Thread[], 
+    courses?: Course[],
+    currentUserId: string | null, 
+    emptyMessage: string, 
+    type: 'posts' | 'threads' | 'courses'
+}) {
     if (loading) {
         return (
             <div className="space-y-6 max-w-2xl mx-auto">
-                {type === 'posts' ? (
-                    <>
-                        <PostSkeleton />
-                        <PostSkeleton />
-                    </>
-                ) : (
-                    <>
-                        <ThreadSkeleton />
-                        <ThreadSkeleton />
-                    </>
-                )}
+                {type === 'posts' && <><PostSkeleton /><PostSkeleton /></>}
+                {type === 'threads' && <><ThreadSkeleton /><ThreadSkeleton /></>}
+                {type === 'courses' && <><CourseProfileSkeleton /><CourseProfileSkeleton /></>}
             </div>
         )
     }
     
-    const noContent = (type === 'posts' && (!posts || posts.length === 0)) || (type === 'threads' && (!threads || threads.length === 0));
+    const noContent = (type === 'posts' && (!posts || posts.length === 0)) || 
+                      (type === 'threads' && (!threads || threads.length === 0)) ||
+                      (type === 'courses' && (!courses || courses.length === 0));
 
     if (noContent) {
         return (
@@ -411,6 +453,9 @@ function ActivityTabContent({ loading, posts, threads, currentUserId, emptyMessa
             {type === 'threads' && threads?.map(thread => (
                 <ThreadCard key={thread.id} thread={thread} />
             ))}
+            {type === 'courses' && courses?.map(course => (
+                <CourseProfileCard key={course.id} course={course} />
+            ))}
         </div>
     )
 }
@@ -418,3 +463,4 @@ function ActivityTabContent({ loading, posts, threads, currentUserId, emptyMessa
 
 
     
+
