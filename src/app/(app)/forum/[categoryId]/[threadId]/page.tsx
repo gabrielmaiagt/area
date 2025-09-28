@@ -187,13 +187,15 @@ function ReplyComposer({ threadId, categoryId, onReplyAdded }: { threadId: strin
 }
 
 export default function ThreadPage({ params }: { params: { categoryId: string, threadId: string } }) {
+    const { categoryId, threadId } = params;
     const [thread, setThread] = useState<Thread | null>(null);
     const [posts, setPosts] = useState<Post[]>([]);
     const [category, setCategory] = useState<Category | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    const fetchData = async (categoryId: string, threadId: string) => {
+    const fetchData = async () => {
+        if (!threadId || !categoryId) return;
         setLoading(true);
         setError(null);
         try {
@@ -230,17 +232,11 @@ export default function ThreadPage({ params }: { params: { categoryId: string, t
     };
     
     useEffect(() => {
-        const { categoryId, threadId } = params;
-        if (threadId && categoryId) {
-            fetchData(categoryId, threadId);
-        }
-    }, [params]);
+        fetchData();
+    }, [categoryId, threadId]);
 
     const handleReplyAdded = () => {
-        const { categoryId, threadId } = params;
-         if (threadId && categoryId) {
-            fetchData(categoryId, threadId);
-        }
+        fetchData();
     };
 
     if (loading) {
@@ -291,7 +287,7 @@ export default function ThreadPage({ params }: { params: { categoryId: string, t
                 <BreadcrumbItem>
                     {category ? (
                         <BreadcrumbLink asChild>
-                            <Link href={`/forum/${params.categoryId}`}>{category.name}</Link>
+                            <Link href={`/forum/${categoryId}`}>{category.name}</Link>
                         </BreadcrumbLink>
                     ) : (
                         <Skeleton className="h-4 w-24" />
@@ -321,7 +317,7 @@ export default function ThreadPage({ params }: { params: { categoryId: string, t
                     <PostCard key={post.id} post={post} />
                 ))}
 
-                <ReplyComposer threadId={thread.id} categoryId={params.categoryId} onReplyAdded={handleReplyAdded} />
+                <ReplyComposer threadId={thread.id} categoryId={categoryId} onReplyAdded={handleReplyAdded} />
             </div>
         </div>
     );
