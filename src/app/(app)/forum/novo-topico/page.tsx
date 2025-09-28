@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
+import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator, BreadcrumbPage } from "@/components/ui/breadcrumb";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { User } from "firebase/auth";
 
@@ -108,9 +108,9 @@ export default function NewThreadPage() {
                     throw "Categoria não encontrada!";
                 }
 
-                const newThreadCount = (categoryDoc.data().threadCount || 0) + 1;
-                transaction.update(categoryRef, { threadCount: newThreadCount });
-
+                // First, create the new thread document to get its ID
+                const newDocRef = doc(collection(db, "forum_threads"));
+                
                 const threadData = {
                     title: title.trim(),
                     content: content.trim(),
@@ -123,10 +123,18 @@ export default function NewThreadPage() {
                     },
                     createdAt: serverTimestamp(),
                     replyCount: 0,
+                    lastReply: { // Initialize with the author's own post
+                       authorName: userData.name,
+                       createdAt: serverTimestamp()
+                    }
                 };
                 
-                const newDocRef = doc(collection(db, "forum_threads"));
                 transaction.set(newDocRef, threadData);
+                
+                // Now, update the category thread count
+                const newThreadCount = (categoryDoc.data().threadCount || 0) + 1;
+                transaction.update(categoryRef, { threadCount: newThreadCount });
+
                 return newDocRef;
             });
 
@@ -151,7 +159,7 @@ export default function NewThreadPage() {
                 </BreadcrumbItem>
                 <BreadcrumbSeparator />
                  <BreadcrumbItem>
-                    <span>Novo Tópico</span>
+                    <BreadcrumbPage>Novo Tópico</BreadcrumbPage>
                 </BreadcrumbItem>
             </BreadcrumbList>
         </Breadcrumb>
@@ -222,3 +230,5 @@ export default function NewThreadPage() {
         </div>
     );
 }
+
+    

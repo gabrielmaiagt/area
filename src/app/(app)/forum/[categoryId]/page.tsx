@@ -3,7 +3,7 @@
 
 import { use, useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
-import { collection, doc, getDoc, getDocs, query, where, orderBy } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, query, where, orderBy, updateDoc } from "firebase/firestore";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -14,6 +14,7 @@ import { ptBR } from 'date-fns/locale';
 import Link from "next/link";
 import { MessageSquare, PlusCircle } from "lucide-react";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
+import { useToast } from "@/hooks/use-toast";
 
 type Thread = {
     id: string;
@@ -62,58 +63,92 @@ export default function ForumCategoryPage({ params }: { params: Promise<{ catego
     const [threads, setThreads] = useState<Thread[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const { toast } = useToast();
+
+    const fetchThreads = async () => {
+        if (!categoryId) return;
+        setLoading(true);
+        setError(null);
+        try {
+            // Fetch category details
+            const categoryRef = doc(db, "forum_categories", categoryId);
+            const categorySnap = await getDoc(categoryRef);
+
+            if (!categorySnap.exists()) {
+                setError("Categoria não encontrada.");
+                setLoading(false);
+                return;
+            }
+            setCategory({ id: categorySnap.id, name: categorySnap.data().name });
+
+            // Fetch threads in this category
+            const threadsCollection = collection(db, "forum_threads");
+            const q = query(
+                threadsCollection, 
+                where("categoryId", "==", categoryId),
+                orderBy("lastReply.createdAt", "desc")
+            );
+
+            const threadsSnapshot = await getDocs(q);
+            const threadsList = threadsSnapshot.docs.map(doc => {
+                const data = doc.data();
+                return {
+                    id: doc.id,
+                    title: data.title,
+                    author: data.author,
+                    createdAt: data.createdAt,
+                    replyCount: data.replyCount || 0,
+                    lastReply: data.lastReply,
+                    categoryId: data.categoryId,
+                } as Thread;
+            });
+            setThreads(threadsList);
+
+        } catch (err) {
+            console.error(`Error fetching category ${categoryId}:`, err);
+             if (err instanceof Error && 'code' in err && (err as any).code === 'failed-precondition') {
+                 // Firestore requires an index. Let's create a more user-friendly message.
+                 toast({
+                     variant: "destructive",
+                     title: "Índice do Banco de Dados Necessário",
+                     description: "Ocorreu um erro ao ordenar os tópicos. Um índice composto é necessário no Firestore. Por favor, crie-o no console do Firebase.",
+                 });
+                 // Attempt to fetch without sorting as a fallback
+                 await fetchThreadsUnsorted();
+            } else {
+                setError("Ocorreu um erro ao buscar os tópicos.");
+            }
+        } finally {
+            setLoading(false);
+        }
+    }
+    
+    const fetchThreadsUnsorted = async () => {
+         // This is a fallback if the query with orderBy fails due to a missing index.
+        const threadsCollection = collection(db, "forum_threads");
+        const q = query(
+            threadsCollection, 
+            where("categoryId", "==", categoryId),
+             orderBy("createdAt", "desc")
+        );
+        const threadsSnapshot = await getDocs(q);
+        const threadsList = threadsSnapshot.docs.map(doc => {
+                const data = doc.data();
+                return {
+                    id: doc.id,
+                    title: data.title,
+                    author: data.author,
+                    createdAt: data.createdAt,
+                    replyCount: data.replyCount || 0,
+                    lastReply: data.lastReply,
+                    categoryId: data.categoryId,
+                } as Thread;
+            });
+        setThreads(threadsList);
+    }
 
     useEffect(() => {
-        if (!categoryId) return;
-
-        const fetchCategoryAndThreads = async () => {
-            setLoading(true);
-            setError(null);
-            try {
-                // Fetch category details
-                const categoryRef = doc(db, "forum_categories", categoryId);
-                const categorySnap = await getDoc(categoryRef);
-
-                if (!categorySnap.exists()) {
-                    setError("Categoria não encontrada.");
-                    setLoading(false);
-                    return;
-                }
-                setCategory({ id: categorySnap.id, name: categorySnap.data().name });
-
-                // Fetch threads in this category
-                const threadsCollection = collection(db, "forum_threads");
-                const q = query(
-                    threadsCollection, 
-                    where("categoryId", "==", categoryId),
-                    orderBy("createdAt", "desc")
-                );
-
-                const threadsSnapshot = await getDocs(q);
-                const threadsList = threadsSnapshot.docs.map(doc => {
-                    const data = doc.data();
-                    return {
-                        id: doc.id,
-                        title: data.title,
-                        author: data.author,
-                        createdAt: data.createdAt,
-                        replyCount: data.replyCount || 0,
-                        lastReply: data.lastReply,
-                        categoryId: data.categoryId,
-                    } as Thread;
-                });
-                setThreads(threadsList);
-
-            } catch (err) {
-                console.error(`Error fetching category ${categoryId}:`, err);
-                setError("Ocorreu um erro ao buscar os tópicos.");
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchCategoryAndThreads();
-
+        fetchThreads();
     }, [categoryId]);
 
      if (error) {
@@ -130,7 +165,7 @@ export default function ForumCategoryPage({ params }: { params: Promise<{ catego
                 </BreadcrumbItem>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem>
-                    {loading ? <Skeleton className="h-4 w-24" /> : <span>{category?.name}</span>}
+                    {loading ? <Skeleton className="h-4 w-24" /> : <BreadcrumbPage>{category?.name}</BreadcrumbPage>}
                 </BreadcrumbItem>
             </BreadcrumbList>
         </Breadcrumb>
@@ -211,3 +246,5 @@ export default function ForumCategoryPage({ params }: { params: Promise<{ catego
         </div>
     );
 }
+
+    

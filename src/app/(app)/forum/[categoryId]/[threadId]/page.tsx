@@ -313,7 +313,7 @@ export default function ThreadPage({ params }: { params: Promise<{ categoryId: s
                 </BreadcrumbItem>
                  <BreadcrumbSeparator />
                  <BreadcrumbItem>
-                    <span className="truncate">{thread.title}</span>
+                    <BreadcrumbPage>{thread.title}</BreadcrumbPage>
                 </BreadcrumbItem>
             </BreadcrumbList>
         </Breadcrumb>
@@ -339,3 +339,4 @@ export default function ThreadPage({ params }: { params: Promise<{ categoryId: s
     );
 }
 
+    
