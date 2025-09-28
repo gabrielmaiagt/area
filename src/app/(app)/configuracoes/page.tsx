@@ -90,7 +90,7 @@ export default function SettingsPage() {
 
   useEffect(() => {
     fetchUserData();
-  }, [userId, form, toast]);
+  }, [userId]);
   
   const handleAvatarChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -136,6 +136,7 @@ export default function SettingsPage() {
   };
 
   const onSubmit: SubmitHandler<ProfileFormValues> = async (data) => {
+    if (!userId) return;
     setIsSaving(true);
     try {
       const userRef = doc(db, "users", userId);
@@ -183,7 +184,7 @@ export default function SettingsPage() {
               <CardTitle>Perfil Público</CardTitle>
               <CardDescription>Esta informação será exibida publicamente.</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="space-y-6 pt-6">
                 <div className="flex items-center gap-6">
                     <Avatar className="h-24 w-24">
                         <AvatarImage src={avatarPreview || undefined} />
@@ -249,3 +250,5 @@ export default function SettingsPage() {
     </div>
   );
 }
+
+    
