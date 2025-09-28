@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -33,8 +34,9 @@ export default function RegisterPage() {
         try {
             // This is a placeholder for user creation as Auth has been removed.
             // In a real scenario, you'd integrate an auth provider here.
+            // We are using a static UID to ensure the placeholder user exists.
             const user = {
-                uid: "user_" + Date.now(), // Placeholder UID
+                uid: "12345-placeholder", 
                 email: email,
             };
 
@@ -45,6 +47,10 @@ export default function RegisterPage() {
                 email: email,
                 role: "Usuário", // Default role
                 createdAt: new Date().toISOString(),
+                bio: `Bem-vindo ao meu perfil! Eu sou ${name}.`,
+                avatarId: "profile-avatar-large",
+                likedPosts: [],
+                savedPosts: [],
             });
 
             // On success, redirect to the feed
