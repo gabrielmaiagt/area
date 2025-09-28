@@ -281,7 +281,7 @@ function UserRow({ user, onUserDeleted, onUserUpdated }: { user: User, onUserDel
                             <DropdownMenuContent align="end">
                                 <DropdownMenuItem onClick={() => setIsEditDialogOpen(true)}>Editar</DropdownMenuItem>
                                 <AlertDialogTrigger asChild>
-                                    <DropdownMenuItem className="text-destructive">Excluir</DropdownMenuItem>
+                                    <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive">Excluir</DropdownMenuItem>
                                 </AlertDialogTrigger>
                             </DropdownMenuContent>
                         </DropdownMenu>
@@ -319,6 +319,7 @@ export default function AdminUsersPage() {
 
     const fetchUsers = async () => {
         setLoading(true);
+        setError(null);
         try {
             const usersCollection = collection(db, "users");
             const q = query(usersCollection, orderBy("createdAt", "desc"));
@@ -384,22 +385,25 @@ export default function AdminUsersPage() {
             </div>
             
             {error && (
-                 <Card className="w-full">
+                 <Card className="w-full bg-destructive/10 border-destructive/30">
                     <CardHeader>
-                        <CardTitle>Erro de Acesso</CardTitle>
-                        <CardDescription>Não foi possível carregar a lista de usuários.</CardDescription>
+                        <CardTitle className="text-destructive">Erro de Acesso</CardTitle>
+                        <CardDescription className="text-destructive/90">Não foi possível carregar a lista de usuários.</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <p className="text-destructive">{error}</p>
+                        <p className="text-sm font-semibold">Causa Provável:</p>
+                        <p className="text-sm text-destructive/90">{error}</p>
+                         <p className="text-sm font-semibold mt-4">Solução:</p>
+                        <p className="text-sm text-destructive/90">Verifique se as regras de segurança do seu Firestore permitem a leitura da coleção 'users' por administradores autenticados.</p>
                     </CardContent>
                 </Card>
             )}
 
-            <div className="border rounded-lg">
+            <Card>
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Usuário</TableHead>
+                            <TableHead className="w-1/3">Usuário</TableHead>
                             <TableHead className="hidden md:table-cell">Email</TableHead>
                             <TableHead>Função</TableHead>
                             <TableHead className="hidden sm:table-cell">Status</TableHead>
@@ -445,12 +449,14 @@ export default function AdminUsersPage() {
                         )}
                     </TableBody>
                 </Table>
-            </div>
+            </Card>
         </div>
     );
 
     
 }
+    
+
     
 
     
