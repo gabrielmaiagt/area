@@ -1,7 +1,8 @@
 
+
 "use client"
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, use } from "react";
 import { doc, getDoc, collection, query, where, getDocs, orderBy, DocumentData } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -88,7 +89,8 @@ function ProfileSkeleton() {
 }
 
 
-export default function ProfilePage({ params }: { params: { uid: string } }) {
+export default function ProfilePage({ params }: { params: Promise<{ uid: string }> }) {
+    const { uid } = use(params);
     const [user, setUser] = useState<UserProfile | null>(null);
     const [posts, setPosts] = useState<Post[]>([]);
     const [loading, setLoading] = useState(true);
@@ -97,10 +99,9 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
     const [loadingTab, setLoadingTab] = useState(true);
     
     const currentUserId = '12345-placeholder';
-    const isOwnProfile = params.uid === currentUserId;
+    const isOwnProfile = uid === currentUserId;
 
     useEffect(() => {
-        const uid = params.uid;
         if (!uid) return;
 
         const fetchInitialData = async () => {
@@ -137,10 +138,9 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
         };
 
         fetchInitialData();
-    }, [params.uid]);
+    }, [uid]);
     
     useEffect(() => {
-        const uid = params.uid;
         if (!user || !uid) return;
 
         const fetchTabData = async () => {
@@ -178,15 +178,16 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
                         createdAt: data.createdAt,
                         image: data.image || null,
                         likes: likes,
-                        commentsCount: data.comments || 0,
+                        commentsCount: data.commentsCount || 0,
                         currentUserHasLiked: likes.includes(currentUserId),
                         currentUserHasBookmarked: (currentUserData.savedPosts || []).includes(doc.id),
                     } as Post;
                 });
                 
-                if (activeTab === 'likes' && user.likedPosts.length > 0) {
+                if (activeTab === 'likes' && postsData.length > 0) {
+                    // Firestore 'in' query doesn't guarantee order, so we re-order based on the user's likedPosts array
                     postsData.sort((a, b) => user.likedPosts.indexOf(b.id) - user.likedPosts.indexOf(a.id));
-                } else if (activeTab === 'saved' && user.savedPosts.length > 0) {
+                } else if (activeTab === 'saved' && postsData.length > 0) {
                      postsData.sort((a, b) => user.savedPosts.indexOf(b.id) - user.savedPosts.indexOf(a.id));
                 }
 
@@ -201,7 +202,7 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
         };
 
         fetchTabData();
-    }, [user, activeTab, params.uid, isOwnProfile, currentUserId]);
+    }, [user, activeTab, uid, isOwnProfile, currentUserId]);
 
 
     if (loading) {
@@ -344,4 +345,7 @@ function ActivityTabContent({ loading, posts, currentUserId, emptyMessage }: { l
         </div>
     )
 }
+    
+
+
     
