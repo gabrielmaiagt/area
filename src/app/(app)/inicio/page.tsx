@@ -5,19 +5,24 @@
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Textarea } from "@/components/ui/textarea";
-import { Image as ImageIcon, Send } from "lucide-react";
+import { Image as ImageIcon, Send, X } from "lucide-react";
 import NextImage from "next/image";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { db } from "@/lib/firebase";
+import { useEffect, useState, useRef } from "react";
+import { db, storage } from "@/lib/firebase";
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 import { collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, DocumentData, Timestamp, doc, getDoc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { PostCard } from "@/components/posts/post-card";
 import { PostSkeleton } from "@/components/posts/post-skeleton";
 
-const promoBanner = PlaceHolderImages.find(img => img.id === 'promo-banner');
+const promoBanner = {
+      "id": "promo-banner",
+      "description": "Banner for fashion product introduction",
+      "imageUrl": "https://i.postimg.cc/dV9YDmhs/Black-Red-Minimalist-Fashion-Product-Introduction-Landscape-Banner.png",
+      "imageHint": "fashion product"
+    };
 
 // TODO: Replace with actual authenticated user ID
 const currentUserId = "12345-placeholder"; 
@@ -31,7 +36,7 @@ type Post = {
   };
   createdAt: string;
   content: string;
-  image?: string | null;
+  images?: string[];
   likes: any[];
   commentsCount: number;
   currentUserHasLiked: boolean;
@@ -45,9 +50,12 @@ type UserData = {
 
 function PostComposer() {
     const [content, setContent] = useState("");
+    const [images, setImages] = useState<File[]>([]);
+    const [imagePreviews, setImagePreviews] = useState<string[]>([]);
     const [isPosting, setIsPosting] = useState(false);
     const [userData, setUserData] = useState<UserData | null>(null);
     const { toast } = useToast();
+    const fileInputRef = useRef<HTMLInputElement>(null);
     
      useEffect(() => {
         const fetchUserData = async () => {
@@ -65,18 +73,39 @@ function PostComposer() {
         fetchUserData();
     }, []);
 
+    const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files) {
+            const filesArray = Array.from(e.target.files);
+            setImages(prev => [...prev, ...filesArray]);
+
+            const newPreviews = filesArray.map(file => URL.createObjectURL(file));
+            setImagePreviews(prev => [...prev, ...newPreviews]);
+        }
+    };
+
+    const removeImage = (index: number) => {
+        setImages(prev => prev.filter((_, i) => i !== index));
+        setImagePreviews(prev => prev.filter((_, i) => i !== index));
+    };
+
     const handlePost = async () => {
-        if (!content.trim() || !userData) {
+        if (!content.trim() && images.length === 0) {
             toast({
                 variant: "destructive",
                 title: "O post não pode estar vazio.",
+                description: "Adicione um texto ou uma imagem.",
             });
             return;
+        }
+        if (!userData) {
+             toast({ variant: "destructive", title: "Erro de autenticação" });
+             return;
         }
         
         setIsPosting(true);
         try {
-            await addDoc(collection(db, "posts"), {
+            // 1. Create post document without images first to get an ID
+            const postDocRef = await addDoc(collection(db, "posts"), {
                 author: {
                     uid: currentUserId,
                     name: userData.name,
@@ -86,9 +115,29 @@ function PostComposer() {
                 createdAt: serverTimestamp(),
                 likes: [],
                 commentsCount: 0,
-                image: null,
+                images: [], // Initialize as empty array
             });
+
+            // 2. Upload images if any
+            let imageUrls: string[] = [];
+            if (images.length > 0) {
+                const uploadPromises = images.map(async (imageFile) => {
+                    const imageRef = ref(storage, `posts/${postDocRef.id}/${imageFile.name}`);
+                    await uploadBytes(imageRef, imageFile);
+                    return getDownloadURL(imageRef);
+                });
+                imageUrls = await Promise.all(uploadPromises);
+
+                // 3. Update post document with image URLs
+                await updateDoc(postDocRef, {
+                    images: imageUrls,
+                });
+            }
+
+            // 4. Reset state and show toast
             setContent("");
+            setImages([]);
+            setImagePreviews([]);
             toast({
                 title: "Postado!",
                 description: "Sua publicação está no feed.",
@@ -121,13 +170,52 @@ function PostComposer() {
                             onChange={(e) => setContent(e.target.value)}
                             disabled={isPosting || !userData}
                         />
+
+                        {imagePreviews.length > 0 && (
+                            <div className="mt-4 grid grid-cols-3 gap-2">
+                                {imagePreviews.map((preview, index) => (
+                                    <div key={index} className="relative aspect-square">
+                                        <NextImage
+                                            src={preview}
+                                            alt={`Preview ${index + 1}`}
+                                            fill
+                                            className="object-cover rounded-md"
+                                        />
+                                        <Button
+                                            size="icon"
+                                            variant="destructive"
+                                            className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
+                                            onClick={() => removeImage(index)}
+                                            disabled={isPosting}
+                                        >
+                                            <X className="h-4 w-4" />
+                                        </Button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+
                         <div className="flex justify-between items-center mt-2 pt-2 border-t">
                            <div className="flex gap-1 text-muted-foreground">
-                                <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-primary" disabled>
+                                <input 
+                                    type="file"
+                                    multiple
+                                    accept="image/*"
+                                    ref={fileInputRef}
+                                    onChange={handleImageChange}
+                                    className="hidden"
+                                />
+                                <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    className="text-muted-foreground hover:text-primary" 
+                                    onClick={() => fileInputRef.current?.click()}
+                                    disabled={isPosting}
+                                >
                                     <ImageIcon className="w-5 h-5"/>
                                 </Button>
                            </div>
-                           <Button onClick={handlePost} disabled={isPosting || !userData}>
+                           <Button onClick={handlePost} disabled={isPosting || !userData} className="rounded-full">
                                {isPosting ? "Postando..." : <><Send className="mr-2 h-4 w-4"/>Postar</>}
                            </Button>
                         </div>
@@ -170,7 +258,7 @@ export default function FeedPage() {
                 },
                 content: data.content,
                 createdAt: data.createdAt,
-                image: data.image || null,
+                images: data.images || [],
                 likes: likes,
                 commentsCount: data.commentsCount || 0,
                 currentUserHasLiked: likes.includes(currentUserId),

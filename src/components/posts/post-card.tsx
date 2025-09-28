@@ -1,4 +1,5 @@
 
+
 "use client"
 
 import { useState } from "react";
@@ -9,12 +10,12 @@ import { db } from "@/lib/firebase";
 import { Card } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
-import { Heart, MessageCircle, Bookmark } from "lucide-react";
+import { Heart, MessageCircle, Bookmark, ArrowLeft, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useRouter } from "next/navigation";
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "../ui/carousel";
 
 type Post = {
   id: string;
@@ -25,7 +26,7 @@ type Post = {
   };
   createdAt: any; // Can be Firestore Timestamp or string
   content: string;
-  image?: string | null;
+  images?: string[];
   likes: string[]; // Array of user UIDs
   commentsCount: number;
   currentUserHasLiked: boolean;
@@ -42,8 +43,6 @@ export function PostCard({ post, currentUserId }: PostCardProps) {
   const [isLiked, setIsLiked] = useState(post.currentUserHasLiked);
   const [isBookmarked, setIsBookmarked] = useState(post.currentUserHasBookmarked);
   const [likeCount, setLikeCount] = useState(post.likes.length);
-
-  const postImage = post.image ? PlaceHolderImages.find(img => img.id === post.image) : null;
   
   let formattedDate = 'agora';
   if (post.createdAt?.toDate) {
@@ -113,21 +112,45 @@ export function PostCard({ post, currentUserId }: PostCardProps) {
           </div>
         </div>
       </div>
-      <div className="px-4 sm:px-5 pb-2 cursor-pointer" onClick={navigateToPost}>
-        <p className="text-foreground/90 whitespace-pre-wrap">{post.content}</p>
-      </div>
-      {postImage && (
-        <div className="px-2 sm:px-4 pt-2 pb-1 cursor-pointer" onClick={navigateToPost}>
-          <NextImage
-            src={postImage.imageUrl}
-            alt={postImage.description}
-            width={600}
-            height={400}
-            className="rounded-xl object-cover w-full h-auto"
-            data-ai-hint={postImage.imageHint}
-          />
+      {post.content && (
+        <div className="px-4 sm:px-5 pb-2 cursor-pointer" onClick={navigateToPost}>
+            <p className="text-foreground/90 whitespace-pre-wrap">{post.content}</p>
         </div>
       )}
+      
+      {post.images && post.images.length > 0 && (
+          <div className="px-2 sm:px-4 pt-2 pb-1 cursor-pointer" onClick={navigateToPost}>
+              {post.images.length === 1 ? (
+                <NextImage
+                    src={post.images[0]}
+                    alt="Post image"
+                    width={600}
+                    height={400}
+                    className="rounded-xl object-cover w-full h-auto"
+                />
+              ) : (
+                <Carousel className="w-full" opts={{ loop: true }}>
+                    <CarouselContent>
+                        {post.images.map((image, index) => (
+                        <CarouselItem key={index}>
+                            <div className="aspect-video relative">
+                                <NextImage
+                                    src={image}
+                                    alt={`Post image ${index + 1}`}
+                                    fill
+                                    className="object-contain rounded-xl"
+                                />
+                            </div>
+                        </CarouselItem>
+                        ))}
+                    </CarouselContent>
+                    <CarouselPrevious className="left-2" />
+                    <CarouselNext className="right-2" />
+                </Carousel>
+              )}
+        </div>
+      )}
+
       <div className="px-2 sm:px-4 py-1 flex justify-between items-center text-muted-foreground">
         <div className="flex gap-1">
             <Button variant="ghost" size="sm" onClick={handleLikeClick} className={cn("flex items-center gap-2 hover:text-primary", isLiked && "text-primary")}>

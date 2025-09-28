@@ -8,7 +8,6 @@ import { db } from "@/lib/firebase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { UserPlus, MessageCircle, User } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -38,7 +37,7 @@ type Post = {
   };
   createdAt: any;
   content: string;
-  image?: string | null;
+  images?: string[];
   likes: string[];
   commentsCount: number;
   currentUserHasLiked: boolean;
@@ -203,7 +202,7 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
                             author: data.author,
                             content: data.content,
                             createdAt: data.createdAt,
-                            image: data.image || null,
+                            images: data.images || [],
                             likes: likes,
                             commentsCount: data.commentsCount || 0,
                             currentUserHasLiked: likes.includes(currentUserId),
@@ -317,7 +316,12 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
         return null;
     }
     
-    const profileBanner = PlaceHolderImages.find(img => img.id === 'profile-banner');
+    const profileBanner = {
+        "id": "profile-banner",
+        "description": "Abstract colorful background",
+        "imageUrl": "https://i.postimg.cc/wBS2gn3R/fundo-abstrato-colorido-com-design-elegante-para-sua-empresa-generative-ai.jpg",
+        "imageHint": "abstract colorful background"
+    };
 
   return (
     <div className="max-w-5xl mx-auto">

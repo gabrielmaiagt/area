@@ -1,9 +1,10 @@
 
+
 "use client"
 
 import { use, useEffect, useState, useCallback } from "react";
 import { db } from "@/lib/firebase";
-import { collection, doc, getDoc, getDocs, query, orderBy, addDoc, serverTimestamp, runTransaction, where } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, query, orderBy, addDoc, serverTimestamp, runTransaction, where, updateDoc } from "firebase/firestore";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -28,7 +29,7 @@ type Post = {
   };
   createdAt: any;
   content: string;
-  image?: string | null;
+  images?: string[];
   likes: any[];
   commentsCount: number;
   currentUserHasLiked: boolean;
@@ -226,6 +227,11 @@ export default function PostPage({ params }: { params: Promise<{ postId: string 
             setLoading(false);
         }
     }, [postId]);
+
+    // This callback is passed to the CommentComposer and PostCard to refresh comments/likes
+    const refreshData = useCallback(() => {
+        fetchData();
+    }, [fetchData]);
     
     useEffect(() => {
         setLoading(true);
@@ -268,7 +274,7 @@ export default function PostPage({ params }: { params: Promise<{ postId: string 
                     </div>
                 )}
 
-                <CommentComposer postId={post.id} onCommentAdded={fetchData} />
+                <CommentComposer postId={post.id} onCommentAdded={refreshData} />
             </div>
         </div>
     );
