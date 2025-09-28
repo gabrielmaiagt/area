@@ -23,12 +23,22 @@ export function NavBar({ items, className }: NavBarProps) {
   const pathname = usePathname();
   
   const getActiveTab = () => {
-    // Find the most specific match.
-    // E.g., if pathname is '/cursos', '/cursos' is more specific than '/'.
+    // Exact match first
+    const exactMatch = items.find(item => item.url === pathname);
+    if (exactMatch) {
+      return exactMatch.name;
+    }
+    // Then, find the most specific partial match, but avoid matching '/' for everything.
     const activeItem = items
-      .filter(item => pathname.startsWith(item.url))
+      .filter(item => item.url !== '/' && pathname.startsWith(item.url))
       .sort((a, b) => b.url.length - a.url.length)[0];
-    return activeItem ? activeItem.name : items[0].name;
+      
+    // If no specific match, and we are on the root, default to the first item (usually 'Início')
+    if (!activeItem && pathname === '/') {
+        return items[0].name;
+    }
+
+    return activeItem ? activeItem.name : (items.find(item => item.url === '/')?.name || null);
   };
   
   const [activeTab, setActiveTab] = useState(getActiveTab());
@@ -36,7 +46,7 @@ export function NavBar({ items, className }: NavBarProps) {
   useEffect(() => {
     setActiveTab(getActiveTab());
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname, items]);
+  }, [pathname]);
 
   return (
     <nav

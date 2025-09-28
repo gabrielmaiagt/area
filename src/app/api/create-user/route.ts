@@ -1,7 +1,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/firebase";
-import { collection, addDoc, query, where, getDocs, serverTimestamp, doc } from "firebase/firestore";
+import { collection, addDoc, query, where, getDocs, serverTimestamp, doc, updateDoc, arrayUnion } from "firebase/firestore";
 import { logToFirestore } from "@/lib/logger";
 
 /**
@@ -59,6 +59,7 @@ export async function POST(request: NextRequest) {
         const customer = eventData?.data?.customer;
         const customerName = customer?.name;
         const customerEmail = customer?.email;
+        const product = eventData?.data?.product;
 
         if (!customerName || !customerEmail) {
             await logToFirestore('warn', 'Webhook missing customer name or email', 'webhook-handler', { eventData });
@@ -69,33 +70,63 @@ export async function POST(request: NextRequest) {
         const q = query(usersRef, where("email", "==", customerEmail));
         const querySnapshot = await getDocs(q);
 
-        if (!querySnapshot.empty) {
-             await logToFirestore('log', `User with email ${customerEmail} already exists.`, 'webhook-handler');
-             return NextResponse.json({ message: "User already exists." }, { status: 200 });
+        let userId: string;
+        let isNewUser = false;
+
+        if (querySnapshot.empty) {
+             // Generate a unique username
+            const uniqueUsername = await generateUniqueUsername(customerName);
+
+            // Create new user in Firestore
+            const newUserDoc = await addDoc(usersRef, {
+                name: customerName,
+                email: customerEmail,
+                username: uniqueUsername,
+                password: "123456", // WARNING: Storing password in plain text.
+                role: "Usuário",
+                status: "Ativo",
+                createdAt: serverTimestamp(),
+                bio: "Bem-vindo(a) ao meu perfil!",
+                avatarUrl: null,
+                likedPosts: [],
+                savedPosts: [],
+                enrolledCourses: [],
+            });
+            userId = newUserDoc.id;
+            isNewUser = true;
+            await logToFirestore('log', `Successfully created user for ${customerEmail} with ID ${userId}`, 'webhook-handler');
+        } else {
+             userId = querySnapshot.docs[0].id;
+             await logToFirestore('log', `User with email ${customerEmail} already exists with ID ${userId}.`, 'webhook-handler');
         }
 
-        // Generate a unique username
-        const uniqueUsername = await generateUniqueUsername(customerName);
+        // --- Course Enrollment Logic ---
+        if (product && product.name) {
+            const productName = product.name;
+            const coursesRef = collection(db, "courses");
+            const courseQuery = query(coursesRef, where("title", "==", productName), where("status", "==", "Publicado"));
+            const courseSnapshot = await getDocs(courseQuery);
 
-        // Create new user in Firestore
-        await addDoc(usersRef, {
-            name: customerName,
-            email: customerEmail,
-            username: uniqueUsername,
-            password: "123456", // WARNING: Storing password in plain text.
-            role: "Usuário",
-            status: "Ativo",
-            createdAt: serverTimestamp(),
-            bio: "Bem-vindo(a) ao meu perfil!",
-            avatarUrl: null,
-            likedPosts: [],
-            savedPosts: [],
-            enrolledCourses: [],
-        });
+            if (!courseSnapshot.empty) {
+                const courseDoc = courseSnapshot.docs[0];
+                const courseId = courseDoc.id;
 
-        await logToFirestore('log', `Successfully created user for ${customerEmail}`, 'webhook-handler');
+                const userRef = doc(db, "users", userId);
+                await updateDoc(userRef, {
+                    enrolledCourses: arrayUnion(courseId)
+                });
 
-        return NextResponse.json({ message: "User created successfully." }, { status: 201 });
+                await logToFirestore('log', `User ${userId} successfully enrolled in course ${courseId} (${productName}).`, 'webhook-handler');
+            } else {
+                 await logToFirestore('warn', `Product "${productName}" was purchased, but no matching published course was found.`, 'webhook-handler', { productName });
+            }
+        } else {
+             await logToFirestore('log', 'No product information found in webhook for course enrollment.', 'webhook-handler');
+        }
+        // --- End Course Enrollment Logic ---
+
+
+        return NextResponse.json({ message: `User ${isNewUser ? 'created' : 'found'} and processed successfully.` }, { status: isNewUser ? 201 : 200 });
 
     } catch (error) {
         const errorMessage = (error instanceof Error) ? error.message : "An unknown error occurred";
