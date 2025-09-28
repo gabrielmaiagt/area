@@ -1,8 +1,8 @@
 "use client";
 
-import { use, Suspense } from "react";
+import { use, Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import {
   Card,
   CardContent,
@@ -24,37 +24,99 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { Upload, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
+import { doc, getDoc, updateDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { useToast } from "@/hooks/use-toast";
 
-function EditLessonForm() {
+type Lesson = {
+    title: string;
+    description: string;
+    videoUrl: string;
+}
+
+function EditLessonForm({ lessonId }: { lessonId: string}) {
+    const router = useRouter();
     const params = useSearchParams();
     const courseId = params.get('courseId');
     const moduleId = params.get('moduleId');
+    const { toast } = useToast();
 
-    // TODO: Fetch lesson data from Firestore using lessonId and courseId.
-    // For now, we'll use placeholder data.
+    const [lesson, setLesson] = useState<Lesson | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [isSaving, setIsSaving] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
-    const breadcrumb = (
-    <Breadcrumb className="mb-4">
-      <BreadcrumbList>
-        <BreadcrumbItem>
-          <BreadcrumbLink asChild>
-            <Link href="/admin/courses">Cursos</Link>
-          </BreadcrumbLink>
-        </BreadcrumbItem>
-        <BreadcrumbSeparator />
-        <BreadcrumbItem>
-          <BreadcrumbLink asChild>
-            <Link href={`/admin/courses/${courseId}/edit`}>Editar Curso</Link>
-          </BreadcrumbLink>
-        </BreadcrumbItem>
-        <BreadcrumbSeparator />
-        <BreadcrumbItem>
-          <BreadcrumbPage>Editar Aula</BreadcrumbPage>
-        </BreadcrumbItem>
-      </BreadcrumbList>
-    </Breadcrumb>
-  );
+    useEffect(() => {
+        const fetchLessonData = async () => {
+            if (!courseId || !moduleId || !lessonId) {
+                setError("IDs de curso, módulo ou aula inválidos.");
+                setLoading(false);
+                return;
+            }
+            try {
+                const lessonRef = doc(db, "courses", courseId, "modules", moduleId, "lessons", lessonId);
+                const lessonSnap = await getDoc(lessonRef);
+                if (lessonSnap.exists()) {
+                    const data = lessonSnap.data();
+                    setLesson({
+                        title: data.title || "",
+                        description: data.description || "",
+                        videoUrl: data.videoUrl || "",
+                    });
+                } else {
+                    setError("Aula não encontrada.");
+                }
+            } catch (err) {
+                console.error("Error fetching lesson:", err);
+                setError("Falha ao buscar dados da aula.");
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchLessonData();
+    }, [courseId, moduleId, lessonId]);
+    
+    const handleSaveChanges = async () => {
+        if (!courseId || !moduleId || !lessonId || !lesson) return;
+
+        setIsSaving(true);
+        try {
+            const lessonRef = doc(db, "courses", courseId, "modules", moduleId, "lessons", lessonId);
+            await updateDoc(lessonRef, {
+                title: lesson.title,
+                description: lesson.description,
+                videoUrl: lesson.videoUrl,
+            });
+            toast({
+                title: "Aula salva!",
+                description: "As alterações foram salvas com sucesso.",
+            });
+            router.push(`/admin/courses/${courseId}/edit`);
+        } catch (error) {
+            console.error("Error saving lesson: ", error);
+            toast({
+                variant: "destructive",
+                title: "Erro ao salvar",
+                description: "Não foi possível salvar as alterações.",
+            });
+        } finally {
+            setIsSaving(false);
+        }
+    }
+
+    if (loading) {
+        return <EditLessonPageSkeleton />;
+    }
+
+    if (error) {
+        return <div className="text-center text-destructive py-10">{error}</div>;
+    }
+
+    if (!lesson) {
+        return <div className="text-center text-muted-foreground py-10">Aula não encontrada.</div>;
+    }
 
   return (
     <div className="space-y-6">
@@ -66,10 +128,26 @@ function EditLessonForm() {
                 </Link>
             </Button>
             <div>
+                <Breadcrumb className="mb-1">
+                    <BreadcrumbList>
+                        <BreadcrumbItem>
+                        <BreadcrumbLink asChild>
+                            <Link href="/admin/courses">Cursos</Link>
+                        </BreadcrumbLink>
+                        </BreadcrumbItem>
+                        <BreadcrumbSeparator />
+                        <BreadcrumbItem>
+                        <BreadcrumbLink asChild>
+                            <Link href={`/admin/courses/${courseId}/edit`}>Editar Curso</Link>
+                        </BreadcrumbLink>
+                        </BreadcrumbItem>
+                        <BreadcrumbSeparator />
+                        <BreadcrumbItem>
+                        <BreadcrumbPage>Editar Aula</BreadcrumbPage>
+                        </BreadcrumbItem>
+                    </BreadcrumbList>
+                </Breadcrumb>
                 <h1 className="text-2xl font-bold">Editar Aula</h1>
-                <p className="text-muted-foreground">
-                Ajuste os detalhes da sua aula.
-                </p>
             </div>
        </div>
 
@@ -85,34 +163,19 @@ function EditLessonForm() {
                 <Label htmlFor="lesson-title">Título da Aula</Label>
                 <Input
                   id="lesson-title"
-                  defaultValue="Introdução ao Componente"
+                  value={lesson.title}
+                  onChange={(e) => setLesson({...lesson, title: e.target.value})}
                 />
               </div>
               <div>
                 <Label htmlFor="lesson-description">Descrição</Label>
                 <Textarea
                   id="lesson-description"
-                  defaultValue="Nesta aula, vamos explorar os fundamentos dos componentes em React..."
+                  value={lesson.description}
+                  onChange={(e) => setLesson({...lesson, description: e.target.value})}
                   rows={8}
                 />
               </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Anexos</CardTitle>
-              <CardDescription>
-                Adicione arquivos de suporte para esta aula.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4 pt-6">
-              <div className="border-2 border-dashed rounded-xl p-8 text-center text-muted-foreground">
-                <p>Arraste e solte arquivos aqui ou</p>
-                <Button variant="link" className="p-0 h-auto">
-                  clique para fazer upload
-                </Button>
-              </div>
-              {/* Lista de arquivos anexados iria aqui */}
             </CardContent>
           </Card>
         </div>
@@ -130,10 +193,12 @@ function EditLessonForm() {
                 </p>
               </div>
               <div>
-                <Label htmlFor="video-url">URL do Vídeo</Label>
+                <Label htmlFor="video-url">URL do Vídeo (YouTube, Vimeo)</Label>
                 <Input
                   id="video-url"
                   placeholder="https://youtube.com/watch?v=..."
+                  value={lesson.videoUrl}
+                  onChange={(e) => setLesson({...lesson, videoUrl: e.target.value})}
                 />
               </div>
             </CardContent>
@@ -143,7 +208,9 @@ function EditLessonForm() {
               <CardTitle>Ações</CardTitle>
             </CardHeader>
             <CardContent className="pt-6">
-              <Button className="w-full">Salvar Alterações</Button>
+              <Button className="w-full" onClick={handleSaveChanges} disabled={isSaving}>
+                {isSaving ? "Salvando..." : "Salvar Alterações"}
+                </Button>
             </CardContent>
           </Card>
         </div>
@@ -156,7 +223,7 @@ export default function EditLessonPage({ params }: { params: { lessonId: string 
   // A Suspense boundary is needed to use useSearchParams
   return (
     <Suspense fallback={<EditLessonPageSkeleton />}>
-        <EditLessonForm />
+        <EditLessonForm lessonId={params.lessonId}/>
     </Suspense>
   )
 }
@@ -167,8 +234,8 @@ function EditLessonPageSkeleton() {
             <div className="flex items-center gap-4">
                 <Skeleton className="h-10 w-10" />
                 <div className="space-y-2">
-                    <Skeleton className="h-7 w-48" />
-                    <Skeleton className="h-4 w-64" />
+                    <Skeleton className="h-4 w-48" />
+                    <Skeleton className="h-7 w-40" />
                 </div>
             </div>
              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -182,15 +249,6 @@ function EditLessonPageSkeleton() {
                             <Skeleton className="h-10 w-full" />
                              <Skeleton className="h-4 w-24 mb-2 mt-4" />
                             <Skeleton className="h-32 w-full" />
-                        </CardContent>
-                    </Card>
-                     <Card>
-                        <CardHeader>
-                           <Skeleton className="h-6 w-1/3" />
-                             <Skeleton className="h-4 w-2/3" />
-                        </CardHeader>
-                        <CardContent className="pt-6">
-                           <Skeleton className="h-32 w-full" />
                         </CardContent>
                     </Card>
                 </div>
