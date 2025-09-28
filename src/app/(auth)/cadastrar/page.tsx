@@ -101,7 +101,7 @@ export default function RegisterPage() {
         <Icons.logo className="w-12 h-12 mx-auto text-primary" />
         <CardTitle className="text-2xl font-bold">Crie sua Conta</CardTitle>
         <CardDescription>
-          Junte-se à comunidade ConnectEd hoje mesmo.
+          Junte-se à comunidade Fluxo de Pagina hoje mesmo.
         </CardDescription>
       </CardHeader>
       <CardContent>

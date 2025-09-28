@@ -85,7 +85,7 @@ export default function LoginPage() {
     <Card className="w-full max-w-sm rounded-2xl">
       <CardHeader className="text-center space-y-2">
         <Icons.logo className="w-12 h-12 mx-auto text-primary" />
-        <CardTitle className="text-2xl font-bold">Bem-vindo ao ConnectEd</CardTitle>
+        <CardTitle className="text-2xl font-bold">Bem-vindo ao Fluxo de Pagina</CardTitle>
         <CardDescription>
           Faça login para acessar sua comunidade.
         </CardDescription>

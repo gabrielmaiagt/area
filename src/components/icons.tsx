@@ -12,6 +12,6 @@ export const Icons = {
   ),
   logo: (props: React.ImgHTMLAttributes<HTMLImageElement>) => (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src="https://i.postimg.cc/qRMw2F8T/logo-escura.png" alt="ConnectEd Logo" {...props} />
+    <img src="https://i.postimg.cc/qRMw2F8T/logo-escura.png" alt="Fluxo de Pagina Logo" {...props} />
   ),
 };
