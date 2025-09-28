@@ -22,8 +22,8 @@ export function Header() {
 
   return (
     <header className="fixed top-0 z-40 w-full border-b bg-background/95 backdrop-blur-sm">
-      <div className="container relative flex h-16 items-center px-4 sm:px-6">
-        {/* Left Section - Logo */}
+      <div className="container flex h-16 items-center px-4 sm:px-6">
+        {/* Left Section */}
         <div className="flex items-center gap-2.5">
             <Link href="/inicio" className="flex items-center gap-2.5">
                 <Icons.logo className="w-7 h-7 text-primary" />
@@ -31,12 +31,12 @@ export function Header() {
             </Link>
         </div>
 
-        {/* Center Section - Main Navigation (Desktop only) */}
-        <div className="hidden sm:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+        {/* Center Section (Desktop only) */}
+        <div className="flex-1 justify-center hidden sm:flex">
             <MainNav />
         </div>
         
-        {/* Right Section - Search & User Menu */}
+        {/* Right Section */}
         <div className="flex flex-1 items-center justify-end gap-1 sm:gap-2">
             <div className="relative">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
