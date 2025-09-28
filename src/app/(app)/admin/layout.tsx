@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { BookOpen, LayoutDashboard, Menu, Shield, Users } from "lucide-react";
+import { BookOpen, LayoutDashboard, Menu, Shield, Users, Bell } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 
@@ -12,6 +12,7 @@ const navItems = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/users", label: "Usuários", icon: Users },
   { href: "/admin/courses", label: "Cursos", icon: BookOpen },
+  { href: "/admin/notifications", label: "Notificações", icon: Bell },
 ];
 
 function AdminNavLinks({ isMobile = false }: { isMobile?: boolean }) {
