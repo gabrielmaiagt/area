@@ -1,0 +1,38 @@
+[
+  {
+    "id": "course-react",
+    "imageUrl": "https://picsum.photos/seed/course-react/600/400",
+    "description": "A developer working on a React application with code on the screen.",
+    "imageHint": "react developer"
+  },
+  {
+    "id": "course-js",
+    "imageUrl": "https://picsum.photos/seed/course-js/600/400",
+    "description": "JavaScript code on a dark screen with vibrant colors.",
+    "imageHint": "javascript code"
+  },
+  {
+    "id": "course-python",
+    "imageUrl": "https://picsum.photos/seed/course-python/600/400",
+    "description": "Python code for data analysis with charts in the background.",
+    "imageHint": "python data"
+  },
+  {
+    "id": "course-figma",
+    "imageUrl": "https://picsum.photos/seed/course-figma/600/400",
+    "description": "A UI/UX designer creating a mobile app interface in Figma.",
+    "imageHint": "figma design"
+  },
+  {
+    "id": "course-node",
+    "imageUrl": "https://picsum.photos/seed/course-node/600/400",
+    "description": "A server room with glowing lights, representing a Node.js backend.",
+    "imageHint": "server nodejs"
+  },
+  {
+    "id": "course-sql",
+    "imageUrl": "https://picsum.photos/seed/course-sql/600/400",
+    "description": "A complex database schema diagram with interconnected tables.",
+    "imageHint": "database sql"
+  }
+]
