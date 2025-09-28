@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -150,6 +151,8 @@ export function Header() {
     router.push('/entrar');
   };
   
+  const profileLink = userData?.username ? `/@${userData.username}` : '#';
+
   return (
     <header className="fixed top-0 z-40 w-full border-b bg-background/95 backdrop-blur-sm">
       <div className="container flex h-16 items-center px-4 sm:px-6">
@@ -237,7 +240,7 @@ export function Header() {
                   <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
-                      <Link href="/perfil/me"><User className="mr-2 h-4 w-4" />Perfil</Link>
+                      <Link href={profileLink}><User className="mr-2 h-4 w-4" />Perfil</Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                       <Link href="/configuracoes"><Settings className="mr-2 h-4 w-4" />Configurações</Link>
@@ -270,7 +273,7 @@ export function Header() {
             {/* Center Section (Mobile) */}
             <div className="flex-1">
                 <SearchModal data={searchData}>
-                  <Button variant="outline" className="relative h-10 w-full justify-start rounded-md text-sm text-muted-foreground">
+                  <Button variant="outline" className="relative h-10 w-full justify-start rounded-full text-sm text-muted-foreground">
                     <Search className="h-4 w-4 mr-2" />
                     <span>Pesquisar...</span>
                   </Button>
@@ -337,7 +340,7 @@ export function Header() {
                     <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem asChild>
-                        <Link href="/perfil/me"><User className="mr-2 h-4 w-4" />Perfil</Link>
+                        <Link href={profileLink}><User className="mr-2 h-4 w-4" />Perfil</Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
                         <Link href="/configuracoes"><Settings className="mr-2 h-4 w-4" />Configurações</Link>
