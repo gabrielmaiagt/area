@@ -35,6 +35,55 @@ type Lesson = {
     videoUrl: string;
 }
 
+function EditLessonPageSkeleton() {
+    return (
+         <div className="space-y-6">
+            <div className="flex items-center gap-4">
+                <Skeleton className="h-10 w-10" />
+                <div className="space-y-2">
+                    <Skeleton className="h-4 w-48" />
+                    <Skeleton className="h-7 w-40" />
+                </div>
+            </div>
+             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div className="lg:col-span-2 space-y-6">
+                    <Card>
+                        <CardHeader>
+                           <Skeleton className="h-6 w-1/3" />
+                        </CardHeader>
+                        <CardContent className="space-y-4 pt-6">
+                            <Skeleton className="h-4 w-24 mb-2" />
+                            <Skeleton className="h-10 w-full" />
+                             <Skeleton className="h-4 w-24 mb-2 mt-4" />
+                            <Skeleton className="h-32 w-full" />
+                        </CardContent>
+                    </Card>
+                </div>
+                <div className="lg:col-span-1 space-y-6">
+                    <Card>
+                         <CardHeader>
+                           <Skeleton className="h-6 w-1/2" />
+                        </CardHeader>
+                        <CardContent className="space-y-4 pt-6">
+                            <Skeleton className="aspect-video w-full" />
+                            <Skeleton className="h-4 w-24 mb-2" />
+                            <Skeleton className="h-10 w-full" />
+                        </CardContent>
+                    </Card>
+                    <Card>
+                         <CardHeader>
+                           <Skeleton className="h-6 w-1/2" />
+                        </CardHeader>
+                        <CardContent className="pt-6">
+                             <Skeleton className="h-10 w-full" />
+                        </CardContent>
+                    </Card>
+                </div>
+            </div>
+         </div>
+    )
+}
+
 function EditLessonForm({ lessonId }: { lessonId: string}) {
     const router = useRouter();
     const params = useSearchParams();
@@ -122,7 +171,7 @@ function EditLessonForm({ lessonId }: { lessonId: string}) {
     <div className="space-y-6">
        <div className="flex items-center gap-4">
             <Button variant="outline" size="icon" asChild>
-                <Link href={`/admin/courses/${courseId}/edit`}>
+                <Link href={courseId ? `/admin/courses/${courseId}/edit` : '/admin/courses'}>
                     <ArrowLeft className="h-4 w-4" />
                     <span className="sr-only">Voltar</span>
                 </Link>
@@ -138,7 +187,7 @@ function EditLessonForm({ lessonId }: { lessonId: string}) {
                         <BreadcrumbSeparator />
                         <BreadcrumbItem>
                         <BreadcrumbLink asChild>
-                            <Link href={`/admin/courses/${courseId}/edit`}>Editar Curso</Link>
+                            <Link href={courseId ? `/admin/courses/${courseId}/edit` : '/admin/courses'}>Editar Curso</Link>
                         </BreadcrumbLink>
                         </BreadcrumbItem>
                         <BreadcrumbSeparator />
@@ -165,6 +214,7 @@ function EditLessonForm({ lessonId }: { lessonId: string}) {
                   id="lesson-title"
                   value={lesson.title}
                   onChange={(e) => setLesson({...lesson, title: e.target.value})}
+                  disabled={isSaving}
                 />
               </div>
               <div>
@@ -174,6 +224,7 @@ function EditLessonForm({ lessonId }: { lessonId: string}) {
                   value={lesson.description}
                   onChange={(e) => setLesson({...lesson, description: e.target.value})}
                   rows={8}
+                  disabled={isSaving}
                 />
               </div>
             </CardContent>
@@ -187,18 +238,29 @@ function EditLessonForm({ lessonId }: { lessonId: string}) {
               <CardTitle>Vídeo da Aula</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4 pt-6">
-              <div className="aspect-video bg-muted rounded-lg flex items-center justify-center">
-                <p className="text-sm text-muted-foreground">
-                  Prévia do vídeo
-                </p>
+               <div className="aspect-video bg-muted rounded-lg flex items-center justify-center overflow-hidden">
+                {lesson.videoUrl && (lesson.videoUrl.includes('youtube.com') || lesson.videoUrl.includes('youtu.be')) ? (
+                  <iframe
+                    className="w-full h-full"
+                    src={`https://www.youtube.com/embed/${lesson.videoUrl.split('v=')[1]?.split('&')[0] || lesson.videoUrl.split('/').pop()}`}
+                    title="YouTube video player"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  ></iframe>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    URL inválida ou prévia não disponível
+                  </p>
+                )}
               </div>
               <div>
-                <Label htmlFor="video-url">URL do Vídeo (YouTube, Vimeo)</Label>
+                <Label htmlFor="video-url">URL do Vídeo (YouTube)</Label>
                 <Input
                   id="video-url"
                   placeholder="https://youtube.com/watch?v=..."
                   value={lesson.videoUrl}
                   onChange={(e) => setLesson({...lesson, videoUrl: e.target.value})}
+                  disabled={isSaving}
                 />
               </div>
             </CardContent>
@@ -228,51 +290,4 @@ export default function EditLessonPage({ params }: { params: { lessonId: string 
   )
 }
 
-function EditLessonPageSkeleton() {
-    return (
-         <div className="space-y-6">
-            <div className="flex items-center gap-4">
-                <Skeleton className="h-10 w-10" />
-                <div className="space-y-2">
-                    <Skeleton className="h-4 w-48" />
-                    <Skeleton className="h-7 w-40" />
-                </div>
-            </div>
-             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <div className="lg:col-span-2 space-y-6">
-                    <Card>
-                        <CardHeader>
-                           <Skeleton className="h-6 w-1/3" />
-                        </CardHeader>
-                        <CardContent className="space-y-4 pt-6">
-                            <Skeleton className="h-4 w-24 mb-2" />
-                            <Skeleton className="h-10 w-full" />
-                             <Skeleton className="h-4 w-24 mb-2 mt-4" />
-                            <Skeleton className="h-32 w-full" />
-                        </CardContent>
-                    </Card>
-                </div>
-                <div className="lg:col-span-1 space-y-6">
-                    <Card>
-                         <CardHeader>
-                           <Skeleton className="h-6 w-1/2" />
-                        </CardHeader>
-                        <CardContent className="space-y-4 pt-6">
-                            <Skeleton className="aspect-video w-full" />
-                            <Skeleton className="h-4 w-24 mb-2" />
-                            <Skeleton className="h-10 w-full" />
-                        </CardContent>
-                    </Card>
-                    <Card>
-                         <CardHeader>
-                           <Skeleton className="h-6 w-1/2" />
-                        </CardHeader>
-                        <CardContent className="pt-6">
-                             <Skeleton className="h-10 w-full" />
-                        </CardContent>
-                    </Card>
-                </div>
-            </div>
-         </div>
-    )
-}
+    
