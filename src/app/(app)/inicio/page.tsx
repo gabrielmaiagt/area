@@ -14,11 +14,12 @@ import { PlaceHolderImages } from "@/lib/placeholder-images";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
-import { collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, DocumentData, Timestamp } from "firebase/firestore";
+import { collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, DocumentData, Timestamp, doc, runTransaction, updateDoc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar-40');
 const promoBanner = PlaceHolderImages.find(img => img.id === 'promo-banner');
@@ -34,6 +35,9 @@ type Post = {
   image?: string | null;
   likes: number;
   comments: number;
+  // Let's assume we have a way to know if the current user has liked/bookmarked
+  currentUserHasLiked?: boolean;
+  currentUserHasBookmarked?: boolean;
 };
 
 function PostComposer() {
@@ -113,9 +117,47 @@ function PostComposer() {
     );
 }
 
-function PostCard({ post }: { post: Post }) {
+function PostCard({ post: initialPost }: { post: Post }) {
+  const [post, setPost] = useState(initialPost);
+  const [isLiked, setIsLiked] = useState(post.currentUserHasLiked || false);
+  const [isBookmarked, setIsBookmarked] = useState(post.currentUserHasBookmarked || false);
+  const [likeCount, setLikeCount] = useState(post.likes);
+
   const authorAvatar = PlaceHolderImages.find(img => img.id === post.author.avatarId);
   const postImage = post.image ? PlaceHolderImages.find(img => img.id === post.image) : null;
+  
+  const handleLikeClick = async () => {
+    const postRef = doc(db, "posts", post.id);
+    const newLikedState = !isLiked;
+    const newLikeCount = newLikedState ? likeCount + 1 : likeCount - 1;
+
+    // Optimistic UI update
+    setIsLiked(newLikedState);
+    setLikeCount(newLikeCount);
+
+    try {
+        await runTransaction(db, async (transaction) => {
+            const postDoc = await transaction.get(postRef);
+            if (!postDoc.exists()) {
+                throw "Document does not exist!";
+            }
+            const currentLikes = postDoc.data().likes || 0;
+            const newLikes = newLikedState ? currentLikes + 1 : Math.max(0, currentLikes - 1);
+            transaction.update(postRef, { likes: newLikes });
+        });
+    } catch (error) {
+        console.error("Transaction failed: ", error);
+        // Revert optimistic update on failure
+        setIsLiked(!newLikedState);
+        setLikeCount(likeCount);
+    }
+  };
+
+  const handleBookmarkClick = () => {
+    // This is a local state change for now.
+    // To make this persistent, you'd save it to the user's profile in Firestore.
+    setIsBookmarked(!isBookmarked);
+  };
 
   return (
     <Card className="mb-6 rounded-2xl overflow-hidden bg-card/70 backdrop-blur-xl border-border/20">
@@ -148,15 +190,15 @@ function PostCard({ post }: { post: Post }) {
       )}
       <div className="px-2 sm:px-4 py-1 flex justify-between items-center text-muted-foreground">
         <div className="flex gap-1">
-            <Button variant="ghost" size="sm" className="flex items-center gap-2 hover:text-primary">
-                <Heart className="w-5 h-5"/> {post.likes}
+            <Button variant="ghost" size="sm" onClick={handleLikeClick} className={cn("flex items-center gap-2 hover:text-primary", isLiked && "text-primary")}>
+                <Heart className={cn("w-5 h-5", isLiked && "fill-current")} /> {likeCount}
             </Button>
             <Button variant="ghost" size="sm" className="flex items-center gap-2 hover:text-primary">
                 <MessageCircle className="w-5 h-5"/> {post.comments}
             </Button>
         </div>
-        <Button variant="ghost" size="icon" className="hover:text-primary">
-            <Bookmark className="w-5 h-5"/>
+        <Button variant="ghost" size="icon" onClick={handleBookmarkClick} className={cn("hover:text-primary", isBookmarked && "text-primary")}>
+            <Bookmark className={cn("w-5 h-5", isBookmarked && "fill-current")} />
         </Button>
       </div>
     </Card>
