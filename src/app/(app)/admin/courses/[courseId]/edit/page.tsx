@@ -934,5 +934,4 @@ export default function EditCoursePage({
   );
 }
 
-
     
