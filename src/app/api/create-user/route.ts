@@ -11,9 +11,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
   }
 
-  // Check if admin SDK was initialized
+  // Check if admin SDK was initialized (by checking if the exports are available)
   if (!firestoreAdmin || !authAdmin) {
-    const errorMessage = "Firebase Admin SDK not initialized. Check server environment variables.";
+    const errorMessage = "Firebase Admin SDK not initialized. Check server logs for details.";
     console.error(errorMessage);
     return NextResponse.json({ message: errorMessage }, { status: 500 });
   }
