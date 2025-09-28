@@ -59,6 +59,7 @@ type Course = {
     id: string;
     title: string;
     imageId: string;
+    progress?: number;
 }
 
 
@@ -257,11 +258,37 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
 
                     const coursesQuery = query(collection(db, "courses"), where("__name__", "in", user.enrolledCourses));
                     const coursesSnapshot = await getDocs(coursesQuery);
-                    const coursesData = coursesSnapshot.docs.map(doc => ({
-                        id: doc.id,
-                        title: doc.data().title,
-                        imageId: doc.data().imageId,
-                    } as Course));
+                    
+                     const completedLessonsRef = collection(db, "users", uid, "completedLessons");
+                     const completedLessonsSnap = await getDocs(completedLessonsRef);
+                     const completedLessonsByCourse: Record<string, number> = {};
+                     completedLessonsSnap.forEach(doc => {
+                         const data = doc.data();
+                         completedLessonsByCourse[data.courseId] = (completedLessonsByCourse[data.courseId] || 0) + 1;
+                     });
+
+                    const coursesData = await Promise.all(coursesSnapshot.docs.map(async (courseDoc) => {
+                        let totalLessons = 0;
+                        const modulesRef = collection(courseDoc.ref, "modules");
+                        const modulesSnap = await getDocs(modulesRef);
+
+                        for (const moduleDoc of modulesSnap.docs) {
+                            const lessonsRef = collection(moduleDoc.ref, "lessons");
+                            const lessonsSnap = await getDocs(lessonsRef);
+                            totalLessons += lessonsSnap.size;
+                        }
+                        
+                        const completedCount = completedLessonsByCourse[courseDoc.id] || 0;
+                        const progress = totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0;
+
+                        return {
+                            id: courseDoc.id,
+                            title: courseDoc.data().title,
+                            imageId: courseDoc.data().imageId,
+                            progress: progress,
+                        } as Course;
+                    }));
+
                     setCourses(coursesData);
                 }
 
@@ -459,9 +486,3 @@ function ActivityTabContent({ loading, posts, threads, courses, currentUserId, e
         </div>
     )
 }
-    
-
-
-    
-
-

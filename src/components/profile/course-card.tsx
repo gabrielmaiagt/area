@@ -12,6 +12,7 @@ type Course = {
     id: string;
     title: string;
     imageId: string;
+    progress?: number;
 }
 
 interface CourseCardProps {
@@ -20,7 +21,7 @@ interface CourseCardProps {
 
 export function CourseProfileCard({ course }: CourseCardProps) {
   const image = PlaceHolderImages.find(img => img.id === course.imageId);
-  const progress = Math.floor(Math.random() * (75 - 20 + 1)) + 20; // Placeholder progress
+  const progress = course.progress ?? 0;
 
   return (
     <Link href={`/curso/${course.id}`} className="block group">

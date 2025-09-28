@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/accordion";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
-import { CheckCircle2, Lock, Star, Users, Clock } from "lucide-react";
+import { CheckCircle2, Circle, Star, Users, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -69,7 +69,7 @@ function CourseLessonItem({
   isActive: boolean;
   onClick: () => void;
 }) {
-  const Icon = lesson.isCompleted ? CheckCircle2 : Lock;
+  const Icon = lesson.isCompleted ? CheckCircle2 : Circle;
 
   return (
     <button
@@ -165,6 +165,8 @@ export default function CoursePage({
     try {
       // Check user enrollment status first
       let userIsEnrolled = false;
+      let completedLessons: string[] = [];
+
       if (currentUserId) {
         const userRef = doc(db, "users", currentUserId);
         const userSnap = await getDoc(userRef);
@@ -172,6 +174,13 @@ export default function CoursePage({
            const userData = userSnap.data() as UserData;
            userIsEnrolled = (userData.enrolledCourses || []).includes(courseId);
            setIsEnrolled(userIsEnrolled);
+        }
+        
+        if (userIsEnrolled) {
+            const completedLessonsRef = collection(db, "users", currentUserId, "completedLessons");
+            const q = query(completedLessonsRef, where("courseId", "==", courseId));
+            const completedSnapshot = await getDocs(q);
+            completedLessons = completedSnapshot.docs.map(d => d.data().lessonId);
         }
       }
 
@@ -201,7 +210,11 @@ export default function CoursePage({
           const qLessons = query(lessonsCollection, orderBy("order"));
           const lessonsSnapshot = await getDocs(qLessons);
           const lessonsList = lessonsSnapshot.docs.map(
-            (d) => ({ id: d.id, ...d.data() } as Lesson)
+            (d) => ({
+                id: d.id,
+                ...d.data(),
+                isCompleted: completedLessons.includes(d.id),
+             } as Lesson)
           );
 
           modulesList.push({
@@ -380,5 +393,3 @@ export default function CoursePage({
     </div>
   )
 }
-
-    

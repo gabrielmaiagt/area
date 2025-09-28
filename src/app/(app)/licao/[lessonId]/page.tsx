@@ -1,6 +1,7 @@
+
 "use client";
 
-import { use, Suspense, useEffect, useState } from "react";
+import { use, Suspense, useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -11,13 +12,15 @@ import {
   query,
   orderBy,
   where,
+  addDoc,
+  serverTimestamp,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, CheckCircle2, Lock } from "lucide-react";
+import { ArrowLeft, CheckCircle, CheckCircle2, Circle } from "lucide-react";
 import {
   Accordion,
   AccordionContent,
@@ -25,6 +28,10 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
+
+// TODO: Replace with actual authenticated user ID
+const currentUserId = "12345-placeholder"; 
 
 type Course = {
   id: string;
@@ -57,7 +64,7 @@ function CourseLessonItem({
   courseId: string;
   isActive: boolean;
 }) {
-  const Icon = lesson.isCompleted ? CheckCircle2 : Lock;
+  const Icon = lesson.isCompleted ? CheckCircle2 : Circle;
 
   return (
     <Button
@@ -133,25 +140,35 @@ function CourseSidebar({
 function LessonContent({ lessonId }: { lessonId: string }) {
   const searchParams = useSearchParams();
   const courseId = searchParams.get("courseId");
+  const { toast } = useToast();
 
   const [course, setCourse] = useState<Course | null>(null);
   const [modules, setModules] = useState<Module[]>([]);
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isCompleting, setIsCompleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchLessonData = async () => {
+  const fetchLessonData = useCallback(async () => {
       if (!courseId || !lessonId) {
         setError("IDs de curso ou aula inválidos.");
         setLoading(false);
         return;
       }
-
+      
       setLoading(true);
       setError(null);
       try {
-        // Fetch course, modules, and lessons (similar to course page)
+        // Check for completed lessons
+        let completedLessons: string[] = [];
+        if(currentUserId) {
+            const completedLessonsRef = collection(db, "users", currentUserId, "completedLessons");
+            const q = query(completedLessonsRef, where("courseId", "==", courseId));
+            const completedSnapshot = await getDocs(q);
+            completedLessons = completedSnapshot.docs.map(d => d.data().lessonId);
+        }
+
+        // Fetch course, modules, and lessons
         const courseRef = doc(db, "courses", courseId);
         const courseSnap = await getDoc(courseRef);
 
@@ -174,7 +191,8 @@ function LessonContent({ lessonId }: { lessonId: string }) {
             
             const lessonsList: Lesson[] = [];
             lessonsSnapshot.forEach(lessonDoc => {
-                const lessonData = { id: lessonDoc.id, ...lessonDoc.data() } as Lesson;
+                const isCompleted = completedLessons.includes(lessonDoc.id);
+                const lessonData = { id: lessonDoc.id, ...lessonDoc.data(), isCompleted } as Lesson;
                 lessonsList.push(lessonData);
                 if (lessonDoc.id === lessonId) {
                     foundLesson = lessonData;
@@ -201,10 +219,44 @@ function LessonContent({ lessonId }: { lessonId: string }) {
       } finally {
         setLoading(false);
       }
-    };
+    }, [courseId, lessonId]);
 
+  useEffect(() => {
     fetchLessonData();
-  }, [courseId, lessonId]);
+  }, [fetchLessonData]);
+  
+  const handleMarkAsComplete = async () => {
+    if (!currentUserId || !courseId || !lessonId || !lesson || lesson.isCompleted) {
+        return;
+    }
+    setIsCompleting(true);
+    try {
+        const completedLessonsRef = collection(db, "users", currentUserId, "completedLessons");
+        await addDoc(completedLessonsRef, {
+            userId: currentUserId,
+            courseId: courseId,
+            lessonId: lessonId,
+            completedAt: serverTimestamp()
+        });
+        
+        // Optimistic update of UI
+        setLesson(prev => prev ? { ...prev, isCompleted: true } : null);
+        setModules(prev => prev.map(m => ({
+            ...m,
+            lessons: m.lessons.map(l => l.id === lessonId ? { ...l, isCompleted: true } : l)
+        })));
+
+        toast({
+            title: "Aula concluída!",
+            description: `Você marcou "${lesson.title}" como concluída.`
+        });
+    } catch (error) {
+        console.error("Error marking lesson as complete:", error);
+        toast({ variant: "destructive", title: "Erro", description: "Não foi possível marcar a aula como concluída." });
+    } finally {
+        setIsCompleting(false);
+    }
+  }
 
 
   if (loading) {
@@ -251,8 +303,19 @@ function LessonContent({ lessonId }: { lessonId: string }) {
                 </p>
             )}
         </Card>
+        
         <div className="prose dark:prose-invert max-w-none">
-            <h2 className="text-xl font-semibold mb-2">Sobre esta aula</h2>
+            <div className="flex justify-between items-center mb-4">
+                <h2 className="text-xl font-semibold mb-0">Sobre esta aula</h2>
+                 <Button
+                    onClick={handleMarkAsComplete}
+                    disabled={isCompleting || lesson.isCompleted}
+                    variant={lesson.isCompleted ? "secondary" : "default"}
+                    >
+                    <CheckCircle className="mr-2 h-4 w-4" />
+                    {lesson.isCompleted ? "Aula Concluída" : "Marcar como Concluída"}
+                </Button>
+            </div>
             <p className="text-muted-foreground whitespace-pre-wrap">
                 {lesson.description || "O instrutor não adicionou uma descrição para esta aula."}
             </p>
