@@ -3,18 +3,21 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { collection, query, where, getDocs, orderBy, getDoc } from "firebase/firestore";
+import { collection, query, where, getDocs, orderBy, getDoc, DocumentData } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Card, CardContent } from "@/components/ui/card";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 import NextImage from "next/image";
 import Link from "next/link";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { User, Book, MessageSquare } from "lucide-react";
+import { User, Book, MessageSquare, FileText } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { PostCard } from "@/components/posts/post-card";
+
+// TODO: Replace with actual authenticated user ID
+const currentUserId = "12345-placeholder"; 
 
 type Course = {
     id: string;
@@ -38,9 +41,33 @@ type Thread = {
     createdAt: any;
 }
 
+type Post = {
+  id: string;
+  author: {
+    uid: string;
+    name: string;
+    username: string;
+    avatarUrl?: string;
+  };
+  createdAt: any;
+  content: string;
+  images?: string[];
+  likes: string[]; // Array of user UIDs
+  commentsCount: number;
+  currentUserHasLiked: boolean;
+  currentUserHasBookmarked: boolean;
+};
+
+
 function CourseCard({ course }: { course: Course }) {
-  const image = PlaceHolderImages.find(img => img.id === course.imageId);
-  if (!image) return null;
+  const imageId = course.imageId || 'course-react'; // Fallback image
+  const image = {
+      "id": imageId,
+      "imageUrl": `https://picsum.photos/seed/${imageId}/600/400`,
+      "description": "Placeholder image",
+      "imageHint": "technology abstract"
+  }
+
 
   return (
     <Link href={`/curso/${course.id}`} className="block group">
@@ -107,19 +134,22 @@ function SearchResults() {
   const [courses, setCourses] = useState<Course[]>([]);
   const [users, setUsers] = useState<UserResult[]>([]);
   const [threads, setThreads] = useState<Thread[]>([]);
+  const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const performSearch = async () => {
       if (!searchQuery) {
         setLoading(false);
+        setCourses([]);
+        setUsers([]);
+        setThreads([]);
+        setPosts([]);
         return;
       }
       setLoading(true);
 
       try {
-        const lowerCaseQuery = searchQuery.toLowerCase();
-        
         // In a real app, this would be a single call to a dedicated search service (e.g., Algolia, Typesense).
         // Here, we simulate it with multiple Firestore queries. This approach is not scalable or efficient for production.
         // Firestore doesn't support full-text search natively, so we are doing a basic "starts-with" query.
@@ -146,10 +176,18 @@ function SearchResults() {
             where("title", "<=", searchQuery + '\uf8ff')
         );
 
-        const [coursesSnapshot, usersSnapshot, threadsSnapshot] = await Promise.all([
+        const postsQuery = query(
+            collection(db, "posts"),
+            orderBy("content"),
+            where("content", ">=", searchQuery),
+            where("content", "<=", searchQuery + '\uf8ff')
+        );
+
+        const [coursesSnapshot, usersSnapshot, threadsSnapshot, postsSnapshot] = await Promise.all([
             getDocs(coursesQuery),
             getDocs(usersQuery),
             getDocs(threadsQuery),
+            getDocs(postsQuery),
         ]);
 
         const coursesList = coursesSnapshot.docs.map(doc => ({
@@ -181,9 +219,33 @@ function SearchResults() {
             return { id: doc.id, categoryName, ...data } as Thread;
         }));
 
+        let currentUserData: DocumentData | null = null;
+        if(currentUserId) {
+            const userRef = doc(db, "users", currentUserId);
+            const userSnap = await getDoc(userRef);
+            if (userSnap.exists()) {
+                currentUserData = userSnap.data();
+            }
+        }
+        const userLikedPosts = currentUserData?.likedPosts || [];
+        const userSavedPosts = currentUserData?.savedPosts || [];
+
+        const postsList = postsSnapshot.docs.map(doc => {
+            const data = doc.data();
+            const likes = Array.isArray(data.likes) ? data.likes : [];
+            return {
+                id: doc.id,
+                ...data,
+                likes: likes,
+                currentUserHasLiked: likes.includes(currentUserId),
+                currentUserHasBookmarked: userSavedPosts.includes(doc.id),
+            } as Post;
+        });
+
         setCourses(coursesList);
         setUsers(usersList);
         setThreads(threadsList);
+        setPosts(postsList);
 
       } catch (error) {
         console.error("Error searching:", error);
@@ -194,7 +256,7 @@ function SearchResults() {
     performSearch();
   }, [searchQuery]);
 
-  const noResults = !loading && courses.length === 0 && users.length === 0 && threads.length === 0;
+  const noResults = !loading && courses.length === 0 && users.length === 0 && threads.length === 0 && posts.length === 0;
 
   return (
     <div>
@@ -219,6 +281,9 @@ function SearchResults() {
                 </TabsTrigger>
                  <TabsTrigger value="threads" disabled={loading || threads.length === 0}>
                     <MessageSquare className="mr-2 h-4 w-4" /> Tópicos ({threads.length})
+                </TabsTrigger>
+                <TabsTrigger value="posts" disabled={loading || posts.length === 0}>
+                    <FileText className="mr-2 h-4 w-4" /> Postagens ({posts.length})
                 </TabsTrigger>
             </TabsList>
             <TabsContent value="courses">
@@ -251,6 +316,18 @@ function SearchResults() {
                 ) : threads.length > 0 ? (
                      <div className="mt-6 space-y-4">
                         {threads.map((thread) => <ThreadCard key={thread.id} thread={thread} />)}
+                    </div>
+                ) : null}
+            </TabsContent>
+             <TabsContent value="posts">
+                {loading ? (
+                     <div className="mt-6 space-y-4 max-w-2xl mx-auto">
+                        <ResultSkeleton />
+                        <ResultSkeleton />
+                    </div>
+                ) : posts.length > 0 ? (
+                     <div className="mt-6 space-y-4 max-w-2xl mx-auto">
+                        {posts.map((post) => <PostCard key={post.id} post={post} currentUserId={currentUserId} />)}
                     </div>
                 ) : null}
             </TabsContent>

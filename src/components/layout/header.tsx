@@ -173,16 +173,9 @@ export function Header() {
           {/* Right Section (Desktop) */}
           <div className="flex items-center justify-end gap-1 sm:gap-2">
              <SearchModal data={searchData}>
-                <Button
-                  variant="outline"
-                  className="relative h-9 w-full justify-start rounded-md text-sm text-muted-foreground sm:pr-12 md:w-40 lg:w-64"
-                >
-                  <Search className="h-4 w-4 mr-2" />
-                  <span className="hidden lg:inline-flex">Pesquisar...</span>
-                  <span className="inline-flex lg:hidden">Pesquisar...</span>
-                  <kbd className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 hidden h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 sm:flex">
-                    <span className="text-xs">⌘</span>K
-                  </kbd>
+                <Button variant="ghost" size="icon" className="rounded-full">
+                    <Search className="h-5 w-5" />
+                    <span className="sr-only">Pesquisar</span>
                 </Button>
               </SearchModal>
 
@@ -280,9 +273,6 @@ export function Header() {
                   <Button variant="outline" className="relative h-10 w-full justify-start rounded-md text-sm text-muted-foreground">
                     <Search className="h-4 w-4 mr-2" />
                     <span>Pesquisar...</span>
-                    <kbd className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 hidden h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 sm:flex">
-                      <span className="text-xs">⌘</span>K
-                    </kbd>
                   </Button>
                 </SearchModal>
             </div>
