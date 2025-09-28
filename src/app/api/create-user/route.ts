@@ -11,6 +11,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
   }
 
+  // Check if admin SDK was initialized
+  if (!firestoreAdmin || !authAdmin) {
+    const errorMessage = "Firebase Admin SDK not initialized. Check server environment variables.";
+    console.error(errorMessage);
+    return NextResponse.json({ message: errorMessage }, { status: 500 });
+  }
+
   // 2. Get the email from the request body
   const { email, name } = await req.json();
 
@@ -20,26 +27,17 @@ export async function POST(req: NextRequest) {
 
   try {
     // 3. Create user in Firebase Authentication
-    // This handles the login credentials (email/password)
     const defaultPassword = '123456';
-    const userRecord = await authAdmin().createUser({
+    const userRecord = await authAdmin.createUser({
       email,
       password: defaultPassword,
       emailVerified: true,
       displayName: name || email.split('@')[0], // Use provided name or generate one from email
     });
 
-    // 4. Create user document in Firestore, linked by the UID from Authentication
-    // This handles all other application-specific data (profile, courses, etc.)
-    const userRef = firestoreAdmin().collection('users').doc(userRecord.uid);
+    // 4. Create user document in Firestore
+    const userRef = firestoreAdmin.collection('users').doc(userRecord.uid);
     
-    // Check if a document with this UID already exists (unlikely, but good practice)
-    const userDoc = await userRef.get();
-    if (userDoc.exists) {
-        // If it exists, maybe just update it or do nothing. For now, we'll return a conflict error.
-        return NextResponse.json({ message: 'User already exists in Firestore.' }, { status: 409 });
-    }
-
     await userRef.set({
       uid: userRecord.uid,
       name: name || email.split('@')[0],
@@ -64,13 +62,10 @@ export async function POST(req: NextRequest) {
     // Check if user already exists in Firebase Authentication
     if (error.code === 'auth/email-already-exists') {
       try {
-        // If user exists in Auth but not Firestore, maybe we just create the Firestore doc.
-        // For this seed script, let's just log it and move on.
-        const user = await authAdmin().getUserByEmail(email);
-        const userRef = firestoreAdmin().collection('users').doc(user.uid);
+        const user = await authAdmin.getUserByEmail(email);
+        const userRef = firestoreAdmin.collection('users').doc(user.uid);
         const userDoc = await userRef.get();
         if (!userDoc.exists) {
-            // User exists in auth, but not in firestore, let's create it
              await userRef.set({
               uid: user.uid,
               name: name || email.split('@')[0],
@@ -86,11 +81,10 @@ export async function POST(req: NextRequest) {
             });
             return NextResponse.json({ message: 'User existed in Auth, created in Firestore.' }, { status: 200 });
         }
-
+        return NextResponse.json({ message: 'User with this email already exists in Auth and Firestore.' }, { status: 409 });
       } catch (e) {
-          // Ignore inner error
+          return NextResponse.json({ message: 'An unexpected error occurred.', error: (e as Error).message }, { status: 500 });
       }
-      return NextResponse.json({ message: 'User with this email already exists.' }, { status: 409 });
     }
     return NextResponse.json({ message: 'Internal Server Error', error: error.message }, { status: 500 });
   }

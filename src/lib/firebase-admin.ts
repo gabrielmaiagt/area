@@ -7,42 +7,25 @@ const hasFirebaseAdminConfig =
     process.env.FIREBASE_CLIENT_EMAIL &&
     process.env.FIREBASE_PRIVATE_KEY;
 
-let firestoreAdmin: admin.firestore.Firestore;
-let authAdmin: admin.auth.Auth;
+if (!admin.apps.length && hasFirebaseAdminConfig) {
+  const serviceAccount: admin.ServiceAccount = {
+    projectId: process.env.FIREBASE_PROJECT_ID as string,
+    clientEmail: process.env.FIREBASE_CLIENT_EMAIL as string,
+    privateKey: (process.env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n'),
+  };
 
-if (hasFirebaseAdminConfig) {
-  if (!admin.apps.length) {
-    const serviceAccount: admin.ServiceAccount = {
-      projectId: process.env.FIREBASE_PROJECT_ID as string,
-      clientEmail: process.env.FIREBASE_CLIENT_EMAIL as string,
-      // Use `replace` to handle newline characters in private key
-      privateKey: (process.env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n'),
-    };
-
-    admin.initializeApp({
-      credential: admin.credential.cert(serviceAccount),
-    });
-  }
-  firestoreAdmin = admin.firestore();
-  authAdmin = admin.auth();
-} else {
-    // Provide a dummy implementation or throw an error if the config is not available.
-    // This is to prevent runtime errors when the environment variables are not set.
-    const errorMessage = "Configuração do Firebase Admin não encontrada. Verifique suas variáveis de ambiente.";
-    
-    // We create mock objects that will throw an error when used.
-    // This makes it clear that the admin SDK is not configured.
-    const createProxy = () => new Proxy({}, {
-        get: () => { throw new Error(errorMessage); }
-    });
-
-    firestoreAdmin = createProxy() as admin.firestore.Firestore;
-    authAdmin = createProxy() as admin.auth.Auth;
-    
-    if (process.env.NODE_ENV === 'development') {
-      console.warn(errorMessage);
-    }
+  admin.initializeApp({
+    credential: admin.credential.cert(serviceAccount),
+  });
 }
 
+// Throw an error if the config is not available, except in production environments
+// where we might have a different way of providing credentials.
+if (!hasFirebaseAdminConfig && process.env.NODE_ENV !== 'production') {
+    console.warn("Configuração do Firebase Admin não encontrada. Verifique suas variáveis de ambiente. O SDK do Admin não será inicializado.");
+}
+
+const firestoreAdmin = hasFirebaseAdminConfig ? admin.firestore() : null;
+const authAdmin = hasFirebaseAdminConfig ? admin.auth() : null;
 
 export { firestoreAdmin, authAdmin };
