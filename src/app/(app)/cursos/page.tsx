@@ -237,11 +237,6 @@ export default function MyCoursesPage() {
             <p className="text-muted-foreground">
                 {searchQuery ? 'Nenhum curso encontrado para sua busca.' : 'Você ainda não se inscreveu em nenhum curso.'}
             </p>
-            {!searchQuery && (
-                 <Button asChild variant="secondary" className="mt-4">
-                    <Link href="/">Explorar Cursos</Link>
-                </Button>
-            )}
         </div>
       )}
     </div>
