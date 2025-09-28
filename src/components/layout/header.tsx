@@ -29,6 +29,7 @@ type UserData = {
     name: string;
     avatarId: string;
     avatarUrl?: string;
+    role: "Admin" | "Usuário" | "Moderador";
 };
 
 type Notification = {
@@ -60,6 +61,7 @@ export function Header() {
                 name: data.name || "Usuário",
                 avatarId: data.avatarId || "user-avatar-32",
                 avatarUrl: data.avatarUrl,
+                role: data.role || "Usuário",
             });
         }
     };
@@ -208,9 +210,11 @@ export function Header() {
                   <DropdownMenuItem asChild>
                       <Link href="/configuracoes"><Settings className="mr-2 h-4 w-4" />Configurações</Link>
                   </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                      <Link href="/admin"><Shield className="mr-2 h-4 w-4" />Painel Admin</Link>
-                  </DropdownMenuItem>
+                  {userData?.role === 'Admin' && (
+                    <DropdownMenuItem asChild>
+                        <Link href="/admin"><Shield className="mr-2 h-4 w-4" />Painel Admin</Link>
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleLogout} className="cursor-pointer">
                       <LogOut className="mr-2 h-4 w-4" />
@@ -310,9 +314,11 @@ export function Header() {
                     <DropdownMenuItem asChild>
                         <Link href="/configuracoes"><Settings className="mr-2 h-4 w-4" />Configurações</Link>
                     </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                        <Link href="/admin"><Shield className="mr-2 h-4 w-4" />Painel Admin</Link>
-                    </DropdownMenuItem>
+                    {userData?.role === 'Admin' && (
+                        <DropdownMenuItem asChild>
+                            <Link href="/admin"><Shield className="mr-2 h-4 w-4" />Painel Admin</Link>
+                        </DropdownMenuItem>
+                    )}
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={handleLogout} className="cursor-pointer">
                         <LogOut className="mr-2 h-4 w-4" />
@@ -326,3 +332,5 @@ export function Header() {
     </header>
   );
 }
+
+    

@@ -2,11 +2,19 @@
 "use client"
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { BookOpen, LayoutDashboard, Menu, Shield, Users, Bell } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { useEffect, useState } from "react";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { useToast } from "@/hooks/use-toast";
+import { Skeleton } from "@/components/ui/skeleton";
+
+// TODO: Replace with actual authenticated user ID
+const currentUserId = "12345-placeholder"; 
 
 const navItems = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
@@ -94,7 +102,81 @@ function MobileAdminHeader() {
   )
 }
 
+function AdminLayoutSkeleton() {
+    return (
+        <div className="grid min-h-screen w-full md:grid-cols-[256px_1fr]">
+            <aside className="w-64 flex-col border-r bg-background hidden md:flex p-4 space-y-4">
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-full w-full" />
+            </aside>
+            <div className="flex flex-col">
+                <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 lg:hidden">
+                     <Skeleton className="h-10 w-10" />
+                     <Skeleton className="h-6 w-24" />
+                </header>
+                <main className="flex flex-1 flex-col p-6">
+                    <Skeleton className="h-full w-full" />
+                </main>
+            </div>
+        </div>
+    )
+}
+
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const { toast } = useToast();
+  const [isAuthorized, setIsAuthorized] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const checkAdminRole = async () => {
+        if (!currentUserId) {
+            // No user logged in, should be handled by auth guard, but as a fallback:
+            router.push('/entrar');
+            return;
+        }
+
+        try {
+            const userRef = doc(db, "users", currentUserId);
+            const userSnap = await getDoc(userRef);
+
+            if (userSnap.exists() && userSnap.data().role === 'Admin') {
+                setIsAuthorized(true);
+            } else {
+                 toast({
+                    variant: "destructive",
+                    title: "Acesso Negado",
+                    description: "Você não tem permissão para acessar o painel de administração.",
+                });
+                router.push('/inicio');
+            }
+        } catch (error) {
+            console.error("Error checking admin role:", error);
+            toast({
+                variant: "destructive",
+                title: "Erro de autenticação",
+                description: "Não foi possível verificar suas permissões.",
+            });
+            router.push('/inicio');
+        } finally {
+            setLoading(false);
+        }
+    };
+    
+    checkAdminRole();
+  }, [router, toast]);
+
+
+  if (loading) {
+    return <AdminLayoutSkeleton />;
+  }
+  
+  if (!isAuthorized) {
+    // This will be briefly visible while the redirect happens.
+    // The skeleton handles the initial loading state.
+    return null;
+  }
+
   return (
     <div className="grid min-h-screen w-full md:grid-cols-[256px_1fr]">
       <AdminSidebar />
@@ -107,3 +189,5 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     </div>
   );
 }
+
+    
