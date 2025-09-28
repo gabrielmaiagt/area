@@ -61,16 +61,16 @@ function ProfileSkeleton() {
 
 
 export default function ProfilePage({ params }: { params: { uid: string } }) {
-    const uid = params['uid']; // Use bracket notation to avoid linter warning
     const [user, setUser] = useState<UserProfile | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
     // This is a placeholder for the current authenticated user's ID
     const currentUserId = '12345-placeholder';
-    const isOwnProfile = uid === currentUserId;
+    const isOwnProfile = params.uid === currentUserId;
 
     useEffect(() => {
+        const uid = params.uid;
         if (!uid) return;
 
         const fetchUser = async () => {
@@ -99,7 +99,7 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
         };
 
         fetchUser();
-    }, [uid]);
+    }, [params.uid]);
     
     if (loading) {
         return <ProfileSkeleton />;
@@ -184,3 +184,5 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
     </div>
   );
 }
+
+    
