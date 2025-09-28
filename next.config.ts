@@ -36,6 +36,12 @@ const nextConfig: NextConfig = {
       }
     ],
   },
+  experimental: {
+    // This is to allow cross-origin requests in the development environment.
+    // The need for this is because the dev server is running in a cloud
+    // environment, and the browser is accessing it from a different origin.
+    allowedDevOrigins: ["**"],
+  },
 };
 
 export default nextConfig;
