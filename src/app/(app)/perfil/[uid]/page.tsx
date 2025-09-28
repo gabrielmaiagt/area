@@ -1,5 +1,4 @@
 
-
 "use client"
 
 import { useState, useEffect } from "react";
@@ -23,6 +22,7 @@ type UserProfile = {
     avatarUrl?: string;
     likedPosts: string[];
     savedPosts: string[];
+    postCount: number;
 };
 
 type Post = {
@@ -47,12 +47,12 @@ function ProfileSkeleton() {
     return (
         <div className="max-w-5xl mx-auto">
             <Skeleton className="w-full h-40 md:h-64 rounded-2xl" />
-            <Card className="rounded-2xl -mt-16 sm:-mt-20 mx-4 sm:mx-8">
+            <Card className="rounded-2xl -mt-16 sm:-mt-20 mx-4 sm:mx-8 shadow-lg">
                 <CardContent className="p-4 sm:p-6">
                     <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start">
                         <div className="flex flex-col sm:flex-row items-center gap-4">
                              <div className="relative -mt-16 sm:-mt-20 shrink-0">
-                                <Skeleton className="h-24 w-24 sm:h-32 sm:w-32 rounded-full border-4 border-background" />
+                                <Skeleton className="h-24 w-24 sm:h-32 sm:w-32 rounded-full border-4 border-card" />
                              </div>
                              <div className="mt-2 sm:mt-0 text-center sm:text-left space-y-2">
                                 <Skeleton className="h-8 w-48" />
@@ -96,7 +96,6 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
     const [activeTab, setActiveTab] = useState("posts");
     const [loadingTab, setLoadingTab] = useState(true);
     
-    // This is a placeholder for the current authenticated user's ID
     const currentUserId = '12345-placeholder';
     const isOwnProfile = params.uid === currentUserId;
 
@@ -112,6 +111,10 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
 
                 if (userSnap.exists()) {
                     const userData = userSnap.data();
+
+                    const postsQuery = query(collection(db, "posts"), where("author.uid", "==", uid));
+                    const postsSnapshot = await getDocs(postsQuery);
+
                     setUser({
                         id: userSnap.id,
                         name: userData.name || "Usuário",
@@ -120,6 +123,7 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
                         avatarUrl: userData.avatarUrl,
                         likedPosts: userData.likedPosts || [],
                         savedPosts: userData.savedPosts || [],
+                        postCount: postsSnapshot.size,
                     });
                 } else {
                     setError("Usuário não encontrado.");
@@ -148,10 +152,10 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
             try {
                 if (activeTab === "posts") {
                     q = query(postsCol, where("author.uid", "==", uid), orderBy("createdAt", "desc"));
-                } else if (activeTab === "likes") {
+                } else if (activeTab === "likes" && isOwnProfile) {
                     if (user.likedPosts.length === 0) { setLoadingTab(false); return; }
                     q = query(postsCol, where("__name__", "in", user.likedPosts));
-                } else if (activeTab === "saved") {
+                } else if (activeTab === "saved" && isOwnProfile) {
                     if (user.savedPosts.length === 0) { setLoadingTab(false); return; }
                     q = query(postsCol, where("__name__", "in", user.savedPosts));
                 }
@@ -159,24 +163,24 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
                 if (!q) { setLoadingTab(false); return; }
                 const postSnapshot = await getDocs(q);
 
+                // Fetch current user's data for likes/bookmarks
+                const currentUserRef = doc(db, "users", currentUserId);
+                const currentUserSnap = await getDoc(currentUserRef);
+                const currentUserData = currentUserSnap.exists() ? currentUserSnap.data() : { savedPosts: [] };
+
                 const postsData = postSnapshot.docs.map((doc: DocumentData) => {
                     const data = doc.data();
                     const likes = Array.isArray(data.likes) ? data.likes : [];
                     return {
                         id: doc.id,
-                        author: {
-                            uid: data.author.uid || "",
-                            name: data.author.name || "Usuário Anônimo",
-                            avatarId: data.author.avatarId || "user-avatar-40",
-                            avatarUrl: data.author.avatarUrl
-                        },
+                        author: data.author,
                         content: data.content,
                         createdAt: data.createdAt,
                         image: data.image || null,
                         likes: likes,
                         commentsCount: data.comments || 0,
                         currentUserHasLiked: likes.includes(currentUserId),
-                        currentUserHasBookmarked: user.savedPosts.includes(doc.id),
+                        currentUserHasBookmarked: (currentUserData.savedPosts || []).includes(doc.id),
                     } as Post;
                 });
                 
@@ -197,7 +201,7 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
         };
 
         fetchTabData();
-    }, [user, activeTab, params.uid]);
+    }, [user, activeTab, params.uid, isOwnProfile, currentUserId]);
 
 
     if (loading) {
@@ -231,12 +235,12 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
                 />
             )}
         </div>
-        <Card className="rounded-2xl -mt-16 sm:-mt-20 mx-4 sm:mx-8">
+        <Card className="rounded-2xl -mt-16 sm:-mt-20 mx-4 sm:mx-8 shadow-lg">
             <CardContent className="p-4 sm:p-6">
                 <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start">
                     <div className="flex flex-col sm:flex-row items-center gap-4">
                         <div className="relative -mt-16 sm:-mt-20 shrink-0">
-                            <Avatar className="h-24 w-24 sm:h-32 sm:w-32 border-4 border-background">
+                            <Avatar className="h-24 w-24 sm:h-32 sm:w-32 border-4 border-card">
                                 <AvatarImage src={profileAvatar?.imageUrl} data-ai-hint={profileAvatar?.imageHint} />
                                 <AvatarFallback className="text-4xl">
                                     {user.name ? user.name.charAt(0) : <User className="h-12 w-12" />}
@@ -258,7 +262,7 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
                 
                 <div className="mt-6 flex justify-center sm:justify-start gap-6 text-center">
                     <div>
-                        <p className="text-xl font-bold">{posts.length > 0 && activeTab === 'posts' ? posts.length : (loadingTab && activeTab === 'posts' ? '...' : user.likedPosts.length) }</p>
+                        <p className="text-xl font-bold">{user.postCount}</p>
                         <p className="text-sm text-muted-foreground">Postagens</p>
                     </div>
                     <div>
@@ -317,7 +321,7 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
 function ActivityTabContent({ loading, posts, currentUserId, emptyMessage }: { loading: boolean, posts: Post[], currentUserId: string | null, emptyMessage: string }) {
     if (loading) {
         return (
-            <div className="space-y-6">
+            <div className="space-y-6 max-w-2xl mx-auto">
                 <PostSkeleton />
                 <PostSkeleton />
             </div>
@@ -341,6 +345,3 @@ function ActivityTabContent({ loading, posts, currentUserId, emptyMessage }: { l
     )
 }
     
-
-    
-
