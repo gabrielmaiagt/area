@@ -1,11 +1,301 @@
-export default function LessonPage({ params }: { params: { lessonId: string } }) {
+"use client";
+
+import { use, Suspense, useEffect, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  orderBy,
+  where,
+} from "firebase/firestore";
+import { db } from "@/lib/firebase";
+
+import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft, CheckCircle2, Lock } from "lucide-react";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { cn } from "@/lib/utils";
+
+type Course = {
+  id: string;
+  title: string;
+  description: string;
+};
+
+type Module = {
+  id: string;
+  title: string;
+  order: number;
+  lessons: Lesson[];
+};
+
+type Lesson = {
+  id: string;
+  title: string;
+  order: number;
+  description?: string;
+  videoUrl?: string;
+  isCompleted?: boolean;
+};
+
+function CourseLessonItem({
+  lesson,
+  courseId,
+  isActive,
+}: {
+  lesson: Lesson;
+  courseId: string;
+  isActive: boolean;
+}) {
+  const Icon = lesson.isCompleted ? CheckCircle2 : Lock;
+
   return (
-    <div>
-      <h1 className="text-3xl font-bold">Detalhes da Lição</h1>
-      <p className="text-muted-foreground mt-2">Visualizando lição com ID: {params.lessonId}. Este recurso estará disponível em breve.</p>
-       <div className="mt-8 text-center border-2 border-dashed rounded-2xl p-12">
-        <p className="text-muted-foreground">O vídeo da lição, conteúdo e comentários estarão aqui.</p>
+    <Button
+      asChild
+      variant="ghost"
+      className={cn(
+        "flex w-full items-center justify-start gap-3 rounded-md px-3 py-2.5 text-left text-sm transition-colors h-auto",
+        isActive
+          ? "bg-primary/10 text-primary font-medium"
+          : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+      )}
+    >
+      <Link href={`/licao/${lesson.id}?courseId=${courseId}`}>
+        <Icon
+          className={cn(
+            "h-4 w-4 shrink-0",
+            lesson.isCompleted && "text-green-500",
+            isActive && "text-primary"
+          )}
+        />
+        <span className="flex-1">{lesson.title}</span>
+      </Link>
+    </Button>
+  );
+}
+
+function CourseSidebar({
+  modules,
+  courseId,
+  activeLessonId,
+}: {
+  modules: Module[];
+  courseId: string;
+  activeLessonId: string | null;
+}) {
+  const defaultOpenModules = modules
+    .filter(m => m.lessons.some(l => l.id === activeLessonId))
+    .map(m => m.id);
+
+  return (
+    <Card className="h-full rounded-2xl">
+      <CardContent className="p-3">
+        <Accordion
+          type="multiple"
+          defaultValue={defaultOpenModules}
+          className="w-full"
+        >
+          {modules.map((module) => (
+            <AccordionItem key={module.id} value={module.id}>
+              <AccordionTrigger className="px-3 text-base font-semibold hover:no-underline">
+                {module.title}
+              </AccordionTrigger>
+              <AccordionContent>
+                <div className="flex flex-col gap-1 p-1">
+                  {module.lessons.map((lesson) => (
+                    <CourseLessonItem
+                      key={lesson.id}
+                      lesson={lesson}
+                      courseId={courseId}
+                      isActive={activeLessonId === lesson.id}
+                    />
+                  ))}
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      </CardContent>
+    </Card>
+  );
+}
+
+function LessonContent({ lessonId }: { lessonId: string }) {
+  const searchParams = useSearchParams();
+  const courseId = searchParams.get("courseId");
+
+  const [course, setCourse] = useState<Course | null>(null);
+  const [modules, setModules] = useState<Module[]>([]);
+  const [lesson, setLesson] = useState<Lesson | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchLessonData = async () => {
+      if (!courseId || !lessonId) {
+        setError("IDs de curso ou aula inválidos.");
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+      setError(null);
+      try {
+        // Fetch course, modules, and lessons (similar to course page)
+        const courseRef = doc(db, "courses", courseId);
+        const courseSnap = await getDoc(courseRef);
+
+        if (!courseSnap.exists() || courseSnap.data().status !== "Publicado") {
+          throw new Error("Curso não encontrado ou não está disponível.");
+        }
+        setCourse({ id: courseSnap.id, ...courseSnap.data() } as Course);
+
+        const modulesCollection = collection(db, "courses", courseId, "modules");
+        const qModules = query(modulesCollection, orderBy("order"));
+        const modulesSnapshot = await getDocs(qModules);
+
+        let foundLesson: Lesson | null = null;
+        const modulesList: Module[] = [];
+        
+        for (const moduleDoc of modulesSnapshot.docs) {
+            const lessonsCollection = collection(moduleDoc.ref, "lessons");
+            const qLessons = query(lessonsCollection, orderBy("order"));
+            const lessonsSnapshot = await getDocs(qLessons);
+            
+            const lessonsList: Lesson[] = [];
+            lessonsSnapshot.forEach(lessonDoc => {
+                const lessonData = { id: lessonDoc.id, ...lessonDoc.data() } as Lesson;
+                lessonsList.push(lessonData);
+                if (lessonDoc.id === lessonId) {
+                    foundLesson = lessonData;
+                }
+            });
+
+            modulesList.push({
+                id: moduleDoc.id,
+                ...(moduleDoc.data() as Omit<Module, "id" | "lessons">),
+                lessons: lessonsList,
+            });
+        }
+        setModules(modulesList);
+
+        if (foundLesson) {
+          setLesson(foundLesson);
+        } else {
+          throw new Error("Aula não encontrada neste curso.");
+        }
+
+      } catch (err: any) {
+        console.error("Error fetching lesson data:", err);
+        setError(err.message || "Falha ao carregar os dados da aula.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchLessonData();
+  }, [courseId, lessonId]);
+
+
+  if (loading) {
+    return (
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr,380px] gap-8">
+            <div className="space-y-6">
+                <Skeleton className="h-10 w-20" />
+                <Skeleton className="h-8 w-3/4" />
+                <Skeleton className="aspect-video w-full rounded-2xl" />
+                <Skeleton className="h-6 w-full" />
+                <Skeleton className="h-6 w-5/6" />
+            </div>
+            <div className="lg:col-start-2">
+                <Skeleton className="h-[500px] w-full rounded-2xl" />
+            </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return <div className="text-center py-10 text-destructive">{error}</div>;
+  }
+  
+  if (!course || !lesson || !courseId) {
+      return <div className="text-center py-10 text-muted-foreground">Não foi possível carregar a aula.</div>
+  }
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-[1fr,380px] gap-8">
+      {/* Main Content */}
+      <div className="space-y-6">
+        <div>
+            <Button variant="outline" size="sm" asChild className="mb-4">
+                <Link href={`/curso/${courseId}`}>
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Voltar para o curso
+                </Link>
+            </Button>
+            <h1 className="text-3xl font-bold tracking-tight">{lesson.title}</h1>
+        </div>
+        <Card className="aspect-video w-full rounded-2xl overflow-hidden flex items-center justify-center bg-muted">
+          <p className="text-muted-foreground">Player do vídeo da aula aqui</p>
+        </Card>
+        <div className="prose dark:prose-invert max-w-none">
+            <h2 className="text-xl font-semibold mb-2">Sobre esta aula</h2>
+            <p className="text-muted-foreground">
+                {lesson.description || "O instrutor não adicionou uma descrição para esta aula."}
+            </p>
+        </div>
+      </div>
+
+      {/* Sidebar */}
+      <div className="lg:col-start-2">
+        <h2 className="text-xl font-bold mb-3">{course.title}</h2>
+        <CourseSidebar
+          modules={modules}
+          courseId={courseId}
+          activeLessonId={lessonId}
+        />
       </div>
     </div>
   );
+}
+
+
+export default function LessonPage({ params }: { params: { lessonId: string } }) {
+  return (
+    <Suspense fallback={<LessonContentSkeleton />}>
+      <LessonContent lessonId={params.lessonId} />
+    </Suspense>
+  );
+}
+
+
+function LessonContentSkeleton() {
+    return (
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr,380px] gap-8">
+            <div className="space-y-6">
+                <Skeleton className="h-10 w-44" />
+                <Skeleton className="h-9 w-3/4" />
+                <Skeleton className="aspect-video w-full rounded-2xl" />
+                <div className="space-y-3 pt-4">
+                    <Skeleton className="h-6 w-48" />
+                    <Skeleton className="h-5 w-full" />
+                    <Skeleton className="h-5 w-5/6" />
+                </div>
+            </div>
+            <div className="lg:col-start-2 space-y-4">
+                <Skeleton className="h-8 w-1/2" />
+                <Skeleton className="h-[500px] w-full rounded-2xl" />
+            </div>
+      </div>
+    )
 }

@@ -46,10 +46,12 @@ type Lesson = {
 
 function CourseLessonItem({
   lesson,
+  courseId,
   isActive,
   onClick,
 }: {
   lesson: Lesson;
+  courseId: string;
   isActive: boolean;
   onClick: () => void;
 }) {
@@ -105,6 +107,7 @@ function CourseSidebar({
                     <CourseLessonItem
                       key={lesson.id}
                       lesson={lesson}
+                      courseId={module.id}
                       isActive={activeLesson === lesson.id}
                       onClick={() => onLessonClick(lesson.id)}
                     />
