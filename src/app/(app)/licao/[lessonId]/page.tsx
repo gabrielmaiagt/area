@@ -271,7 +271,7 @@ function LessonContent({ lessonId }: { lessonId: string }) {
   }
   
   const isYoutubeVideo = lesson.videoUrl && (lesson.videoUrl.includes('youtube.com') || lesson.videoUrl.includes('youtu.be'));
-  const embedUrl = isYoutubeVideo ? `https://www.youtube.com/embed/${lesson.videoUrl.split('v=')[1]?.split('&')[0] || lesson.videoUrl.split('/').pop()}` : null;
+  const embedUrl = isYoutubeVideo && lesson.videoUrl ? `https://www.youtube.com/embed/${lesson.videoUrl.split('v=')[1]?.split('&')[0] || lesson.videoUrl.split('/').pop()}` : null;
 
 
   return (

@@ -241,10 +241,11 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
                              if(categoriesCache[data.categoryId]) {
                                  categoryName = categoriesCache[data.categoryId];
                              } else {
-                                const catRef = (doc(db, "forum_categories", data.categoryId));
+                                const catRef = doc(db, "forum_categories", data.categoryId);
                                 const catSnap = await getDoc(catRef);
                                 if (catSnap.exists()) {
-                                    categoryName = catSnap.data().name;
+                                    const catData = catSnap.data();
+                                    categoryName = catData.name;
                                     categoriesCache[data.categoryId] = categoryName;
                                 }
                              }

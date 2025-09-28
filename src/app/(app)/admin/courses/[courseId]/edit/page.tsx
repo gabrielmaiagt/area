@@ -85,8 +85,8 @@ type Lesson = {
 };
 
 // Função para deletar uma coleção aninhada (ex: aulas de um módulo)
-async function deleteSubcollection(db: any, docPath: string[]) {
-    const subcollectionRef = collection(db, ...docPath);
+async function deleteSubcollection(db: any, docPath: string) {
+    const subcollectionRef = collection(db, docPath);
     const snapshot = await getDocs(subcollectionRef);
     const batch = writeBatch(db);
     snapshot.docs.forEach(doc => {
@@ -484,7 +484,7 @@ function ModuleItem({
   const handleDeleteModule = async () => {
       try {
         // Primeiro, deletar a subcoleção de aulas
-        await deleteSubcollection(db, ["courses", courseId, "modules", module.id, "lessons"]);
+        await deleteSubcollection(db, `courses/${courseId}/modules/${module.id}/lessons`);
         // Depois, deletar o documento do módulo
         await deleteDoc(doc(db, "courses", courseId, "modules", module.id));
         
@@ -933,6 +933,3 @@ export default function EditCoursePage({
     </div>
   );
 }
-
-    
-    

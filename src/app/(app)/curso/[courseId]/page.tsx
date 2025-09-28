@@ -27,7 +27,7 @@ import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import NextImage from "next/image";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
+import PlaceHolderImages from "@/lib/placeholder-images.json";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -192,7 +192,7 @@ export default function CoursePage({
         throw new Error("Curso não encontrado ou não está disponível.");
       }
 
-      const courseData = courseSnap.data() as Course;
+      const courseData = courseSnap.data() as Omit<Course, "id">;
       setCourse({
         id: courseSnap.id,
         ...courseData,
@@ -298,7 +298,7 @@ export default function CoursePage({
     return null;
   }
   
-  const courseImage = PlaceHolderImages.find(p => p.id === course.imageId);
+  const courseImage = PlaceHolderImages.find((p: any) => p.id === course.imageId);
   const activeLessonData = modules.flatMap(m => m.lessons).find(l => l.id === activeLesson);
 
 

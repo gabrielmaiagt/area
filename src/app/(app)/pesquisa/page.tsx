@@ -4,7 +4,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { collection, query, where, getDocs, orderBy, getDoc, DocumentData } from "firebase/firestore";
+import { collection, query, where, getDocs, orderBy, getDoc, doc, DocumentData } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Card, CardContent } from "@/components/ui/card";
 import NextImage from "next/image";
@@ -202,22 +202,23 @@ function SearchResults() {
         } as UserResult));
 
         const categoriesCache: Record<string, string> = {};
-        const threadsList = await Promise.all(threadsSnapshot.docs.map(async (doc) => {
-            const data = doc.data();
+        const threadsList = await Promise.all(threadsSnapshot.docs.map(async (threadDoc) => {
+            const data = threadDoc.data();
             let categoryName = "Categoria";
             if (data.categoryId) {
                 if(categoriesCache[data.categoryId]) {
                     categoryName = categoriesCache[data.categoryId];
                 } else {
-                    const catRef = (doc(db, "forum_categories", data.categoryId));
+                    const catRef = doc(db, "forum_categories", data.categoryId);
                     const catSnap = await getDoc(catRef);
                     if (catSnap.exists()) {
-                        categoryName = catSnap.data().name;
+                        const catData = catSnap.data();
+                        categoryName = catData.name;
                         categoriesCache[data.categoryId] = categoryName;
                     }
                 }
             }
-            return { id: doc.id, categoryName, ...data } as Thread;
+            return { id: threadDoc.id, categoryName, ...data } as Thread;
         }));
 
         let currentUserData: DocumentData | null = null;
