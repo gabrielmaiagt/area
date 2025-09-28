@@ -1,3 +1,6 @@
+
+"use client"
+
 import {
   Card,
   CardContent,
@@ -9,41 +12,74 @@ import { Heart, MessageCircle, Bookmark, Image as ImageIcon, Send } from "lucide
 import NextImage from "next/image";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { db } from "@/lib/firebase";
+import { collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, DocumentData, Timestamp } from "firebase/firestore";
+import { useToast } from "@/hooks/use-toast";
+import { formatDistanceToNow } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+import { Skeleton } from "@/components/ui/skeleton";
 
 const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar-40');
-const avatar1 = PlaceHolderImages.find(img => img.id === 'avatar1');
-const avatar2 = PlaceHolderImages.find(img => img.id === 'avatar2');
-const post1Image = PlaceHolderImages.find(img => img.id === 'post1');
 const promoBanner = PlaceHolderImages.find(img => img.id === 'promo-banner');
 
-const posts = [
-  {
-    id: "1",
-    author: {
-      name: "Jane Doe",
-      avatar: avatar1,
-    },
-    createdAt: "Há 2h",
-    content: "Acabei de terminar o curso 'Introdução ao React'. Foi incrível! Recomendo muito para quem está começando com desenvolvimento web. O que devo aprender agora?",
-    image: post1Image,
-    likes: 23,
-    comments: 5,
-  },
-  {
-    id: "2",
-    author: {
-      name: "John Smith",
-      avatar: avatar2,
-    },
-    createdAt: "Há 5h",
-    content: "Estou com um pouco de dificuldade com as regras de segurança do Firestore para um aplicativo multi-tenant. Alguém tem um bom recurso ou um exemplo para compartilhar? A documentação oficial é um pouco densa sobre este tópico específico. #firebase #firestore",
-    image: null,
-    likes: 12,
-    comments: 8,
-  },
-];
+type Post = {
+  id: string;
+  author: {
+    name: string;
+    avatarId: string;
+  };
+  createdAt: string;
+  content: string;
+  image?: string | null;
+  likes: number;
+  comments: number;
+};
 
 function PostComposer() {
+    const [content, setContent] = useState("");
+    const [isPosting, setIsPosting] = useState(false);
+    const { toast } = useToast();
+    
+    const handlePost = async () => {
+        if (!content.trim()) {
+            toast({
+                variant: "destructive",
+                title: "O post não pode estar vazio.",
+            });
+            return;
+        }
+        
+        setIsPosting(true);
+        try {
+            await addDoc(collection(db, "posts"), {
+                author: {
+                    name: "Jane Doe (Você)", // Placeholder for authenticated user
+                    avatarId: "user-avatar-40",
+                },
+                content: content.trim(),
+                createdAt: serverTimestamp(),
+                likes: 0,
+                comments: 0,
+                image: null,
+            });
+            setContent("");
+            toast({
+                title: "Postado!",
+                description: "Sua publicação está no feed.",
+            });
+        } catch (error) {
+            console.error("Error creating post:", error);
+            toast({
+                variant: "destructive",
+                title: "Erro ao postar",
+                description: "Não foi possível criar sua publicação. Tente novamente.",
+            });
+        } finally {
+            setIsPosting(false);
+        }
+    };
+
     return (
         <Card className="mb-8 rounded-2xl shadow-md">
             <CardContent className="p-4">
@@ -56,14 +92,19 @@ function PostComposer() {
                         <Textarea 
                             placeholder="No que você está pensando?" 
                             className="min-h-[80px] border-0 focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent resize-none p-0" 
+                            value={content}
+                            onChange={(e) => setContent(e.target.value)}
+                            disabled={isPosting}
                         />
                         <div className="flex justify-between items-center mt-2 pt-2 border-t">
                            <div className="flex gap-1 text-muted-foreground">
-                                <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-primary">
+                                <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-primary" disabled>
                                     <ImageIcon className="w-5 h-5"/>
                                 </Button>
                            </div>
-                           <Button><Send className="mr-2 h-4 w-4"/>Postar</Button>
+                           <Button onClick={handlePost} disabled={isPosting}>
+                               {isPosting ? "Postando..." : <><Send className="mr-2 h-4 w-4"/>Postar</>}
+                           </Button>
                         </div>
                     </div>
                 </div>
@@ -72,13 +113,16 @@ function PostComposer() {
     );
 }
 
-function PostCard({ post }: { post: (typeof posts)[0] }) {
+function PostCard({ post }: { post: Post }) {
+  const authorAvatar = PlaceHolderImages.find(img => img.id === post.author.avatarId);
+  const postImage = post.image ? PlaceHolderImages.find(img => img.id === post.image) : null;
+
   return (
     <Card className="mb-6 rounded-2xl shadow-md overflow-hidden">
       <div className="p-4 sm:p-5">
         <div className="flex items-center gap-3">
           <Avatar>
-            <AvatarImage src={post.author.avatar?.imageUrl} alt={post.author.avatar?.description} data-ai-hint={post.author.avatar?.imageHint}/>
+            <AvatarImage src={authorAvatar?.imageUrl} alt={authorAvatar?.description} data-ai-hint={authorAvatar?.imageHint}/>
             <AvatarFallback>{post.author.name.charAt(0)}</AvatarFallback>
           </Avatar>
           <div>
@@ -90,15 +134,15 @@ function PostCard({ post }: { post: (typeof posts)[0] }) {
       <div className="px-4 sm:px-5 pb-2">
         <p className="text-foreground/90 whitespace-pre-wrap">{post.content}</p>
       </div>
-      {post.image && (
+      {postImage && (
         <div className="px-2 sm:px-4 pt-2 pb-1">
           <NextImage
-            src={post.image.imageUrl}
-            alt={post.image.description}
+            src={postImage.imageUrl}
+            alt={postImage.description}
             width={600}
             height={400}
             className="rounded-xl object-cover w-full h-auto"
-            data-ai-hint={post.image.imageHint}
+            data-ai-hint={postImage.imageHint}
           />
         </div>
       )}
@@ -119,7 +163,78 @@ function PostCard({ post }: { post: (typeof posts)[0] }) {
   );
 }
 
+function PostSkeleton() {
+    return (
+        <Card className="mb-6 rounded-2xl shadow-md overflow-hidden">
+            <div className="p-4 sm:p-5">
+                <div className="flex items-center gap-3">
+                    <Skeleton className="h-10 w-10 rounded-full" />
+                    <div className="space-y-2">
+                        <Skeleton className="h-4 w-24" />
+                        <Skeleton className="h-3 w-16" />
+                    </div>
+                </div>
+            </div>
+            <div className="px-4 sm:px-5 pb-2 space-y-2">
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-5/6" />
+            </div>
+            <div className="px-2 sm:px-4 py-3 flex justify-between items-center">
+                <div className="flex gap-4">
+                    <Skeleton className="h-6 w-12 rounded-md" />
+                    <Skeleton className="h-6 w-12 rounded-md" />
+                </div>
+                <Skeleton className="h-8 w-8 rounded-full" />
+            </div>
+        </Card>
+    )
+}
+
+
 export default function FeedPage() {
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const q = query(collection(db, "posts"), orderBy("createdAt", "desc"));
+    
+    // onSnapshot creates a real-time listener
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+        const postsData: Post[] = [];
+        querySnapshot.forEach((doc: DocumentData) => {
+            const data = doc.data();
+            const createdAt = data.createdAt as Timestamp; // Cast to Firestore Timestamp
+            
+            let formattedDate = 'agora';
+            if (createdAt?.toDate) {
+                 formattedDate = formatDistanceToNow(createdAt.toDate(), { addSuffix: true, locale: ptBR });
+            }
+
+            postsData.push({
+                id: doc.id,
+                author: {
+                    name: data.author.name || "Usuário Anônimo",
+                    avatarId: data.author.avatarId || "user-avatar-40"
+                },
+                content: data.content,
+                createdAt: formattedDate,
+                image: data.image || null,
+                likes: data.likes || 0,
+                comments: data.comments || 0,
+            });
+        });
+        setPosts(postsData);
+        setLoading(false);
+    }, (error) => {
+        console.error("Error fetching posts in real-time: ", error);
+        setLoading(false);
+        // You could add a toast here to inform the user of the error
+    });
+
+    // Clean up the listener when the component unmounts
+    return () => unsubscribe();
+  }, []);
+
   return (
     <div>
       {promoBanner && (
@@ -140,9 +255,23 @@ export default function FeedPage() {
       <div className="max-w-2xl mx-auto">
           <PostComposer />
           <div>
-              {posts.map((post) => (
-                  <PostCard key={post.id} post={post} />
-              ))}
+              {loading ? (
+                  <>
+                    <PostSkeleton />
+                    <PostSkeleton />
+                  </>
+              ) : posts.length > 0 ? (
+                  posts.map((post) => (
+                      <PostCard key={post.id} post={post} />
+                  ))
+              ) : (
+                <Card className="rounded-2xl shadow-md">
+                    <CardContent className="p-8 text-center text-muted-foreground">
+                        <p>Nenhuma publicação ainda.</p>
+                        <p className="text-sm">Seja o primeiro a compartilhar algo!</p>
+                    </CardContent>
+                </Card>
+              )}
           </div>
       </div>
     </div>
