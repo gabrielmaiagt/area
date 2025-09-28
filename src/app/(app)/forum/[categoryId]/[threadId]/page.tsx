@@ -187,15 +187,13 @@ function ReplyComposer({ threadId, categoryId, onReplyAdded }: { threadId: strin
 }
 
 export default function ThreadPage({ params }: { params: { categoryId: string, threadId: string } }) {
-    const { categoryId, threadId } = params;
     const [thread, setThread] = useState<Thread | null>(null);
     const [posts, setPosts] = useState<Post[]>([]);
     const [category, setCategory] = useState<Category | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    const fetchData = async () => {
-        if (!threadId || !categoryId) return;
+    const fetchData = async (categoryId: string, threadId: string) => {
         setLoading(true);
         setError(null);
         try {
@@ -232,8 +230,18 @@ export default function ThreadPage({ params }: { params: { categoryId: string, t
     };
     
     useEffect(() => {
-        fetchData();
-    }, [threadId, categoryId]);
+        const { categoryId, threadId } = params;
+        if (threadId && categoryId) {
+            fetchData(categoryId, threadId);
+        }
+    }, [params]);
+
+    const handleReplyAdded = () => {
+        const { categoryId, threadId } = params;
+         if (threadId && categoryId) {
+            fetchData(categoryId, threadId);
+        }
+    };
 
     if (loading) {
         return (
@@ -262,7 +270,7 @@ export default function ThreadPage({ params }: { params: { categoryId: string, t
         return <div className="text-center py-16 text-destructive">{error}</div>;
     }
 
-    if (!thread || !categoryId) return null;
+    if (!thread) return null;
     
     const mainPost: Post = { 
         id: thread.id, 
@@ -283,7 +291,7 @@ export default function ThreadPage({ params }: { params: { categoryId: string, t
                 <BreadcrumbItem>
                     {category ? (
                         <BreadcrumbLink asChild>
-                            <Link href={`/forum/${categoryId}`}>{category.name}</Link>
+                            <Link href={`/forum/${params.categoryId}`}>{category.name}</Link>
                         </BreadcrumbLink>
                     ) : (
                         <Skeleton className="h-4 w-24" />
@@ -313,7 +321,7 @@ export default function ThreadPage({ params }: { params: { categoryId: string, t
                     <PostCard key={post.id} post={post} />
                 ))}
 
-                <ReplyComposer threadId={thread.id} categoryId={categoryId} onReplyAdded={fetchData} />
+                <ReplyComposer threadId={thread.id} categoryId={params.categoryId} onReplyAdded={handleReplyAdded} />
             </div>
         </div>
     );

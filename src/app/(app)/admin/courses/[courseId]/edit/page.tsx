@@ -27,9 +27,12 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
+        const courseId = params.courseId;
+        if (!courseId) return;
+
         const fetchCourse = async () => {
             try {
-                const courseRef = doc(db, "courses", params.courseId);
+                const courseRef = doc(db, "courses", courseId);
                 const courseSnap = await getDoc(courseRef);
 
                 if (courseSnap.exists()) {
@@ -52,9 +55,7 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
             }
         };
 
-        if (params.courseId) {
-            fetchCourse();
-        }
+        fetchCourse();
     }, [params.courseId]);
 
     if (loading) {
@@ -174,5 +175,3 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
         </div>
     );
 }
-
-    

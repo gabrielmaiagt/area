@@ -56,13 +56,13 @@ function ThreadSkeleton() {
 }
 
 export default function ForumCategoryPage({ params }: { params: { categoryId: string } }) {
-    const { categoryId } = params;
     const [category, setCategory] = useState<Category | null>(null);
     const [threads, setThreads] = useState<Thread[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
+        const categoryId = params.categoryId;
         if (!categoryId) return;
 
         const fetchCategoryAndThreads = async () => {
@@ -112,7 +112,7 @@ export default function ForumCategoryPage({ params }: { params: { categoryId: st
 
         fetchCategoryAndThreads();
 
-    }, [categoryId]);
+    }, [params]);
 
      if (error) {
         return <div className="text-center py-16 text-destructive">{error}</div>;
@@ -143,7 +143,7 @@ export default function ForumCategoryPage({ params }: { params: { categoryId: st
                     <p className="text-muted-foreground mt-2">Veja os tópicos mais recentes nesta categoria.</p>
                 </div>
                  <Button asChild>
-                   <Link href={`/forum/novo-topico?category=${categoryId}`}>
+                   <Link href={`/forum/novo-topico?category=${params.categoryId}`}>
                      <PlusCircle className="mr-2 h-4 w-4" />
                      Criar Novo Tópico
                    </Link>
@@ -172,7 +172,7 @@ export default function ForumCategoryPage({ params }: { params: { categoryId: st
                                                 <AvatarFallback>{thread.author.name.charAt(0)}</AvatarFallback>
                                             </Avatar>
                                             <div>
-                                                <Link href={`/forum/${categoryId}/${thread.id}`} className="font-semibold text-lg hover:underline">{thread.title}</Link>
+                                                <Link href={`/forum/${params.categoryId}/${thread.id}`} className="font-semibold text-lg hover:underline">{thread.title}</Link>
                                                 <p className="text-sm text-muted-foreground">
                                                     por <span className="font-medium text-primary">{thread.author.name}</span>, {formattedDate}
                                                 </p>
