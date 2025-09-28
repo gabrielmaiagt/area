@@ -32,7 +32,7 @@ function AdminNavLinks({ isMobile = false }: { isMobile?: boolean }) {
   const activeClass = "bg-muted text-primary";
 
   return (
-     <nav className={cn("grid items-start gap-2 text-sm font-medium", isMobile && "px-4 text-lg")}>
+     <nav className={cn("grid items-start gap-2 text-sm font-medium", isMobile && "px-4")}>
       {navItems.map((item) => {
         const Icon = item.icon;
         // Exact match for dashboard, partial for others
@@ -55,14 +55,14 @@ function AdminNavLinks({ isMobile = false }: { isMobile?: boolean }) {
 
 function AdminSidebar() {
   return (
-    <aside className="w-64 flex-col border-r bg-background hidden md:flex">
+    <aside className="hidden w-full border-r bg-background md:flex md:flex-col">
        <div className="flex h-16 items-center border-b px-6">
          <Link href="/admin" className="flex items-center gap-2 font-semibold">
           <Shield className="h-6 w-6 text-primary" />
           <span className="">Painel Admin</span>
         </Link>
       </div>
-      <div className="flex-1 overflow-auto py-4">
+      <div className="flex-1 overflow-auto p-4">
         <AdminNavLinks />
       </div>
     </aside>
@@ -71,13 +71,13 @@ function AdminSidebar() {
 
 function MobileAdminHeader() {
   return (
-     <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 lg:hidden">
+     <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 md:hidden">
         <Sheet>
             <SheetTrigger asChild>
                 <Button
                 variant="outline"
                 size="icon"
-                className="shrink-0 md:hidden"
+                className="shrink-0"
                 >
                 <Menu className="h-5 w-5" />
                 <span className="sr-only">Alternar menu de navegação</span>
@@ -90,7 +90,7 @@ function MobileAdminHeader() {
                         <span className="">Painel Admin</span>
                     </Link>
                 </div>
-                <div className="flex-1 overflow-auto py-4">
+                <div className="flex-1 overflow-auto p-4">
                   <AdminNavLinks isMobile={true} />
                 </div>
             </SheetContent>
@@ -104,17 +104,19 @@ function MobileAdminHeader() {
 
 function AdminLayoutSkeleton() {
     return (
-        <div className="grid min-h-screen w-full md:grid-cols-[256px_1fr]">
-            <aside className="w-64 flex-col border-r bg-background hidden md:flex p-4 space-y-4">
-                <Skeleton className="h-10 w-full" />
-                <Skeleton className="h-full w-full" />
+        <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr]">
+            <aside className="hidden w-full border-r bg-background md:block">
+                <div className="flex h-full max-h-screen flex-col gap-2 p-4">
+                     <Skeleton className="h-10 w-full" />
+                     <Skeleton className="h-full w-full" />
+                </div>
             </aside>
             <div className="flex flex-col">
-                <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 lg:hidden">
+                <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 md:hidden">
                      <Skeleton className="h-10 w-10" />
                      <Skeleton className="h-6 w-24" />
                 </header>
-                <main className="flex flex-1 flex-col p-6">
+                <main className="flex flex-1 flex-col p-4 sm:p-6">
                     <Skeleton className="h-full w-full" />
                 </main>
             </div>
@@ -181,11 +183,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   return (
-    <div className="grid min-h-screen w-full md:grid-cols-[256px_1fr]">
+    <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
       <AdminSidebar />
       <div className="flex flex-col">
         <MobileAdminHeader />
-        <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
+        <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-8">
             {children}
         </main>
       </div>
