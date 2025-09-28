@@ -19,7 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { MoreHorizontal, PlusCircle } from "lucide-react";
 import NextImage from "next/image";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
+import PlaceHolderImages from "@/lib/placeholder-images.json";
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
 import { collection, getDocs, orderBy, query, addDoc, deleteDoc, doc, writeBatch } from "firebase/firestore";
@@ -386,6 +386,8 @@ export default function AdminCoursesPage() {
         </div>
     );
 }
+
+    
 
     
 

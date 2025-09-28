@@ -5,7 +5,7 @@ import {
   Card,
   CardContent,
 } from "@/components/ui/card";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
+import PlaceHolderImages from "@/lib/placeholder-images.json";
 import NextImage from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -119,4 +119,5 @@ export default function CoursesPage() {
   );
 }
 
+    
     

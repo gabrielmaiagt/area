@@ -60,7 +60,7 @@ import {
 
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
+import PlaceHolderImages from "@/lib/placeholder-images.json";
 import NextImage from "next/image";
 import { cn } from "@/lib/utils";
 
@@ -934,4 +934,5 @@ export default function EditCoursePage({
   );
 }
 
+    
     
