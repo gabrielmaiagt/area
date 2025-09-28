@@ -26,6 +26,7 @@ export default function RegisterPage() {
   const router = useRouter();
   const { toast } = useToast();
   const [name, setName] = useState("");
+  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isRegistering, setIsRegistering] = useState(false);
@@ -45,10 +46,14 @@ export default function RegisterPage() {
     }
   };
 
+  const handleUsernameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '');
+    setUsername(value);
+  }
 
   const handleRegister = async (e: React.FormEvent) => {
       e.preventDefault();
-      if (!name.trim() || !email.trim() || !password.trim()) {
+      if (!name.trim() || !username.trim() || !email.trim() || !password.trim()) {
            toast({
             variant: "destructive",
             title: "Campos obrigatórios",
@@ -59,12 +64,13 @@ export default function RegisterPage() {
       setIsRegistering(true);
       
       try {
-        // Verificar se o email já existe
         const usersRef = collection(db, "users");
-        const q = query(usersRef, where("email", "==", email));
-        const querySnapshot = await getDocs(q);
 
-        if (!querySnapshot.empty) {
+        // Verificar se o email já existe
+        const emailQuery = query(usersRef, where("email", "==", email));
+        const emailSnapshot = await getDocs(emailQuery);
+
+        if (!emailSnapshot.empty) {
             toast({
                 variant: "destructive",
                 title: "Erro no Cadastro",
@@ -74,10 +80,26 @@ export default function RegisterPage() {
             return;
         }
 
+        // Verificar se o nome de usuário já existe
+        const usernameQuery = query(usersRef, where("username", "==", username));
+        const usernameSnapshot = await getDocs(usernameQuery);
+
+        if (!usernameSnapshot.empty) {
+            toast({
+                variant: "destructive",
+                title: "Erro no Cadastro",
+                description: "Este nome de usuário já está em uso. Por favor, escolha outro.",
+            });
+            setIsRegistering(false);
+            return;
+        }
+
+
         // Criar novo usuário no Firestore 
         const newUserDoc = await addDoc(usersRef, {
-            name: name,
-            email: email,
+            name: name.trim(),
+            username: username.trim(),
+            email: email.trim(),
             password: password, // AVISO: Armazenando senha em texto simples
             role: email === "admin@exemplo.com" ? "Admin" : "Usuário",
             status: "Ativo",
@@ -165,8 +187,23 @@ export default function RegisterPage() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="name">Nome</Label>
+            <Label htmlFor="name">Nome Completo</Label>
             <Input id="name" placeholder="Seu nome completo" required value={name} onChange={(e) => setName(e.target.value)} disabled={isRegistering} />
+          </div>
+           <div className="space-y-2">
+            <Label htmlFor="username">Nome de Usuário</Label>
+            <div className="relative">
+                <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-muted-foreground">@</span>
+                <Input 
+                    id="username" 
+                    placeholder="seunome" 
+                    required 
+                    value={username} 
+                    onChange={handleUsernameChange} 
+                    disabled={isRegistering} 
+                    className="pl-7"
+                />
+            </div>
           </div>
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>

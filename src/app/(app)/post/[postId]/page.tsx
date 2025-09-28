@@ -25,6 +25,7 @@ type Post = {
   author: {
     uid: string;
     name: string;
+    username: string;
     avatarUrl?: string;
   };
   createdAt: any;

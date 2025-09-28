@@ -22,6 +22,7 @@ type Post = {
   author: {
     uid: string;
     name: string;
+    username: string;
     avatarUrl?: string;
   };
   createdAt: any; // Can be Firestore Timestamp or string
@@ -108,8 +109,9 @@ export function PostCard({ post, currentUserId }: PostCardProps) {
           </Avatar>
           <div>
             <Link href={`/perfil/${post.author.uid}`} className="font-semibold hover:underline" onClick={(e) => e.stopPropagation()}>{post.author.name}</Link>
-            <p className="text-sm text-muted-foreground">{formattedDate}</p>
+            <p className="text-sm text-muted-foreground">@{post.author.username}</p>
           </div>
+          <p className="text-sm text-muted-foreground ml-auto">{formattedDate}</p>
         </div>
       </div>
       {post.content && (

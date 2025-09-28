@@ -21,6 +21,7 @@ import { useToast } from "@/hooks/use-toast";
 type UserProfile = {
     id: string;
     name: string;
+    username: string;
     bio: string;
     avatarUrl?: string;
     likedPosts: string[];
@@ -35,12 +36,13 @@ type Post = {
   author: {
     uid: string;
     name: string;
+    username: string;
     avatarUrl?: string;
   };
   createdAt: any;
   content: string;
   images?: string[];
-  likes: string[];
+  likes: string[]; // Array of user UIDs
   commentsCount: number;
   currentUserHasLiked: boolean;
   currentUserHasBookmarked: boolean;
@@ -75,6 +77,7 @@ function ProfileSkeleton() {
                              </div>
                              <div className="mt-2 sm:mt-0 text-center sm:text-left space-y-2">
                                 <Skeleton className="h-8 w-48" />
+                                <Skeleton className="h-5 w-32" />
                                 <Skeleton className="h-5 w-64" />
                             </div>
                         </div>
@@ -144,6 +147,7 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
                 setUser({
                     id: userSnap.id,
                     name: userData.name || "Usuário",
+                    username: userData.username || "semusuario",
                     bio: userData.bio || "Sem biografia.",
                     avatarUrl: userData.avatarUrl,
                     likedPosts: userData.likedPosts || [],
@@ -402,7 +406,8 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
                         </div>
                         <div className="mt-2 sm:mt-0 text-center sm:text-left">
                             <h2 className="text-2xl font-bold">{user.name}</h2>
-                            <p className="text-muted-foreground">{user.bio}</p>
+                            <p className="text-muted-foreground">@{user.username}</p>
+                            <p className="text-muted-foreground mt-2">{user.bio}</p>
                         </div>
                     </div>
                     {!isOwnProfile && (

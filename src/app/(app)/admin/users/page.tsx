@@ -55,6 +55,7 @@ import { cn } from "@/lib/utils";
 type User = {
     id: string;
     name: string;
+    username: string;
     email: string;
     role: "Admin" | "Usuário" | "Moderador";
     status: "Ativo" | "Inativo";
@@ -90,6 +91,7 @@ function AddUserDialog({ onUserAdded }: { onUserAdded: () => void }) {
             await addDoc(collection(db, "users"), {
                 name,
                 email,
+                username: email.split('@')[0], // Simple username generation
                 // NEVER store passwords in plain text in Firestore.
                 // This is a placeholder for UI demonstration ONLY.
                 password: password,
@@ -170,6 +172,7 @@ function AddUserDialog({ onUserAdded }: { onUserAdded: () => void }) {
 function EditUserDialog({ user, onUserUpdated, isOpen, setIsOpen }: { user: User; onUserUpdated: () => void; isOpen: boolean; setIsOpen: (isOpen: boolean) => void; }) {
     const [name, setName] = useState(user.name);
     const [role, setRole] = useState<User['role']>(user.role);
+    const [username, setUsername] = useState(user.username);
     const [isSaving, setIsSaving] = useState(false);
     const { toast } = useToast();
 
@@ -177,12 +180,13 @@ function EditUserDialog({ user, onUserUpdated, isOpen, setIsOpen }: { user: User
         if (isOpen) {
             setName(user.name);
             setRole(user.role);
+            setUsername(user.username);
         }
     }, [user, isOpen]);
 
     const handleEditUser = async () => {
-        if (!name) {
-            toast({ variant: "destructive", title: "O nome não pode ficar em branco." });
+        if (!name || !username) {
+            toast({ variant: "destructive", title: "O nome e o usuário não podem ficar em branco." });
             return;
         }
 
@@ -191,6 +195,7 @@ function EditUserDialog({ user, onUserUpdated, isOpen, setIsOpen }: { user: User
             const userRef = doc(db, "users", user.id);
             await updateDoc(userRef, {
                 name,
+                username,
                 role,
             });
             toast({ title: "Usuário atualizado!", description: "As informações foram salvas." });
@@ -209,12 +214,16 @@ function EditUserDialog({ user, onUserUpdated, isOpen, setIsOpen }: { user: User
             <DialogContent className="sm:max-w-[425px]">
                 <DialogHeader>
                     <DialogTitle>Editar Usuário</DialogTitle>
-                    <DialogDescription>Altere o nome e a função do usuário.</DialogDescription>
+                    <DialogDescription>Altere as informações do usuário.</DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-4 py-4">
                     <div className="grid grid-cols-4 items-center gap-4">
                         <Label htmlFor="edit-name" className="text-right">Nome</Label>
                         <Input id="edit-name" value={name} onChange={(e) => setName(e.target.value)} className="col-span-3" />
+                    </div>
+                     <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="edit-username" className="text-right">Usuário</Label>
+                        <Input id="edit-username" value={username} onChange={(e) => setUsername(e.target.value)} className="col-span-3" />
                     </div>
                      <div className="grid grid-cols-4 items-center gap-4">
                         <Label htmlFor="edit-email" className="text-right">Email</Label>
@@ -259,7 +268,10 @@ function UserRow({ user, onUserDeleted, onUserUpdated }: { user: User, onUserDel
                             <AvatarImage src={user.avatarUrl} />
                             <AvatarFallback>{user.name ? user.name.charAt(0) : 'U'}</AvatarFallback>
                         </Avatar>
-                        <span className="font-medium">{user.name}</span>
+                        <div>
+                            <p className="font-medium">{user.name}</p>
+                            <p className="text-xs text-muted-foreground">@{user.username}</p>
+                        </div>
                     </div>
                 </TableCell>
                 <TableCell className="hidden md:table-cell">{user.email}</TableCell>
@@ -338,6 +350,7 @@ export default function AdminUsersPage() {
                 return {
                     id: doc.id,
                     name: data.name,
+                    username: data.username,
                     email: data.email,
                     role: data.role || "Usuário",
                     status: data.status || "Ativo",

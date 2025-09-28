@@ -11,7 +11,7 @@ import Link from "next/link";
 import { useEffect, useState, useRef } from "react";
 import { db, storage } from "@/lib/firebase";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, DocumentData, Timestamp, doc, getDoc } from "firebase/firestore";
+import { collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, DocumentData, Timestamp, doc, getDoc, updateDoc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { PostCard } from "@/components/posts/post-card";
@@ -32,6 +32,7 @@ type Post = {
   author: {
     uid: string;
     name: string;
+    username: string;
     avatarUrl?: string;
   };
   createdAt: string;
@@ -45,6 +46,7 @@ type Post = {
 
 type UserData = {
     name: string;
+    username: string;
     avatarUrl?: string;
 };
 
@@ -66,6 +68,7 @@ function PostComposer() {
                 const data = userSnap.data();
                 setUserData({
                     name: data.name || "Usuário",
+                    username: data.username || "semusuario",
                     avatarUrl: data.avatarUrl,
                 });
             }
@@ -109,6 +112,7 @@ function PostComposer() {
                 author: {
                     uid: currentUserId,
                     name: userData.name,
+                    username: userData.username,
                     avatarUrl: userData.avatarUrl || null,
                 },
                 content: content.trim(),
@@ -143,7 +147,7 @@ function PostComposer() {
                 description: "Sua publicação está no feed.",
             });
         } catch (error) {
-            console.error("Error creating post:", error);
+            console.error("Error creating post:", { error, source: "PostUpload" });
             toast({
                 variant: "destructive",
                 title: "Erro ao postar",
@@ -254,6 +258,7 @@ export default function FeedPage() {
                 author: {
                     uid: data.author.uid || "",
                     name: data.author.name || "Usuário Anônimo",
+                    username: data.author.username || "semusuario",
                     avatarUrl: data.author.avatarUrl
                 },
                 content: data.content,

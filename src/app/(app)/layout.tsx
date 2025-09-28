@@ -3,7 +3,8 @@
 
 import { AppShell } from '@/components/layout/app-shell';
 import { usePathname } from 'next/navigation';
-import { Suspense } from 'react';
+import { Suspense, useEffect } from 'react';
+import { setupLogging } from '@/lib/logger';
 
 export default function AuthenticatedLayout({
   children,
@@ -11,6 +12,10 @@ export default function AuthenticatedLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+
+  useEffect(() => {
+    setupLogging();
+  }, []);
   
   // We can't use AppShell for admin routes, because it has its own layout.
   if (pathname.startsWith('/admin')) {
