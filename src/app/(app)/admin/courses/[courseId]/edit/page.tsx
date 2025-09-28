@@ -26,7 +26,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Upload, GripVertical, PlusCircle, Pencil, Trash2 } from "lucide-react";
+import { Upload, GripVertical, PlusCircle, Pencil, Trash2, FileVideo } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -35,6 +35,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogClose,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   Accordion,
@@ -57,6 +58,110 @@ type Module = {
   title: string;
   order: number;
 };
+
+type Lesson = {
+  id: string;
+  title: string;
+  order: number;
+};
+
+function AddLessonDialog({
+  courseId,
+  moduleId,
+  onLessonAdded,
+}: {
+  courseId: string;
+  moduleId: string;
+  onLessonAdded: () => void;
+}) {
+  const [title, setTitle] = useState("");
+  const [isOpen, setIsOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const { toast } = useToast();
+
+  const handleAddLesson = async () => {
+    if (!title.trim()) {
+      toast({
+        variant: "destructive",
+        title: "Campo obrigatório",
+        description: "Por favor, preencha o título da aula.",
+      });
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const lessonsCollection = collection(db, "courses", courseId, "modules", moduleId, "lessons");
+      const q = query(lessonsCollection, orderBy("order", "desc"), limit(1));
+      const lastLessonSnap = await getDocs(q);
+      const lastOrder = lastLessonSnap.empty
+        ? 0
+        : (lastLessonSnap.docs[0].data().order as number) ?? 0;
+
+      await addDoc(lessonsCollection, {
+        title,
+        order: lastOrder + 1,
+        createdAt: serverTimestamp(),
+      });
+
+      toast({
+        title: "Aula adicionada!",
+        description: `A aula "${title}" foi adicionada ao módulo.`,
+      });
+      onLessonAdded();
+      setIsOpen(false);
+      setTitle("");
+    } catch (error) {
+      console.error("Error adding lesson:", error);
+      toast({
+        variant: "destructive",
+        title: "Erro ao adicionar",
+        description: "Não foi possível adicionar a aula. Tente novamente.",
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm">
+          <PlusCircle className="mr-2 h-4 w-4" />
+          Adicionar Aula
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle>Adicionar Nova Aula</DialogTitle>
+          <DialogDescription>Preencha o título da nova aula.</DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-4 py-4">
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="lesson-title" className="text-right">
+              Título
+            </Label>
+            <Input
+              id="lesson-title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="col-span-3"
+            />
+          </div>
+        </div>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="outline">Cancelar</Button>
+          </DialogClose>
+          <Button onClick={handleAddLesson} disabled={isSaving}>
+            {isSaving ? "Salvando..." : "Salvar Aula"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 
 function AddModuleDialog({
   courseId,
@@ -116,10 +221,12 @@ function AddModuleDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <Button variant="outline" size="sm" onClick={() => setIsOpen(true)}>
-        <PlusCircle className="mr-2 h-4 w-4" />
-        Adicionar Módulo
-      </Button>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm">
+          <PlusCircle className="mr-2 h-4 w-4" />
+          Adicionar Módulo
+        </Button>
+      </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>Adicionar Novo Módulo</DialogTitle>
@@ -240,6 +347,28 @@ function EditModuleDialog({
   );
 }
 
+function LessonItem({ lesson }: { lesson: Lesson }) {
+  return (
+    <div className="flex items-center gap-2 rounded-md border bg-background p-2 pr-3">
+        <GripVertical className="h-8 w-8 text-muted-foreground/50 cursor-grab p-1" />
+        <FileVideo className="h-4 w-4 text-muted-foreground"/>
+        <span className="flex-1 text-sm font-medium">{lesson.title}</span>
+         <Button variant="ghost" size="icon" className="h-7 w-7">
+            <Pencil className="h-4 w-4" />
+            <span className="sr-only">Editar Aula</span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-destructive hover:text-destructive h-7 w-7"
+          >
+            <Trash2 className="h-4 w-4" />
+            <span className="sr-only">Excluir Aula</span>
+          </Button>
+    </div>
+  );
+}
+
 function ModuleItem({
   module,
   courseId,
@@ -250,6 +379,35 @@ function ModuleItem({
   onModuleUpdated: () => void;
 }) {
   const [isEditOpen, setIsEditOpen] = useState(false);
+  const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [loadingLessons, setLoadingLessons] = useState(true);
+
+  const fetchLessons = useCallback(async () => {
+    setLoadingLessons(true);
+    try {
+      const lessonsCollection = collection(db, "courses", courseId, "modules", module.id, "lessons");
+      const q = query(lessonsCollection, orderBy("order"));
+      const lessonsSnapshot = await getDocs(q);
+      const lessonsList = lessonsSnapshot.docs.map(
+        (d) =>
+          ({
+            id: d.id,
+            ...(d.data() as Omit<Lesson, "id">),
+          } as Lesson)
+      );
+      setLessons(lessonsList);
+    } catch (err) {
+      console.error("Error fetching lessons:", err);
+    } finally {
+      setLoadingLessons(false);
+    }
+  }, [courseId, module.id]);
+
+  useEffect(() => {
+    fetchLessons();
+  }, [fetchLessons]);
+
+
   return (
     <>
       <AccordionItem value={module.id} className="border-b-0">
@@ -273,13 +431,23 @@ function ModuleItem({
         </div>
         <AccordionContent className="p-4 bg-muted/50 rounded-b-lg">
           <div className="space-y-4">
-            <div className="text-center text-muted-foreground italic py-4">
-              <p>Nenhuma aula adicionada a este módulo.</p>
-            </div>
-            <Button variant="outline" size="sm">
-              <PlusCircle className="mr-2 h-4 w-4" />
-              Adicionar Aula
-            </Button>
+             {loadingLessons ? (
+                <div className="space-y-3 py-4">
+                  <Skeleton className="h-10 w-full" />
+                </div>
+              ) : lessons.length > 0 ? (
+                <div className="space-y-3">
+                    {lessons.map(lesson => (
+                        <LessonItem key={lesson.id} lesson={lesson} />
+                    ))}
+                </div>
+              ) : (
+                 <div className="text-center text-muted-foreground italic py-4">
+                    <p>Nenhuma aula adicionada a este módulo.</p>
+                </div>
+              )}
+            
+            <AddLessonDialog courseId={courseId} moduleId={module.id} onLessonAdded={fetchLessons} />
           </div>
         </AccordionContent>
       </AccordionItem>
@@ -295,13 +463,12 @@ function ModuleItem({
 }
 
 
-// ✅ params agora é Promise e é descompactado com React.use()
 export default function EditCoursePage({
   params,
 }: {
   params: Promise<{ courseId: string }>;
 }) {
-  const { courseId } = use(params); // <- ponto chave
+  const { courseId } = use(params);
 
   const [course, setCourse] = useState<Course | null>(null);
   const [modules, setModules] = useState<Module[]>([]);
