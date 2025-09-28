@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
-import { collection, doc, getDoc, getDocs, query, orderBy, addDoc, serverTimestamp, runTransaction } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, query, orderBy, addDoc, serverTimestamp, runTransaction, where } from "firebase/firestore";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -187,12 +187,18 @@ function ReplyComposer({ threadId, categoryId, onReplyAdded }: { threadId: strin
 }
 
 export default function ThreadPage({ params }: { params: { categoryId: string, threadId: string } }) {
-    const { categoryId, threadId } = params;
+    const [threadId, setThreadId] = useState<string | null>(null);
+    const [categoryId, setCategoryId] = useState<string | null>(null);
     const [thread, setThread] = useState<Thread | null>(null);
     const [posts, setPosts] = useState<Post[]>([]);
     const [category, setCategory] = useState<Category | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (params.threadId) setThreadId(params.threadId);
+        if (params.categoryId) setCategoryId(params.categoryId);
+    }, [params]);
 
     const fetchData = async () => {
         if (!threadId) return;
@@ -262,7 +268,7 @@ export default function ThreadPage({ params }: { params: { categoryId: string, t
         return <div className="text-center py-16 text-destructive">{error}</div>;
     }
 
-    if (!thread) return null;
+    if (!thread || !categoryId) return null;
     
     const mainPost: Post = { 
         id: thread.id, 
@@ -318,4 +324,3 @@ export default function ThreadPage({ params }: { params: { categoryId: string, t
         </div>
     );
 }
-
