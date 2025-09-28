@@ -3,19 +3,15 @@
 
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 
-const chartData = [
-  { month: "Jan", newUsers: 120 },
-  { month: "Fev", newUsers: 200 },
-  { month: "Mar", newUsers: 150 },
-  { month: "Abr", newUsers: 300 },
-  { month: "Mai", newUsers: 250 },
-  { month: "Jun", newUsers: 400 },
-];
+type ChartData = {
+  month: string;
+  newUsers: number;
+}[];
 
-export function NewUsersChart() {
+export function NewUsersChart({ data }: { data: ChartData }) {
     return (
         <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={chartData}>
+            <BarChart data={data}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
                 <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
                 <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />

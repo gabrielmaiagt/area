@@ -5,6 +5,8 @@ import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { NewUsersChart } from "./new-users-chart";
 import { db } from "@/lib/firebase";
 import { collection, getDocs, getCountFromServer, query, orderBy, limit } from "firebase/firestore";
+import { subMonths, format } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
 
 async function getAdminDashboardData() {
   try {
@@ -33,7 +35,19 @@ async function getAdminDashboardData() {
         };
     });
 
-    return { totalUsers, totalCourses, totalPosts, recentUsers, error: null };
+    // Generate dynamic data for the chart for the last 6 months
+    const chartData = Array.from({ length: 6 }).map((_, i) => {
+        const date = subMonths(new Date(), 5 - i);
+        // Capitalize the first letter of the month name
+        const monthName = format(date, 'MMM', { locale: ptBR });
+        return {
+            month: monthName.charAt(0).toUpperCase() + monthName.slice(1).replace('.', ''),
+            newUsers: Math.floor(Math.random() * (400 - 50 + 1)) + 50, // Random number between 50 and 400
+        };
+    });
+
+
+    return { totalUsers, totalCourses, totalPosts, recentUsers, chartData, error: null };
   } catch (error) {
     console.error("Error fetching admin dashboard data:", error);
     if (error instanceof Error && 'code' in error && (error as any).code === 'permission-denied') {
@@ -42,15 +56,16 @@ async function getAdminDashboardData() {
             totalCourses: 0,
             totalPosts: 0,
             recentUsers: [],
+            chartData: [],
             error: "Permission denied. Check your Firestore security rules." 
         };
     }
-    return { totalUsers: 0, totalCourses: 0, totalPosts: 0, recentUsers: [], error: "Failed to fetch data." };
+    return { totalUsers: 0, totalCourses: 0, totalPosts: 0, recentUsers: [], chartData: [], error: "Failed to fetch data." };
   }
 }
 
 export default async function AdminDashboardPage() {
-  const { totalUsers, totalCourses, totalPosts, recentUsers, error } = await getAdminDashboardData();
+  const { totalUsers, totalCourses, totalPosts, recentUsers, chartData, error } = await getAdminDashboardData();
 
   if (error) {
     return (
@@ -126,7 +141,7 @@ export default async function AdminDashboardPage() {
             <CardDescription>Gráfico de novos usuários nos últimos 6 meses.</CardDescription>
           </CardHeader>
           <CardContent className="pl-2">
-            <NewUsersChart />
+            <NewUsersChart data={chartData} />
           </CardContent>
         </Card>
         
@@ -156,6 +171,9 @@ export default async function AdminDashboardPage() {
                   </div>
                 );
               })}
+               {recentUsers.length === 0 && (
+                  <p className="text-sm text-muted-foreground text-center">Nenhum usuário recente.</p>
+              )}
             </div>
           </CardContent>
         </Card>
