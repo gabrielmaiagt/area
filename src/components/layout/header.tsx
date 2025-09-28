@@ -27,6 +27,7 @@ type UserData = {
     name: string;
     avatarUrl?: string;
     role: "Admin" | "Usuário" | "Moderador";
+    username: string;
 };
 
 type Notification = {
@@ -59,6 +60,7 @@ export function Header() {
                 name: data.name || "Usuário",
                 avatarUrl: data.avatarUrl,
                 role: data.role || "Usuário",
+                username: data.username || 'semusuario'
             });
         }
     };
@@ -125,7 +127,7 @@ export function Header() {
       }));
       
       const usersData: CommandItem[] = usersSnapshot.docs.map(doc => ({
-          id: `/perfil/${doc.id}`,
+          id: `/@${doc.data().username}`,
           title: doc.data().name,
           description: "Navegar para o perfil do usuário",
           category: 'Usuários',

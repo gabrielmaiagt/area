@@ -43,6 +43,7 @@ type Comment = {
     author: {
         uid: string;
         name: string;
+        username: string;
         avatarUrl?: string;
     };
     createdAt: any;
@@ -50,6 +51,7 @@ type Comment = {
 
 type UserData = {
     name: string;
+    username: string;
     avatarUrl?: string;
 };
 
@@ -65,7 +67,7 @@ function CommentCard({ comment }: { comment: Comment }) {
             <div className="flex-1">
                 <div className="bg-muted rounded-xl px-4 py-3">
                     <div className="flex items-center justify-between">
-                         <Link href={`/perfil/${comment.author.uid}`} className="font-semibold hover:underline text-sm">{comment.author.name}</Link>
+                         <Link href={`/@${comment.author.username}`} className="font-semibold hover:underline text-sm">{comment.author.name}</Link>
                          <p className="text-xs text-muted-foreground">{formattedDate}</p>
                     </div>
                     <p className="text-sm text-foreground/90 whitespace-pre-wrap mt-1">{comment.content}</p>
@@ -90,6 +92,7 @@ function CommentComposer({ postId, onCommentAdded }: { postId: string, onComment
                 const data = userSnap.data();
                 setUserData({
                     name: data.name || "Usuário",
+                    username: data.username || "semusuario",
                     avatarUrl: data.avatarUrl,
                 });
             }
@@ -120,6 +123,7 @@ function CommentComposer({ postId, onCommentAdded }: { postId: string, onComment
                     author: {
                         uid: currentUserId,
                         name: userData.name,
+                        username: userData.username,
                         avatarUrl: userData.avatarUrl || null,
                     },
                     createdAt: serverTimestamp(),

@@ -26,6 +26,7 @@ type Course = {
 type UserResult = {
     id: string;
     name: string;
+    username: string;
     avatarUrl?: string;
 }
 
@@ -65,13 +66,16 @@ function CourseCard({ course }: { course: Course }) {
 
 function UserCard({ user }: { user: UserResult }) {
     return (
-        <Link href={`/perfil/${user.id}`} className="block group">
+        <Link href={`/@${user.username}`} className="block group">
             <Card className="p-4 flex items-center gap-4 hover:bg-accent/50 transition-colors">
                 <Avatar className="h-12 w-12">
                     <AvatarImage src={user.avatarUrl} />
                     <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
                 </Avatar>
-                <p className="font-semibold group-hover:text-primary">{user.name}</p>
+                <div>
+                    <p className="font-semibold group-hover:text-primary">{user.name}</p>
+                    <p className="text-sm text-muted-foreground">@{user.username}</p>
+                </div>
             </Card>
         </Link>
     )

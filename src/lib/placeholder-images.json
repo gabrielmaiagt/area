@@ -1,16 +1,3 @@
 {
-  "placeholderImages": [
-    {
-      "id": "course-react",
-      "description": "A course about React",
-      "imageUrl": "https://i.postimg.cc/CL7WCMsQ/Chat-GPT-Image-21-de-ago-de-2025-00-17-26.png",
-      "imageHint": "React course"
-    },
-    {
-      "id": "promo-banner",
-      "description": "Banner for fashion product introduction",
-      "imageUrl": "https://i.postimg.cc/dV9YDmhs/Black-Red-Minimalist-Fashion-Product-Introduction-Landscape-Banner.png",
-      "imageHint": "fashion product"
-    }
-  ]
+  "placeholderImages": []
 }

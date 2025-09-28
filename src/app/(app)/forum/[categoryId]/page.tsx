@@ -21,6 +21,7 @@ type Thread = {
     author: {
         uid: string;
         name: string;
+        username: string;
         avatarUrl?: string;
     };
     createdAt: any;
@@ -217,7 +218,7 @@ export default function ForumCategoryPage({ params }: { params: Promise<{ catego
                                             <div>
                                                 <Link href={`/forum/${thread.categoryId}/${thread.id}`} className="font-semibold text-lg hover:underline">{thread.title}</Link>
                                                 <p className="text-sm text-muted-foreground">
-                                                    por <Link href={`/perfil/${thread.author.uid}`} className="font-medium text-primary hover:underline">{thread.author.name}</Link>, {formattedDate}
+                                                    por <Link href={`/@${thread.author.username}`} className="font-medium text-primary hover:underline">{thread.author.name}</Link>, {formattedDate}
                                                 </p>
                                             </div>
                                         </div>

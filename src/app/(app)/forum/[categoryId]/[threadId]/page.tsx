@@ -26,6 +26,7 @@ type Thread = {
     author: {
         uid: string;
         name: string;
+        username: string;
         avatarUrl?: string;
     };
     createdAt: any;
@@ -38,6 +39,7 @@ type Post = {
     author: {
         uid: string;
         name: string;
+        username: string;
         avatarUrl?: string;
     };
     createdAt: any;
@@ -50,6 +52,7 @@ type Category = {
 
 type UserData = {
     name: string;
+    username: string;
     avatarUrl?: string;
 };
 
@@ -64,7 +67,7 @@ function PostCard({ post }: { post: Post }) {
                     <AvatarFallback>{post.author.name.charAt(0)}</AvatarFallback>
                 </Avatar>
                 <div>
-                    <Link href={`/perfil/${post.author.uid}`} className="font-semibold hover:underline">{post.author.name}</Link>
+                    <Link href={`/@${post.author.username}`} className="font-semibold hover:underline">{post.author.name}</Link>
                     <p className="text-sm text-muted-foreground">{formattedDate}</p>
                 </div>
             </CardHeader>
@@ -90,6 +93,7 @@ function ReplyComposer({ threadId, onReplyAdded }: { threadId: string, onReplyAd
                 const data = userSnap.data();
                 setUserData({
                     name: data.name || "Usuário",
+                    username: data.username || "semusuario",
                     avatarUrl: data.avatarUrl,
                 });
             }
@@ -122,6 +126,7 @@ function ReplyComposer({ threadId, onReplyAdded }: { threadId: string, onReplyAd
                     author: {
                         uid: currentUserId,
                         name: userData.name,
+                        username: userData.username,
                         avatarUrl: userData.avatarUrl || null,
                     },
                     createdAt: serverTimestamp(),
