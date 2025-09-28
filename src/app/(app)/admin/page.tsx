@@ -1,3 +1,4 @@
+
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { BookOpen, MessageSquare, Users } from "lucide-react";
@@ -7,6 +8,7 @@ import { db } from "@/lib/firebase";
 import { collection, getDocs, getCountFromServer, query, orderBy, limit, where, Timestamp } from "firebase/firestore";
 import { subMonths, format, startOfMonth, endOfMonth, formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { cn } from "@/lib/utils";
 
 async function getAdminDashboardData() {
   try {
@@ -22,7 +24,7 @@ async function getAdminDashboardData() {
     const totalCourses = coursesCountSnapshot.data().count;
     const totalPosts = postsCountSnapshot.data().count;
 
-    const recentUsersQuery = query(usersCollection, orderBy("createdAt", "desc"), limit(3));
+    const recentUsersQuery = query(usersCollection, orderBy("createdAt", "desc"), limit(5));
     const recentUsersSnapshot = await getDocs(recentUsersQuery);
     const recentUsers = recentUsersSnapshot.docs.map(doc => {
         const data = doc.data();
@@ -190,25 +192,25 @@ export default async function AdminDashboardPage() {
                 const avatar = PlaceHolderImages.find(img => img.id === user.avatarId);
                 const timeSince = formatDistanceToNow(user.createdAt, { addSuffix: true, locale: ptBR });
                 return (
-                  <div key={user.id} className="flex items-center">
-                    <Avatar className="h-9 w-9">
+                  <div key={user.id} className="flex items-center gap-4">
+                    <Avatar className="h-9 w-9 flex-shrink-0">
                       <AvatarImage src={avatar?.imageUrl} alt={avatar?.description} />
                       <AvatarFallback>{user.name ? user.name.charAt(0) : 'U'}</AvatarFallback>
                     </Avatar>
-                    <div className="ml-4 space-y-1">
-                      <p className="text-sm font-medium leading-none">{user.name}</p>
-                      <p className="text-sm text-muted-foreground">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium leading-none truncate">{user.name}</p>
+                      <p className="text-sm text-muted-foreground truncate">
                         {user.email}
                       </p>
                     </div>
-                    <div className="ml-auto text-right">
-                       <p className="text-sm font-medium">{timeSince}</p>
+                    <div className="flex-shrink-0 ml-auto text-right">
+                       <p className="text-sm font-medium whitespace-nowrap">{timeSince}</p>
                     </div>
                   </div>
                 );
               })}
                {recentUsers.length === 0 && (
-                  <p className="text-sm text-muted-foreground text-center">Nenhum usuário recente.</p>
+                  <p className="text-sm text-muted-foreground text-center py-4">Nenhum usuário recente.</p>
               )}
             </div>
           </CardContent>
