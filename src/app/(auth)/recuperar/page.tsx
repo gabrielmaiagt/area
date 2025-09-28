@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -35,15 +36,19 @@ export default function RecoverPage() {
             setSubmitted(true);
         } catch (error: any) {
             console.error("Error sending password reset email:", error);
-            let description = "Ocorreu um erro. Tente novamente.";
+            // For security reasons, don't reveal if the user exists or not.
+            // Just show a generic success message.
+            // We'll still handle the error internally for debugging.
             if (error.code === "auth/user-not-found") {
-                description = "Nenhum usuário encontrado com este endereço de e-mail.";
+                 // Silently handle the error, but show success to the user
+                 setSubmitted(true);
+            } else {
+                 toast({
+                    variant: "destructive",
+                    title: "Erro ao enviar e-mail",
+                    description: "Ocorreu um erro. Tente novamente.",
+                });
             }
-            toast({
-                variant: "destructive",
-                title: "Erro ao enviar e-mail",
-                description: description,
-            });
         } finally {
             setIsSending(false);
         }
@@ -71,7 +76,7 @@ export default function RecoverPage() {
             </form>
         ) : (
             <div className="text-center">
-                <p className="text-muted-foreground">Por favor, verifique sua caixa de entrada para os próximos passos.</p>
+                <p className="text-muted-foreground">Por favor, verifique sua caixa de entrada (e a pasta de spam) para os próximos passos.</p>
             </div>
         )}
       </CardContent>
