@@ -27,7 +27,7 @@ export function Header() {
         <div className="flex-1 flex justify-start">
             <Link href="/inicio" className="flex items-center gap-2.5">
                 <Icons.logo className="w-7 h-7 text-primary" />
-                <span className="text-xl font-bold tracking-tight hidden sm:inline-block">ConnectEd</span>
+                <span className="text-xl font-bold tracking-tight hidden sm:inline-block">Fluxo de Páginas</span>
             </Link>
         </div>
 
