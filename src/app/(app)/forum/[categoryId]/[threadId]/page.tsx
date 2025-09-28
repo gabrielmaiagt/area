@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
 import { collection, doc, getDoc, getDocs, query, orderBy, addDoc, serverTimestamp, runTransaction, where } from "firebase/firestore";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -186,20 +186,13 @@ function ReplyComposer({ threadId, categoryId, onReplyAdded }: { threadId: strin
     );
 }
 
-export default function ThreadPage({ params }: { params: { categoryId: string, threadId: string } }) {
-    const [categoryId, setCategoryId] = useState<string | null>(null);
-    const [threadId, setThreadId] = useState<string | null>(null);
+export default function ThreadPage({ params }: { params: Promise<{ categoryId: string, threadId: string }> }) {
+    const { categoryId, threadId } = use(params);
     const [thread, setThread] = useState<Thread | null>(null);
     const [posts, setPosts] = useState<Post[]>([]);
     const [category, setCategory] = useState<Category | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-
-    useEffect(() => {
-        if (params.categoryId) setCategoryId(params.categoryId as string);
-        if (params.threadId) setThreadId(params.threadId as string);
-    }, [params]);
-
 
     const fetchData = async () => {
         if (!threadId || !categoryId) return;
@@ -224,12 +217,21 @@ export default function ThreadPage({ params }: { params: { categoryId: string, t
                 setCategory({ id: categorySnap.id, ...categorySnap.data() } as Category);
             }
 
-            // Fetch posts
+            // Fetch posts (original thread content is not in this collection)
             const postsCollection = collection(db, "forum_posts");
             const q = query(postsCollection, where("threadId", "==", threadId), orderBy("createdAt", "asc"));
             const postsSnapshot = await getDocs(q);
             const postsList = postsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
-            setPosts(postsList);
+            
+            // Prepend the original thread content as the first post
+            const mainPost: Post = { 
+                id: threadData.id, 
+                author: threadData.author, 
+                content: threadData.content, 
+                createdAt: threadData.createdAt 
+            };
+            setPosts([mainPost, ...postsList]);
+
         } catch (err) {
             console.error("Error fetching thread data:", err);
             setError("Ocorreu um erro ao carregar o tópico.");
@@ -243,7 +245,23 @@ export default function ThreadPage({ params }: { params: { categoryId: string, t
     }, [categoryId, threadId]);
 
     const handleReplyAdded = () => {
-        fetchData();
+        // Refetch only the posts, not the whole thread
+        const fetchNewPosts = async () => {
+             const postsCollection = collection(db, "forum_posts");
+             const q = query(postsCollection, where("threadId", "==", threadId), orderBy("createdAt", "asc"));
+             const postsSnapshot = await getDocs(q);
+             const postsList = postsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
+             if(thread) {
+                 const mainPost: Post = { 
+                    id: thread.id, 
+                    author: thread.author, 
+                    content: thread.content, 
+                    createdAt: thread.createdAt 
+                };
+                setPosts([mainPost, ...postsList]);
+             }
+        }
+        fetchNewPosts();
     };
 
     if (loading) {
@@ -275,13 +293,6 @@ export default function ThreadPage({ params }: { params: { categoryId: string, t
 
     if (!thread || !categoryId) return null;
     
-    const mainPost: Post = { 
-        id: thread.id, 
-        author: thread.author, 
-        content: thread.content, 
-        createdAt: thread.createdAt 
-    };
-
     const breadcrumb = (
         <Breadcrumb className="mb-4">
             <BreadcrumbList>
@@ -314,12 +325,10 @@ export default function ThreadPage({ params }: { params: { categoryId: string, t
             <h1 className="text-3xl font-bold mb-2">{thread.title}</h1>
             <div className="flex items-center gap-2 text-muted-foreground text-sm mb-6">
                  <MessageSquare className="h-4 w-4" />
-                <span>{posts.length} respostas</span>
+                <span>{posts.length - 1} respostas</span>
             </div>
 
             <div className="space-y-6">
-                <PostCard post={mainPost} />
-                
                 {posts.map(post => (
                     <PostCard key={post.id} post={post} />
                 ))}
@@ -329,3 +338,4 @@ export default function ThreadPage({ params }: { params: { categoryId: string, t
         </div>
     );
 }
+

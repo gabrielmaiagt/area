@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
 import { collection, doc, getDoc, getDocs, query, where, orderBy } from "firebase/firestore";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -30,6 +30,7 @@ type Thread = {
         authorName: string;
         createdAt: any;
     };
+    categoryId: string;
 };
 
 type Category = {
@@ -55,19 +56,12 @@ function ThreadSkeleton() {
     )
 }
 
-export default function ForumCategoryPage({ params }: { params: { categoryId: string } }) {
-    const [categoryId, setCategoryId] = useState<string | null>(null);
+export default function ForumCategoryPage({ params }: { params: Promise<{ categoryId: string }> }) {
+    const { categoryId } = use(params);
     const [category, setCategory] = useState<Category | null>(null);
     const [threads, setThreads] = useState<Thread[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-
-    useEffect(() => {
-        if (params.categoryId) {
-            setCategoryId(params.categoryId as string);
-        }
-    }, [params]);
-
 
     useEffect(() => {
         if (!categoryId) return;
@@ -105,6 +99,7 @@ export default function ForumCategoryPage({ params }: { params: { categoryId: st
                         createdAt: data.createdAt,
                         replyCount: data.replyCount || 0,
                         lastReply: data.lastReply,
+                        categoryId: data.categoryId,
                     } as Thread;
                 });
                 setThreads(threadsList);
@@ -179,7 +174,7 @@ export default function ForumCategoryPage({ params }: { params: { categoryId: st
                                                 <AvatarFallback>{thread.author.name.charAt(0)}</AvatarFallback>
                                             </Avatar>
                                             <div>
-                                                <Link href={`/forum/${categoryId}/${thread.id}`} className="font-semibold text-lg hover:underline">{thread.title}</Link>
+                                                <Link href={`/forum/${thread.categoryId}/${thread.id}`} className="font-semibold text-lg hover:underline">{thread.title}</Link>
                                                 <p className="text-sm text-muted-foreground">
                                                     por <span className="font-medium text-primary">{thread.author.name}</span>, {formattedDate}
                                                 </p>
