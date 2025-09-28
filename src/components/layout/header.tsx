@@ -54,7 +54,7 @@ export function Header() {
                   <Input
                       type="search"
                       placeholder="Pesquisar..."
-                      className="w-full rounded-lg bg-muted/40 border-0 pl-8 md:w-[200px] lg:w-[250px] focus-visible:ring-primary focus-visible:ring-2 focus-visible:ring-offset-0"
+                      className="w-full rounded-md border bg-transparent pl-8 md:w-[200px] lg:w-[250px] focus-visible:ring-primary focus-visible:ring-2 focus-visible:ring-offset-2"
                   />
               </div>
 
@@ -126,7 +126,7 @@ export function Header() {
                     <Input
                         type="search"
                         placeholder="Pesquisar..."
-                        className="w-full rounded-lg bg-muted/40 border-0 pl-9 h-10 focus-visible:ring-primary focus-visible:ring-2 focus-visible:ring-offset-0"
+                        className="w-full rounded-md border bg-transparent pl-9 h-10 focus-visible:ring-primary focus-visible:ring-2 focus-visible:ring-offset-2"
                     />
                 </div>
             </div>
