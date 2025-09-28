@@ -175,9 +175,9 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
                     } as Post;
                 });
                 
-                if (activeTab === 'likes') {
+                if (activeTab === 'likes' && user.likedPosts.length > 0) {
                     postsData.sort((a, b) => user.likedPosts.indexOf(b.id) - user.likedPosts.indexOf(a.id));
-                } else if (activeTab === 'saved') {
+                } else if (activeTab === 'saved' && user.savedPosts.length > 0) {
                      postsData.sort((a, b) => user.savedPosts.indexOf(b.id) - user.savedPosts.indexOf(a.id));
                 }
 
