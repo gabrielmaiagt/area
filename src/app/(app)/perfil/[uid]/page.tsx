@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PostCard } from "@/components/posts/post-card";
 import { PostSkeleton } from "@/components/posts/post-skeleton";
+import { ThreadCard, ThreadSkeleton } from "@/components/profile/thread-card";
 
 type UserProfile = {
     id: string;
@@ -24,6 +25,7 @@ type UserProfile = {
     likedPosts: string[];
     savedPosts: string[];
     postCount: number;
+    threadCount: number;
 };
 
 type Post = {
@@ -41,6 +43,14 @@ type Post = {
   commentsCount: number;
   currentUserHasLiked: boolean;
   currentUserHasBookmarked: boolean;
+};
+
+type Thread = {
+    id: string;
+    title: string;
+    createdAt: any;
+    categoryId: string;
+    categoryName?: string;
 };
 
 
@@ -70,10 +80,6 @@ function ProfileSkeleton() {
                             <Skeleton className="h-6 w-8" />
                             <Skeleton className="h-4 w-12" />
                         </div>
-                         <div className="space-y-1">
-                            <Skeleton className="h-6 w-6" />
-                            <Skeleton className="h-4 w-14" />
-                        </div>
                     </div>
                 </CardContent>
             </Card>
@@ -93,6 +99,7 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
     const { uid } = use(params);
     const [user, setUser] = useState<UserProfile | null>(null);
     const [posts, setPosts] = useState<Post[]>([]);
+    const [threads, setThreads] = useState<Thread[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [activeTab, setActiveTab] = useState("posts");
@@ -115,6 +122,9 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
 
                     const postsQuery = query(collection(db, "posts"), where("author.uid", "==", uid));
                     const postsSnapshot = await getDocs(postsQuery);
+                    
+                    const threadsQuery = query(collection(db, "forum_threads"), where("author.uid", "==", uid));
+                    const threadsSnapshot = await getDocs(threadsQuery);
 
                     setUser({
                         id: userSnap.id,
@@ -125,6 +135,7 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
                         likedPosts: userData.likedPosts || [],
                         savedPosts: userData.savedPosts || [],
                         postCount: postsSnapshot.size,
+                        threadCount: threadsSnapshot.size,
                     });
                 } else {
                     setError("Usuário não encontrado.");
@@ -146,52 +157,87 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
         const fetchTabData = async () => {
             setLoadingTab(true);
             setPosts([]);
-            const postsCol = collection(db, "posts");
-            let q;
+            setThreads([]);
 
             try {
-                if (activeTab === "posts") {
-                    q = query(postsCol, where("author.uid", "==", uid), orderBy("createdAt", "desc"));
-                } else if (activeTab === "likes" && isOwnProfile) {
-                    if (user.likedPosts.length === 0) { setLoadingTab(false); return; }
-                    q = query(postsCol, where("__name__", "in", user.likedPosts));
-                } else if (activeTab === "saved" && isOwnProfile) {
-                    if (user.savedPosts.length === 0) { setLoadingTab(false); return; }
-                    q = query(postsCol, where("__name__", "in", user.savedPosts));
+                 if (activeTab === 'posts' || (isOwnProfile && (activeTab === 'likes' || activeTab === 'saved'))) {
+                    const postsCol = collection(db, "posts");
+                    let q;
+
+                    if (activeTab === "posts") {
+                        q = query(postsCol, where("author.uid", "==", uid), orderBy("createdAt", "desc"));
+                    } else if (activeTab === "likes" && isOwnProfile) {
+                        if (user.likedPosts.length === 0) { setLoadingTab(false); return; }
+                        q = query(postsCol, where("__name__", "in", user.likedPosts));
+                    } else if (activeTab === "saved" && isOwnProfile) {
+                        if (user.savedPosts.length === 0) { setLoadingTab(false); return; }
+                        q = query(postsCol, where("__name__", "in", user.savedPosts));
+                    }
+                    
+                    if (!q) { setLoadingTab(false); return; }
+                    const postSnapshot = await getDocs(q);
+
+                    // Fetch current user's data for likes/bookmarks
+                    const currentUserRef = doc(db, "users", currentUserId);
+                    const currentUserSnap = await getDoc(currentUserRef);
+                    const currentUserData = currentUserSnap.exists() ? currentUserSnap.data() : { savedPosts: [] };
+
+                    const postsData = postSnapshot.docs.map((doc: DocumentData) => {
+                        const data = doc.data();
+                        const likes = Array.isArray(data.likes) ? data.likes : [];
+                        return {
+                            id: doc.id,
+                            author: data.author,
+                            content: data.content,
+                            createdAt: data.createdAt,
+                            image: data.image || null,
+                            likes: likes,
+                            commentsCount: data.commentsCount || 0,
+                            currentUserHasLiked: likes.includes(currentUserId),
+                            currentUserHasBookmarked: (currentUserData.savedPosts || []).includes(doc.id),
+                        } as Post;
+                    });
+                    
+                    if (activeTab === 'likes' && postsData.length > 0) {
+                        postsData.sort((a, b) => user.likedPosts.indexOf(b.id) - user.likedPosts.indexOf(a.id));
+                    } else if (activeTab === 'saved' && postsData.length > 0) {
+                        postsData.sort((a, b) => user.savedPosts.indexOf(b.id) - user.savedPosts.indexOf(a.id));
+                    }
+
+                    setPosts(postsData);
+                } else if (activeTab === 'threads') {
+                     const threadsQuery = query(collection(db, "forum_threads"), where("author.uid", "==", uid), orderBy("createdAt", "desc"));
+                     const threadsSnapshot = await getDocs(threadsQuery);
+
+                     const categoriesCache: Record<string, string> = {};
+
+                     const threadsData = await Promise.all(threadsSnapshot.docs.map(async (doc: DocumentData) => {
+                         const data = doc.data();
+                         let categoryName = "Categoria";
+
+                         if (data.categoryId) {
+                             if(categoriesCache[data.categoryId]) {
+                                 categoryName = categoriesCache[data.categoryId];
+                             } else {
+                                const catRef = (doc(db, "forum_categories", data.categoryId));
+                                const catSnap = await getDoc(catRef);
+                                if (catSnap.exists()) {
+                                    categoryName = catSnap.data().name;
+                                    categoriesCache[data.categoryId] = categoryName;
+                                }
+                             }
+                         }
+
+                         return {
+                             id: doc.id,
+                             title: data.title,
+                             createdAt: data.createdAt,
+                             categoryId: data.categoryId,
+                             categoryName: categoryName
+                         } as Thread;
+                     }));
+                     setThreads(threadsData);
                 }
-
-                if (!q) { setLoadingTab(false); return; }
-                const postSnapshot = await getDocs(q);
-
-                // Fetch current user's data for likes/bookmarks
-                const currentUserRef = doc(db, "users", currentUserId);
-                const currentUserSnap = await getDoc(currentUserRef);
-                const currentUserData = currentUserSnap.exists() ? currentUserSnap.data() : { savedPosts: [] };
-
-                const postsData = postSnapshot.docs.map((doc: DocumentData) => {
-                    const data = doc.data();
-                    const likes = Array.isArray(data.likes) ? data.likes : [];
-                    return {
-                        id: doc.id,
-                        author: data.author,
-                        content: data.content,
-                        createdAt: data.createdAt,
-                        image: data.image || null,
-                        likes: likes,
-                        commentsCount: data.commentsCount || 0,
-                        currentUserHasLiked: likes.includes(currentUserId),
-                        currentUserHasBookmarked: (currentUserData.savedPosts || []).includes(doc.id),
-                    } as Post;
-                });
-                
-                if (activeTab === 'likes' && postsData.length > 0) {
-                    // Firestore 'in' query doesn't guarantee order, so we re-order based on the user's likedPosts array
-                    postsData.sort((a, b) => user.likedPosts.indexOf(b.id) - user.likedPosts.indexOf(a.id));
-                } else if (activeTab === 'saved' && postsData.length > 0) {
-                     postsData.sort((a, b) => user.savedPosts.indexOf(b.id) - user.savedPosts.indexOf(a.id));
-                }
-
-                setPosts(postsData);
 
             } catch (err) {
                 console.error(`Error fetching ${activeTab}:`, err);
@@ -267,12 +313,8 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
                         <p className="text-sm text-muted-foreground">Postagens</p>
                     </div>
                     <div>
-                        <p className="text-xl font-bold">42</p>
+                        <p className="text-xl font-bold">{user.threadCount}</p>
                         <p className="text-sm text-muted-foreground">Tópicos</p>
-                    </div>
-                    <div>
-                        <p className="text-xl font-bold">5</p>
-                        <p className="text-sm text-muted-foreground">Cursos</p>
                     </div>
                 </div>
             </CardContent>
@@ -282,6 +324,7 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
                 <TabsList>
                     <TabsTrigger value="posts">Postagens</TabsTrigger>
+                    <TabsTrigger value="threads">Tópicos</TabsTrigger>
                     {isOwnProfile && <TabsTrigger value="likes">Curtidas</TabsTrigger>}
                     {isOwnProfile && <TabsTrigger value="saved">Salvos</TabsTrigger>}
                 </TabsList>
@@ -291,6 +334,16 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
                         posts={posts}
                         currentUserId={currentUserId}
                         emptyMessage="Este usuário ainda não fez nenhuma postagem."
+                        type="posts"
+                    />
+                </TabsContent>
+                 <TabsContent value="threads" className="mt-6">
+                   <ActivityTabContent
+                        loading={loadingTab}
+                        threads={threads}
+                        currentUserId={currentUserId}
+                        emptyMessage="Este usuário ainda não criou nenhum tópico."
+                        type="threads"
                     />
                 </TabsContent>
                 {isOwnProfile && (
@@ -300,6 +353,7 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
                             posts={posts}
                             currentUserId={currentUserId}
                             emptyMessage="Você ainda não curtiu nenhuma postagem."
+                             type="posts"
                         />
                     </TabsContent>
                 )}
@@ -310,6 +364,7 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
                             posts={posts}
                             currentUserId={currentUserId}
                             emptyMessage="Você ainda não salvou nenhuma postagem."
+                            type="posts"
                         />
                     </TabsContent>
                  )}
@@ -319,17 +374,28 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
   );
 }
 
-function ActivityTabContent({ loading, posts, currentUserId, emptyMessage }: { loading: boolean, posts: Post[], currentUserId: string | null, emptyMessage: string }) {
+function ActivityTabContent({ loading, posts, threads, currentUserId, emptyMessage, type }: { loading: boolean, posts?: Post[], threads?: Thread[], currentUserId: string | null, emptyMessage: string, type: 'posts' | 'threads' }) {
     if (loading) {
         return (
             <div className="space-y-6 max-w-2xl mx-auto">
-                <PostSkeleton />
-                <PostSkeleton />
+                {type === 'posts' ? (
+                    <>
+                        <PostSkeleton />
+                        <PostSkeleton />
+                    </>
+                ) : (
+                    <>
+                        <ThreadSkeleton />
+                        <ThreadSkeleton />
+                    </>
+                )}
             </div>
         )
     }
+    
+    const noContent = (type === 'posts' && (!posts || posts.length === 0)) || (type === 'threads' && (!threads || threads.length === 0));
 
-    if (posts.length === 0) {
+    if (noContent) {
         return (
              <div className="text-center py-16 text-muted-foreground border-2 border-dashed rounded-2xl">
                 <p>{emptyMessage}</p>
@@ -338,9 +404,12 @@ function ActivityTabContent({ loading, posts, currentUserId, emptyMessage }: { l
     }
 
     return (
-        <div className="space-y-6 max-w-2xl mx-auto">
-            {posts.map(post => (
+        <div className="space-y-4 max-w-2xl mx-auto">
+            {type === 'posts' && posts?.map(post => (
                 <PostCard key={post.id} post={post} currentUserId={currentUserId} />
+            ))}
+            {type === 'threads' && threads?.map(thread => (
+                <ThreadCard key={thread.id} thread={thread} />
             ))}
         </div>
     )
