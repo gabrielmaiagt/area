@@ -34,14 +34,7 @@ export default function LoginPage() {
       const userSnap = await getDoc(userRef);
 
       if (userSnap.exists()) {
-        const userData = userSnap.data();
-        if (userData.role === 'Usuário') {
-            await updateDoc(userRef, { role: 'Admin' });
-             toast({
-                title: "Permissão atualizada!",
-                description: "Sua conta foi promovida para Administrador.",
-            });
-        }
+        // If user exists, just redirect
       } else {
         // Define o papel do usuário. Se for o email admin, define como Admin.
         const userRole = user.email === "admin@exemplo.com" ? "Admin" : "Usuário";
