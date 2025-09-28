@@ -12,9 +12,7 @@ import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
-
-// TODO: Replace with actual authenticated user ID
-const currentUserId = "12345-placeholder"; 
+import { useAuth } from "@/hooks/use-auth";
 
 const navItems = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
@@ -127,6 +125,7 @@ function AdminLayoutSkeleton() {
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { toast } = useToast();
+  const { currentUserId } = useAuth();
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -166,7 +165,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     };
     
     checkAdminRole();
-  }, [router, toast]);
+  }, [router, toast, currentUserId]);
 
 
   if (loading) {

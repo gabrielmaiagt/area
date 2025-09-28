@@ -18,10 +18,12 @@ import { db } from "@/lib/firebase";
 import { collection, query, where, getDocs } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const { login } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoggingIn, setIsLoggingIn] = useState(false);
@@ -56,13 +58,8 @@ export default function LoginPage() {
             setIsLoggingIn(false);
             return;
         }
-
-        // Login bem-sucedido
-        // Em um app real, você criaria uma sessão segura (ex: com JWT).
-        // Aqui, para fins de demonstração, simplesmente redirecionamos.
-        // A aplicação continuará a usar o '12345-placeholder' como ID do usuário.
-        localStorage.setItem("currentUserId", userDoc.id);
-
+        
+        login(userDoc.id);
         router.push("/");
 
       } catch (error: any) {
@@ -73,8 +70,7 @@ export default function LoginPage() {
             description: "Ocorreu um erro inesperado. Tente novamente mais tarde.",
         });
       } finally {
-        // Não definimos setIsLoggingIn(false) aqui para o caso de sucesso,
-        // pois a página será redirecionada.
+        // We don't set isLoggingIn to false on success because the page will redirect.
       }
   }
 

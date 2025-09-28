@@ -11,6 +11,7 @@ import {
   orderBy,
   updateDoc,
   arrayUnion,
+  where,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import {
@@ -28,9 +29,7 @@ import { Button } from "@/components/ui/button";
 import NextImage from "next/image";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { useToast } from "@/hooks/use-toast";
-
-// TODO: Replace with actual authenticated user ID
-const currentUserId = "12345-placeholder";
+import { useAuth } from "@/hooks/use-auth";
 
 type Course = {
   id: string;
@@ -148,6 +147,7 @@ export default function CoursePage({
 }) {
   const { courseId } = use(params);
   const { toast } = useToast();
+  const { currentUserId } = useAuth();
 
   const [course, setCourse] = useState<Course | null>(null);
   const [modules, setModules] = useState<Module[]>([]);
@@ -235,7 +235,7 @@ export default function CoursePage({
     } finally {
       setLoading(false);
     }
-  }, [courseId]);
+  }, [courseId, currentUserId]);
 
   useEffect(() => {
     fetchCourseData();

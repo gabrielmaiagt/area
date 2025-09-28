@@ -16,6 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { PostCard } from "@/components/posts/post-card";
 import { PostSkeleton } from "@/components/posts/post-skeleton";
+import { useAuth } from "@/hooks/use-auth";
 
 const promoBanner = {
       "id": "promo-banner",
@@ -23,9 +24,6 @@ const promoBanner = {
       "imageUrl": "https://i.postimg.cc/dV9YDmhs/Black-Red-Minimalist-Fashion-Product-Introduction-Landscape-Banner.png",
       "imageHint": "fashion product"
     };
-
-// TODO: Replace with actual authenticated user ID
-const currentUserId = "12345-placeholder"; 
 
 type Post = {
   id: string;
@@ -51,6 +49,7 @@ type UserData = {
 };
 
 function PostComposer() {
+    const { currentUserId } = useAuth();
     const [content, setContent] = useState("");
     const [images, setImages] = useState<File[]>([]);
     const [imagePreviews, setImagePreviews] = useState<string[]>([]);
@@ -74,7 +73,7 @@ function PostComposer() {
             }
         };
         fetchUserData();
-    }, []);
+    }, [currentUserId]);
 
     const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files) {
@@ -100,7 +99,7 @@ function PostComposer() {
             });
             return;
         }
-        if (!userData) {
+        if (!userData || !currentUserId) {
              toast({ variant: "destructive", title: "Erro de autenticação" });
              return;
         }
@@ -226,6 +225,7 @@ function PostComposer() {
 }
 
 export default function FeedPage() {
+  const { currentUserId } = useAuth();
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -261,8 +261,8 @@ export default function FeedPage() {
                 images: data.images || [],
                 likes: likes,
                 commentsCount: data.commentsCount || 0,
-                currentUserHasLiked: likes.includes(currentUserId),
-                currentUserHasBookmarked: userSavedPosts.includes(doc.id),
+                currentUserHasLiked: currentUserId ? likes.includes(currentUserId) : false,
+                currentUserHasBookmarked: currentUserId ? userSavedPosts.includes(doc.id) : false,
             } as Post; 
         });
         setPosts(postsData);
@@ -273,7 +273,7 @@ export default function FeedPage() {
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [currentUserId]);
 
   return (
     <div>

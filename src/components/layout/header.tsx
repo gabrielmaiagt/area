@@ -23,6 +23,7 @@ import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { CommandItem, SearchModal } from "../ui/search-modal";
 import { MainNav } from "@/components/layout/main-nav";
+import { useAuth } from "@/hooks/use-auth";
 
 type UserData = {
     name: string;
@@ -39,11 +40,9 @@ type Notification = {
     readBy: string[];
 }
 
-// TODO: Replace with actual authenticated user ID
-const currentUserId = "12345-placeholder"; 
-
 export function Header() {
   const router = useRouter();
+  const { currentUserId, logout } = useAuth();
   const [userData, setUserData] = useState<UserData | null>(null);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [hasUnread, setHasUnread] = useState(false);
@@ -52,7 +51,10 @@ export function Header() {
 
   useEffect(() => {
     const fetchUserData = async () => {
-        if (!currentUserId) return;
+        if (!currentUserId) {
+            setUserData(null);
+            return;
+        };
         const userRef = doc(db, "users", currentUserId);
         const userSnap = await getDoc(userRef);
         if (userSnap.exists()) {
@@ -66,7 +68,7 @@ export function Header() {
         }
     };
     fetchUserData();
-  }, []);
+  }, [currentUserId]);
 
    useEffect(() => {
     if (!currentUserId) return;
@@ -147,11 +149,28 @@ export function Header() {
   }, []);
 
   const handleLogout = () => {
-    // TODO: Implement actual logout logic (e.g., clearing auth tokens)
+    logout();
     router.push('/entrar');
   };
   
   const profileLink = userData?.username ? `/@${userData.username}` : '#';
+
+  if (!currentUserId) {
+      return (
+        <header className="fixed top-0 z-40 w-full border-b bg-background/95 backdrop-blur-sm">
+          <div className="container flex h-16 items-center justify-between px-4 sm:px-6">
+              <Link href="/" className="flex items-center gap-2.5">
+                  { /* eslint-disable-next-line @next/next/no-img-element */ }
+                  <img src="https://i.postimg.cc/qRMw2F8T/logo-escura.png" alt="Fluxo de Pagina Logo" className="w-8 h-8" />
+                  <span className="text-xl font-bold tracking-tight hidden sm:inline-block">Fluxo de Pagina</span>
+              </Link>
+               <Button asChild>
+                  <Link href="/entrar">Entrar</Link>
+                </Button>
+          </div>
+        </header>
+      )
+  }
 
   return (
     <header className="fixed top-0 z-40 w-full border-b bg-background/95 backdrop-blur-sm">

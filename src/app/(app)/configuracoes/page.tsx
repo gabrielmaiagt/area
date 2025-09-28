@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { User } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
 
 // Schema for form validation
 const profileFormSchema = z.object({
@@ -29,14 +30,12 @@ type ProfileFormValues = z.infer<typeof profileFormSchema>;
 
 export default function SettingsPage() {
   const { toast } = useToast();
+  const { currentUserId: userId } = useAuth();
   const [loading, setLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  
-  // TODO: Replace with actual authenticated user ID
-  const userId = "12345-placeholder"; 
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),

@@ -5,7 +5,6 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton";
 import NextImage from "next/image";
 import Link from "next/link";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Progress } from "@/components/ui/progress";
 
 type Course = {
@@ -20,7 +19,12 @@ interface CourseCardProps {
 }
 
 export function CourseProfileCard({ course }: CourseCardProps) {
-  const image = PlaceHolderImages.find(img => img.id === course.imageId);
+  const image = {
+      "id": course.imageId,
+      "imageUrl": `https://picsum.photos/seed/${course.imageId}/300/200`,
+      "description": `Placeholder image for ${course.title}`,
+      "imageHint": "education learning"
+  }
   const progress = course.progress ?? 0;
 
   return (

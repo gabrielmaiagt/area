@@ -21,10 +21,12 @@ import { useToast } from "@/hooks/use-toast";
 import { useState, useRef } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Camera, User } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function RegisterPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const { login } = useAuth();
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -123,8 +125,7 @@ export default function RegisterPage() {
         }
 
 
-        // Simular login e redirecionar
-        localStorage.setItem("currentUserId", newUserDoc.id);
+        login(newUserDoc.id);
         
         toast({
             title: "Bem-vindo(a)!",

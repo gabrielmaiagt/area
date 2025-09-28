@@ -16,9 +16,7 @@ import { Send } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { PostCard } from "@/components/posts/post-card";
-
-// TODO: Replace with actual authenticated user ID
-const currentUserId = "12345-placeholder"; 
+import { useAuth } from "@/hooks/use-auth";
 
 type Post = {
   id: string;
@@ -78,6 +76,7 @@ function CommentCard({ comment }: { comment: Comment }) {
 }
 
 function CommentComposer({ postId, onCommentAdded }: { postId: string, onCommentAdded: () => void }) {
+    const { currentUserId } = useAuth();
     const [content, setContent] = useState("");
     const [isPosting, setIsPosting] = useState(false);
     const [userData, setUserData] = useState<UserData | null>(null);
@@ -98,10 +97,10 @@ function CommentComposer({ postId, onCommentAdded }: { postId: string, onComment
             }
         };
         fetchUserData();
-    }, []);
+    }, [currentUserId]);
 
     const handleComment = async () => {
-        if (!content.trim() || !userData) {
+        if (!content.trim() || !userData || !currentUserId) {
             toast({ variant: "destructive", title: "O comentário não pode estar vazio." });
             return;
         }
@@ -175,6 +174,7 @@ function CommentComposer({ postId, onCommentAdded }: { postId: string, onComment
 
 export default function PostPage({ params }: { params: Promise<{ postId: string }> }) {
     const { postId } = use(params);
+    const { currentUserId } = useAuth();
     const [post, setPost] = useState<Post | null>(null);
     const [comments, setComments] = useState<Comment[]>([]);
     const [loading, setLoading] = useState(true);
@@ -214,7 +214,7 @@ export default function PostPage({ params }: { params: Promise<{ postId: string 
                 ...postData,
                 likes: likes,
                 commentsCount: postData.commentsCount || 0,
-                currentUserHasLiked: likes.includes(currentUserId),
+                currentUserHasLiked: currentUserId ? likes.includes(currentUserId) : false,
                 currentUserHasBookmarked,
             } as Post);
 
@@ -231,7 +231,7 @@ export default function PostPage({ params }: { params: Promise<{ postId: string 
         } finally {
             setLoading(false);
         }
-    }, [postId]);
+    }, [postId, currentUserId]);
 
     // This callback is passed to the CommentComposer and PostCard to refresh comments/likes
     const refreshData = useCallback(() => {

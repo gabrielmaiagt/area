@@ -29,9 +29,7 @@ import {
 } from "@/components/ui/accordion";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
-
-// TODO: Replace with actual authenticated user ID
-const currentUserId = "12345-placeholder"; 
+import { useAuth } from "@/hooks/use-auth";
 
 type Course = {
   id: string;
@@ -141,6 +139,7 @@ function LessonContent({ lessonId }: { lessonId: string }) {
   const searchParams = useSearchParams();
   const courseId = searchParams.get("courseId");
   const { toast } = useToast();
+  const { currentUserId } = useAuth();
 
   const [course, setCourse] = useState<Course | null>(null);
   const [modules, setModules] = useState<Module[]>([]);
@@ -219,7 +218,7 @@ function LessonContent({ lessonId }: { lessonId: string }) {
       } finally {
         setLoading(false);
       }
-    }, [courseId, lessonId]);
+    }, [courseId, lessonId, currentUserId]);
 
   useEffect(() => {
     fetchLessonData();
