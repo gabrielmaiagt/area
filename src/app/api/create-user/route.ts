@@ -2,11 +2,12 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { firestoreAdmin, authAdmin } from '@/lib/firebase-admin';
 
 export async function POST(req: NextRequest) {
-  // 1. Secure the endpoint
-  const authorization = req.headers.get('Authorization');
+  // 1. Secure the endpoint by checking a secret in the URL query
+  const { searchParams } = new URL(req.url);
+  const providedSecret = searchParams.get('secret');
   const apiSecret = process.env.API_SECRET_KEY;
 
-  if (!apiSecret || authorization !== `Bearer ${apiSecret}`) {
+  if (!apiSecret || providedSecret !== apiSecret) {
     return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
   }
 
@@ -31,6 +32,14 @@ export async function POST(req: NextRequest) {
     // 4. Create user document in Firestore, linked by the UID from Authentication
     // This handles all other application-specific data (profile, courses, etc.)
     const userRef = firestoreAdmin.collection('users').doc(userRecord.uid);
+    
+    // Check if a document with this UID already exists (unlikely, but good practice)
+    const userDoc = await userRef.get();
+    if (userDoc.exists) {
+        // If it exists, maybe just update it or do nothing. For now, we'll return a conflict error.
+        return NextResponse.json({ message: 'User already exists in Firestore.' }, { status: 409 });
+    }
+
     await userRef.set({
       uid: userRecord.uid,
       name: name || email.split('@')[0],
