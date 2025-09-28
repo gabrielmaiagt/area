@@ -1,5 +1,34 @@
+
 import { NextResponse, type NextRequest } from 'next/server';
-import { firestoreAdmin, authAdmin } from '@/lib/firebase-admin';
+import * as admin from 'firebase-admin';
+
+// Initialize Firebase Admin SDK
+// This logic ensures that the SDK is initialized only once.
+if (!admin.apps.length) {
+  try {
+    const serviceAccount: admin.ServiceAccount = {
+      projectId: process.env.FIREBASE_PROJECT_ID,
+      clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
+      // The replace is crucial for parsing the key from environment variables
+      privateKey: (process.env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n'),
+    };
+
+    // Check if all required credentials are provided
+    if (serviceAccount.projectId && serviceAccount.clientEmail && serviceAccount.privateKey) {
+        admin.initializeApp({
+            credential: admin.credential.cert(serviceAccount),
+        });
+    } else {
+        console.error("Firebase Admin Initialization Error: Missing credentials in environment variables.");
+    }
+  } catch (error: any) {
+    console.error("Firebase Admin Initialization Error", error.message);
+  }
+}
+
+const firestoreAdmin = admin.firestore();
+const authAdmin = admin.auth();
+
 
 export async function POST(req: NextRequest) {
   // 1. Secure the endpoint by checking a secret in the URL query
@@ -11,9 +40,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ message: 'Unauthorized' }, { status: 401 });
   }
 
-  // Check if admin SDK was initialized (by checking if the exports are available)
-  if (!firestoreAdmin || !authAdmin) {
-    const errorMessage = "Firebase Admin SDK not initialized. Check server logs for details.";
+  // Check if admin SDK was initialized properly
+  if (!admin.apps.length) {
+    const errorMessage = "Firebase Admin SDK not initialized. Check server logs for credential errors.";
     console.error(errorMessage);
     return NextResponse.json({ message: errorMessage }, { status: 500 });
   }
@@ -32,7 +61,7 @@ export async function POST(req: NextRequest) {
       email,
       password: defaultPassword,
       emailVerified: true,
-      displayName: name || email.split('@')[0], // Use provided name or generate one from email
+      displayName: name || email.split('@')[0],
     });
 
     // 4. Create user document in Firestore
