@@ -14,7 +14,7 @@ import { PlaceHolderImages } from "@/lib/placeholder-images";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
-import { collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, DocumentData, Timestamp, doc, runTransaction, updateDoc } from "firebase/firestore";
+import { collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, DocumentData, Timestamp, doc, runTransaction, updateDoc, getDoc, arrayUnion, arrayRemove } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -23,6 +23,9 @@ import { cn } from "@/lib/utils";
 
 const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar-40');
 const promoBanner = PlaceHolderImages.find(img => img.id === 'promo-banner');
+
+// TODO: Replace with actual authenticated user ID
+const currentUserId = "12345-placeholder"; 
 
 type Post = {
   id: string;
@@ -35,9 +38,8 @@ type Post = {
   image?: string | null;
   likes: number;
   comments: number;
-  // Let's assume we have a way to know if the current user has liked/bookmarked
-  currentUserHasLiked?: boolean;
-  currentUserHasBookmarked?: boolean;
+  currentUserHasLiked: boolean;
+  currentUserHasBookmarked: boolean;
 };
 
 function PostComposer() {
@@ -117,46 +119,68 @@ function PostComposer() {
     );
 }
 
-function PostCard({ post: initialPost }: { post: Post }) {
-  const [post, setPost] = useState(initialPost);
-  const [isLiked, setIsLiked] = useState(post.currentUserHasLiked || false);
-  const [isBookmarked, setIsBookmarked] = useState(post.currentUserHasBookmarked || false);
+function PostCard({ post }: { post: Post }) {
+  const [isLiked, setIsLiked] = useState(post.currentUserHasLiked);
+  const [isBookmarked, setIsBookmarked] = useState(post.currentUserHasBookmarked);
   const [likeCount, setLikeCount] = useState(post.likes);
 
   const authorAvatar = PlaceHolderImages.find(img => img.id === post.author.avatarId);
   const postImage = post.image ? PlaceHolderImages.find(img => img.id === post.image) : null;
   
   const handleLikeClick = async () => {
+    if (!currentUserId) return;
+
     const postRef = doc(db, "posts", post.id);
+    const userRef = doc(db, "users", currentUserId);
     const newLikedState = !isLiked;
-    const newLikeCount = newLikedState ? likeCount + 1 : likeCount - 1;
 
     // Optimistic UI update
     setIsLiked(newLikedState);
-    setLikeCount(newLikeCount);
+    setLikeCount(prev => newLikedState ? prev + 1 : prev - 1);
 
     try {
-        await runTransaction(db, async (transaction) => {
-            const postDoc = await transaction.get(postRef);
-            if (!postDoc.exists()) {
-                throw "Document does not exist!";
-            }
-            const currentLikes = postDoc.data().likes || 0;
-            const newLikes = newLikedState ? currentLikes + 1 : Math.max(0, currentLikes - 1);
-            transaction.update(postRef, { likes: newLikes });
-        });
+      // Update post like count
+      await runTransaction(db, async (transaction) => {
+        const postDoc = await transaction.get(postRef);
+        if (!postDoc.exists()) {
+          throw "Document does not exist!";
+        }
+        const currentLikes = postDoc.data().likes || 0;
+        const newLikes = newLikedState ? currentLikes + 1 : Math.max(0, currentLikes - 1);
+        transaction.update(postRef, { likes: newLikes });
+      });
+
+      // Update user's likedPosts array
+      await updateDoc(userRef, {
+        likedPosts: newLikedState ? arrayUnion(post.id) : arrayRemove(post.id),
+      });
+
     } catch (error) {
-        console.error("Transaction failed: ", error);
-        // Revert optimistic update on failure
-        setIsLiked(!newLikedState);
-        setLikeCount(likeCount);
+      console.error("Transaction failed: ", error);
+      // Revert optimistic update on failure
+      setIsLiked(!newLikedState);
+      setLikeCount(prev => !newLikedState ? prev + 1 : prev - 1);
     }
   };
 
-  const handleBookmarkClick = () => {
-    // This is a local state change for now.
-    // To make this persistent, you'd save it to the user's profile in Firestore.
-    setIsBookmarked(!isBookmarked);
+  const handleBookmarkClick = async () => {
+     if (!currentUserId) return;
+
+    const userRef = doc(db, "users", currentUserId);
+    const newBookmarkedState = !isBookmarked;
+
+    // Optimistic UI update
+    setIsBookmarked(newBookmarkedState);
+
+    try {
+        await updateDoc(userRef, {
+            savedPosts: newBookmarkedState ? arrayUnion(post.id) : arrayRemove(post.id),
+        });
+    } catch (error) {
+        console.error("Error updating bookmarks: ", error);
+        // Revert optimistic update
+        setIsBookmarked(!newBookmarkedState);
+    }
   };
 
   return (
@@ -240,12 +264,23 @@ export default function FeedPage() {
   useEffect(() => {
     const q = query(collection(db, "posts"), orderBy("createdAt", "desc"));
     
-    // onSnapshot creates a real-time listener
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+    const unsubscribe = onSnapshot(q, async (querySnapshot) => {
+        let userLikedPosts: string[] = [];
+        let userSavedPosts: string[] = [];
+
+        if (currentUserId) {
+            const userRef = doc(db, "users", currentUserId);
+            const userSnap = await getDoc(userRef);
+            if (userSnap.exists()) {
+                userLikedPosts = userSnap.data().likedPosts || [];
+                userSavedPosts = userSnap.data().savedPosts || [];
+            }
+        }
+
         const postsData: Post[] = [];
         querySnapshot.forEach((doc: DocumentData) => {
             const data = doc.data();
-            const createdAt = data.createdAt as Timestamp; // Cast to Firestore Timestamp
+            const createdAt = data.createdAt as Timestamp;
             
             let formattedDate = 'agora';
             if (createdAt?.toDate) {
@@ -263,6 +298,8 @@ export default function FeedPage() {
                 image: data.image || null,
                 likes: data.likes || 0,
                 comments: data.comments || 0,
+                currentUserHasLiked: userLikedPosts.includes(doc.id),
+                currentUserHasBookmarked: userSavedPosts.includes(doc.id),
             });
         });
         setPosts(postsData);
@@ -270,10 +307,8 @@ export default function FeedPage() {
     }, (error) => {
         console.error("Error fetching posts in real-time: ", error);
         setLoading(false);
-        // You could add a toast here to inform the user of the error
     });
 
-    // Clean up the listener when the component unmounts
     return () => unsubscribe();
   }, []);
 
