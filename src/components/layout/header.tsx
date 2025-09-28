@@ -47,6 +47,7 @@ export function Header() {
   const [userData, setUserData] = useState<UserData | null>(null);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [hasUnread, setHasUnread] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -103,6 +104,13 @@ export function Header() {
     // TODO: Implement actual logout logic (e.g., clearing auth tokens)
     router.push('/entrar');
   };
+  
+  const handleSearch = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && searchQuery.trim() !== '') {
+      router.push(`/pesquisa?q=${encodeURIComponent(searchQuery.trim())}`);
+    }
+  };
+
 
   return (
     <header className="fixed top-0 z-40 w-full border-b bg-background/95 backdrop-blur-sm">
@@ -129,8 +137,11 @@ export function Header() {
                   <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
                       type="search"
-                      placeholder="Pesquisar..."
+                      placeholder="Pesquisar cursos..."
                       className="w-full rounded-md border bg-transparent pl-8 md:w-[200px] lg:w-[250px] focus-visible:ring-primary focus-visible:ring-2 focus-visible:ring-offset-2"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onKeyDown={handleSearch}
                   />
               </div>
 
@@ -227,6 +238,9 @@ export function Header() {
                         type="search"
                         placeholder="Pesquisar..."
                         className="w-full rounded-md border bg-transparent pl-9 h-10 focus-visible:ring-primary focus-visible:ring-2 focus-visible:ring-offset-2"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        onKeyDown={handleSearch}
                     />
                 </div>
             </div>

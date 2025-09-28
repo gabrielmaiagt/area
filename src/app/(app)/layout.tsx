@@ -1,6 +1,7 @@
 
 import { AppShell } from '@/components/layout/app-shell';
 import { headers } from 'next/headers';
+import { Suspense } from 'react';
 
 export default function AuthenticatedLayout({
   children,
@@ -14,5 +15,5 @@ export default function AuthenticatedLayout({
     return <>{children}</>;
   }
 
-  return <AppShell>{children}</AppShell>;
+  return <Suspense><AppShell>{children}</AppShell></Suspense>;
 }
