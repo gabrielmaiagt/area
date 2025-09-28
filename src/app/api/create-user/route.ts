@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
     // 3. Create user in Firebase Authentication
     // This handles the login credentials (email/password)
     const defaultPassword = '123456';
-    const userRecord = await authAdmin.createUser({
+    const userRecord = await authAdmin().createUser({
       email,
       password: defaultPassword,
       emailVerified: true,
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
 
     // 4. Create user document in Firestore, linked by the UID from Authentication
     // This handles all other application-specific data (profile, courses, etc.)
-    const userRef = firestoreAdmin.collection('users').doc(userRecord.uid);
+    const userRef = firestoreAdmin().collection('users').doc(userRecord.uid);
     
     // Check if a document with this UID already exists (unlikely, but good practice)
     const userDoc = await userRef.get();
