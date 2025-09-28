@@ -16,9 +16,16 @@ import { Input } from "../ui/input";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Icons } from "../icons";
 import { MainNav } from "./main-nav";
+import { useRouter } from "next/navigation";
 
 export function Header() {
   const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar-32');
+  const router = useRouter();
+
+  const handleLogout = () => {
+    // TODO: Implement actual logout logic (e.g., clearing auth tokens)
+    router.push('/entrar');
+  };
 
   return (
     <header className="fixed top-0 z-40 w-full border-b bg-background/95 backdrop-blur-sm">
@@ -90,7 +97,7 @@ export function Header() {
                     <Link href="/admin"><Shield className="mr-2 h-4 w-4" />Painel Admin</Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem>
+                <DropdownMenuItem onClick={handleLogout} className="cursor-pointer">
                     <LogOut className="mr-2 h-4 w-4" />
                     Sair
                 </DropdownMenuItem>
