@@ -29,6 +29,7 @@ import { Upload, ArrowLeft } from "lucide-react";
 function EditLessonForm() {
     const params = useSearchParams();
     const courseId = params.get('courseId');
+    const moduleId = params.get('moduleId');
 
     // TODO: Fetch lesson data from Firestore using lessonId and courseId.
     // For now, we'll use placeholder data.

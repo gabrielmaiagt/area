@@ -13,6 +13,8 @@ import {
   getDocs,
   serverTimestamp,
   limit,
+  deleteDoc,
+  writeBatch,
 } from "firebase/firestore";
 import {
   Card,
@@ -43,6 +45,18 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 
@@ -65,6 +79,18 @@ type Lesson = {
   title: string;
   order: number;
 };
+
+// Função para deletar uma coleção aninhada (ex: aulas de um módulo)
+async function deleteSubcollection(db: any, docPath: string[]) {
+    const subcollectionRef = collection(db, ...docPath);
+    const snapshot = await getDocs(subcollectionRef);
+    const batch = writeBatch(db);
+    snapshot.docs.forEach(doc => {
+        batch.delete(doc.ref);
+    });
+    await batch.commit();
+}
+
 
 function AddLessonDialog({
   courseId,
@@ -348,26 +374,66 @@ function EditModuleDialog({
   );
 }
 
-function LessonItem({ lesson, courseId }: { lesson: Lesson, courseId: string }) {
+function LessonItem({ 
+    lesson, 
+    courseId,
+    moduleId,
+    onLessonDeleted
+ }: { 
+    lesson: Lesson, 
+    courseId: string, 
+    moduleId: string,
+    onLessonDeleted: () => void,
+}) {
+  const { toast } = useToast();
+
+  const handleDelete = async () => {
+    try {
+        const lessonRef = doc(db, "courses", courseId, "modules", moduleId, "lessons", lesson.id);
+        await deleteDoc(lessonRef);
+        toast({ title: "Aula excluída!", description: "A aula foi removida com sucesso." });
+        onLessonDeleted();
+    } catch (error) {
+        console.error("Error deleting lesson: ", error);
+        toast({ variant: "destructive", title: "Erro ao excluir", description: "Não foi possível remover a aula." });
+    }
+  }
+
   return (
     <div className="flex items-center gap-2 rounded-md border bg-background p-2 pr-3">
         <GripVertical className="h-8 w-8 text-muted-foreground/50 cursor-grab p-1" />
         <FileVideo className="h-4 w-4 text-muted-foreground"/>
         <span className="flex-1 text-sm font-medium">{lesson.title}</span>
          <Button variant="ghost" size="icon" className="h-7 w-7" asChild>
-            <Link href={`/admin/lessons/${lesson.id}/edit?courseId=${courseId}`}>
+            <Link href={`/admin/lessons/${lesson.id}/edit?courseId=${courseId}&moduleId=${moduleId}`}>
                 <Pencil className="h-4 w-4" />
                 <span className="sr-only">Editar Aula</span>
             </Link>
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-destructive hover:text-destructive h-7 w-7"
-          >
-            <Trash2 className="h-4 w-4" />
-            <span className="sr-only">Excluir Aula</span>
-          </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-destructive hover:text-destructive h-7 w-7"
+                >
+                    <Trash2 className="h-4 w-4" />
+                    <span className="sr-only">Excluir Aula</span>
+                </Button>
+            </AlertDialogTrigger>
+             <AlertDialogContent>
+                <AlertDialogHeader>
+                <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    Essa ação não pode ser desfeita. Isso excluirá permanentemente a aula <span className="font-bold">{lesson.title}</span>.
+                </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDelete} className="bg-destructive hover:bg-destructive/90">Excluir</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
     </div>
   );
 }
@@ -384,6 +450,7 @@ function ModuleItem({
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [loadingLessons, setLoadingLessons] = useState(true);
+  const { toast } = useToast();
 
   const fetchLessons = useCallback(async () => {
     setLoadingLessons(true);
@@ -410,6 +477,21 @@ function ModuleItem({
     fetchLessons();
   }, [fetchLessons]);
 
+  const handleDeleteModule = async () => {
+      try {
+        // Primeiro, deletar a subcoleção de aulas
+        await deleteSubcollection(db, ["courses", courseId, "modules", module.id, "lessons"]);
+        // Depois, deletar o documento do módulo
+        await deleteDoc(doc(db, "courses", courseId, "modules", module.id));
+        
+        toast({ title: "Módulo excluído!", description: "O módulo e todas as suas aulas foram removidos." });
+        onModuleUpdated(); // Re-fetch all modules
+    } catch (error) {
+        console.error("Error deleting module:", error);
+        toast({ variant: "destructive", title: "Erro ao excluir", description: "Não foi possível remover o módulo." });
+    }
+  }
+
 
   return (
     <>
@@ -423,14 +505,30 @@ function ModuleItem({
             <Pencil className="h-4 w-4" />
             <span className="sr-only">Editar</span>
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-destructive hover:text-destructive"
-          >
-            <Trash2 className="h-4 w-4" />
-            <span className="sr-only">Excluir</span>
-          </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className="text-destructive hover:text-destructive"
+                >
+                    <Trash2 className="h-4 w-4" />
+                    <span className="sr-only">Excluir</span>
+                </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                <AlertDialogTitle>Excluir Módulo "{module.title}"?</AlertDialogTitle>
+                <AlertDialogDescription>
+                    Essa ação não pode ser desfeita. Isso excluirá permanentemente o módulo e <span className="font-bold">TODAS AS AULAS</span> dentro dele.
+                </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDeleteModule} className="bg-destructive hover:bg-destructive/90">Excluir Módulo</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
         <AccordionContent className="p-4 bg-muted/50 rounded-b-lg">
           <div className="space-y-4">
@@ -441,7 +539,13 @@ function ModuleItem({
               ) : lessons.length > 0 ? (
                 <div className="space-y-3">
                     {lessons.map(lesson => (
-                        <LessonItem key={lesson.id} lesson={lesson} courseId={courseId} />
+                        <LessonItem 
+                            key={lesson.id} 
+                            lesson={lesson} 
+                            courseId={courseId} 
+                            moduleId={module.id}
+                            onLessonDeleted={fetchLessons}
+                        />
                     ))}
                 </div>
               ) : (
