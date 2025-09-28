@@ -1,6 +1,8 @@
 
+"use client";
+
 import { AppShell } from '@/components/layout/app-shell';
-import { headers } from 'next/headers';
+import { usePathname } from 'next/navigation';
 import { Suspense } from 'react';
 
 export default function AuthenticatedLayout({
@@ -8,7 +10,7 @@ export default function AuthenticatedLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const pathname = headers().get('x-next-pathname') || '';
+  const pathname = usePathname();
   
   // We can't use AppShell for admin routes, because it has its own layout.
   if (pathname.startsWith('/admin')) {
