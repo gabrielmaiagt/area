@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
-import { doc, getDoc } from "firebase/firestore";
+import { collection, doc, getDoc, addDoc, query, orderBy, getDocs, serverTimestamp } from "firebase/firestore";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
@@ -11,7 +11,17 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { Upload, Film, Trash2, PlusCircle } from "lucide-react";
+import { Upload, Film, Trash2, PlusCircle, GripVertical } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogClose
+} from "@/components/ui/dialog"
+import { useToast } from "@/hooks/use-toast";
 
 type Course = {
     id: string;
@@ -21,68 +31,198 @@ type Course = {
     imageId: string;
 }
 
+type Module = {
+    id: string;
+    title: string;
+    order: number;
+}
+
+function AddModuleDialog({ courseId, onModuleAdded }: { courseId: string, onModuleAdded: () => void }) {
+    const [title, setTitle] = useState("");
+    const [isOpen, setIsOpen] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
+    const { toast } = useToast();
+
+    const handleAddModule = async () => {
+        if (!title.trim()) {
+            toast({
+                variant: "destructive",
+                title: "Campo obrigatório",
+                description: "Por favor, preencha o título do módulo.",
+            });
+            return;
+        }
+
+        setIsSaving(true);
+        try {
+            const modulesCollection = collection(db, "courses", courseId, "modules");
+            const q = query(modulesCollection, orderBy("order", "desc"), 1);
+            const lastModuleSnap = await getDocs(q);
+            const lastOrder = lastModuleSnap.empty ? 0 : lastModuleSnap.docs[0].data().order;
+
+            await addDoc(modulesCollection, {
+                title,
+                order: lastOrder + 1,
+                createdAt: serverTimestamp()
+            });
+
+            toast({
+                title: "Módulo adicionado!",
+                description: `O módulo "${title}" foi adicionado ao curso.`,
+            });
+            onModuleAdded();
+            setIsOpen(false);
+            setTitle("");
+        } catch (error) {
+            console.error("Error adding module:", error);
+            toast({
+                variant: "destructive",
+                title: "Erro ao adicionar",
+                description: "Não foi possível adicionar o módulo. Tente novamente.",
+            });
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    return (
+        <Dialog open={isOpen} onOpenChange={setIsOpen}>
+             <Button variant="outline" size="sm" onClick={() => setIsOpen(true)}>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Adicionar Módulo
+            </Button>
+            <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                    <DialogTitle>Adicionar Novo Módulo</DialogTitle>
+                    <DialogDescription>
+                        Preencha o título do novo módulo.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="title" className="text-right">
+                            Título
+                        </Label>
+                        <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} className="col-span-3" />
+                    </div>
+                </div>
+                <DialogFooter>
+                    <DialogClose asChild>
+                        <Button variant="outline">Cancelar</Button>
+                    </DialogClose>
+                    <Button onClick={handleAddModule} disabled={isSaving}>
+                        {isSaving ? "Salvando..." : "Salvar Módulo"}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+function ModuleItem({ module }: { module: Module }) {
+    return (
+        <div className="flex items-center gap-2 rounded-lg border bg-card p-3">
+             <GripVertical className="h-5 w-5 text-muted-foreground cursor-grab" />
+             <div className="flex-1 font-medium">{module.title}</div>
+             <Button variant="ghost" size="sm">Editar</Button>
+             <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive">Excluir</Button>
+        </div>
+    )
+}
+
+
 export default function EditCoursePage({ params }: { params: { courseId: string } }) {
     const [course, setCourse] = useState<Course | null>(null);
+    const [modules, setModules] = useState<Module[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadingModules, setLoadingModules] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    useEffect(() => {
-        const courseId = params.courseId;
+    const courseId = params.courseId;
+
+    const fetchCourseAndModules = async () => {
         if (!courseId) return;
+        setLoading(true);
+        setError(null);
+        try {
+            const courseRef = doc(db, "courses", courseId);
+            const courseSnap = await getDoc(courseRef);
 
-        const fetchCourse = async () => {
-            try {
-                const courseRef = doc(db, "courses", courseId);
-                const courseSnap = await getDoc(courseRef);
-
-                if (courseSnap.exists()) {
-                    const data = courseSnap.data();
-                    setCourse({
-                        id: courseSnap.id,
-                        title: data.title || "",
-                        description: data.description || "",
-                        status: data.status || "Rascunho",
-                        imageId: data.imageId || "course-react",
-                    });
-                } else {
-                    setError("Curso não encontrado.");
-                }
-            } catch (err) {
-                console.error("Error fetching course:", err);
-                setError("Falha ao buscar dados do curso.");
-            } finally {
-                setLoading(false);
+            if (courseSnap.exists()) {
+                const data = courseSnap.data();
+                setCourse({
+                    id: courseSnap.id,
+                    title: data.title || "",
+                    description: data.description || "",
+                    status: data.status || "Rascunho",
+                    imageId: data.imageId || "course-react",
+                });
+            } else {
+                setError("Curso não encontrado.");
             }
-        };
+        } catch (err) {
+            console.error("Error fetching course:", err);
+            setError("Falha ao buscar dados do curso.");
+        } finally {
+            setLoading(false);
+            fetchModules();
+        }
+    };
+    
+    const fetchModules = async () => {
+         if (!courseId) return;
+         setLoadingModules(true);
+         try {
+            const modulesCollection = collection(db, "courses", courseId, "modules");
+            const q = query(modulesCollection, orderBy("order"));
+            const modulesSnapshot = await getDocs(q);
+            const modulesList = modulesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Module));
+            setModules(modulesList);
+         } catch (err) {
+            console.error("Error fetching modules:", err);
+            // Non-critical error, so we don't set the main error state
+         } finally {
+            setLoadingModules(false);
+         }
+    };
 
-        fetchCourse();
-    }, [params.courseId]);
+
+    useEffect(() => {
+        fetchCourseAndModules();
+    }, [courseId]);
 
     if (loading) {
         return (
             <div className="space-y-6">
                 <Skeleton className="h-8 w-1/2" />
                 <Skeleton className="h-6 w-3/4" />
-                <div className="grid grid-cols-3 gap-8">
-                    <div className="col-span-2 space-y-6">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div className="lg:col-span-2 space-y-6">
                         <Card>
                             <CardHeader><Skeleton className="h-6 w-1/4" /></CardHeader>
-                            <CardContent className="space-y-4">
+                            <CardContent className="space-y-4 pt-6">
                                 <Skeleton className="h-10 w-full" />
                                 <Skeleton className="h-24 w-full" />
                             </CardContent>
                         </Card>
                          <Card>
                             <CardHeader><Skeleton className="h-6 w-1/4" /></CardHeader>
-                            <CardContent className="space-y-4">
+                            <CardContent className="space-y-4 pt-6">
                                <Skeleton className="h-32 w-full" />
                             </CardContent>
                         </Card>
                     </div>
-                    <div className="col-span-1 space-y-6">
+                    <div className="lg:col-span-1 space-y-6">
                         <Card>
                              <CardHeader><Skeleton className="h-6 w-1/2" /></CardHeader>
-                            <CardContent className="space-y-4">
+                            <CardContent className="space-y-4 pt-6">
+                               <Skeleton className="h-10 w-full" />
+                               <Skeleton className="h-10 w-full" />
+                            </CardContent>
+                        </Card>
+                         <Card>
+                             <CardHeader><Skeleton className="h-6 w-1/2" /></CardHeader>
+                            <CardContent className="space-y-4 pt-6">
                                <Skeleton className="h-40 w-full" />
                                <Skeleton className="h-10 w-full" />
                             </CardContent>
@@ -115,7 +255,7 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
                         <CardHeader>
                             <CardTitle>Informações Básicas</CardTitle>
                         </CardHeader>
-                        <CardContent className="space-y-4">
+                        <CardContent className="space-y-4 pt-6">
                             <div>
                                 <Label htmlFor="course-title">Título do Curso</Label>
                                 <Input id="course-title" defaultValue={course.title} />
@@ -129,18 +269,30 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
 
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between">
-                            <CardTitle>Módulos do Curso</CardTitle>
-                            <Button variant="outline" size="sm">
-                                <PlusCircle className="mr-2 h-4 w-4" />
-                                Adicionar Módulo
-                            </Button>
+                            <div className="space-y-1.5">
+                                <CardTitle>Módulos do Curso</CardTitle>
+                                <CardDescription>Organize o conteúdo do seu curso em módulos.</CardDescription>
+                            </div>
+                           <AddModuleDialog courseId={courseId} onModuleAdded={fetchModules} />
                         </CardHeader>
-                        <CardContent>
-                            <div className="border-2 border-dashed rounded-xl p-8 text-center text-muted-foreground">
+                        <CardContent className="pt-6">
+                           {loadingModules ? (
+                             <div className="space-y-3">
+                                <Skeleton className="h-14 w-full" />
+                                <Skeleton className="h-14 w-full" />
+                             </div>
+                           ) : modules.length > 0 ? (
+                            <div className="space-y-3">
+                                {modules.map(module => (
+                                    <ModuleItem key={module.id} module={module} />
+                                ))}
+                            </div>
+                           ) : (
+                             <div className="border-2 border-dashed rounded-xl p-8 text-center text-muted-foreground">
                                 <p>Nenhum módulo adicionado ainda.</p>
                                 <p className="text-sm">Clique em "Adicionar Módulo" para começar a estruturar seu curso.</p>
-                            </div>
-                            {/* TODO: Listar, criar, editar e apagar módulos aqui */}
+                             </div>
+                           )}
                         </CardContent>
                     </Card>
                 </div>
@@ -151,7 +303,7 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
                         <CardHeader>
                              <CardTitle>Ações</CardTitle>
                         </CardHeader>
-                        <CardContent className="flex flex-col space-y-2">
+                        <CardContent className="flex flex-col space-y-2 pt-6">
                            <Button>Salvar Alterações</Button>
                            <Button variant="secondary">Publicar Curso</Button>
                         </CardContent>
@@ -160,7 +312,7 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
                         <CardHeader>
                             <CardTitle>Imagem de Capa</CardTitle>
                         </CardHeader>
-                        <CardContent className="space-y-4">
+                        <CardContent className="space-y-4 pt-6">
                            <div className="aspect-video bg-muted rounded-lg flex items-center justify-center">
                              <p className="text-sm text-muted-foreground">Prévia da imagem</p>
                            </div>
@@ -175,3 +327,5 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
         </div>
     );
 }
+
+    
