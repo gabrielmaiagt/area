@@ -59,6 +59,7 @@ type Course = {
     students: number;
     createdAt: string;
     imageId: string;
+    description: string;
 }
 
 function AddCourseDialog({ onCourseAdded }: { onCourseAdded: () => void }) {
@@ -81,6 +82,7 @@ function AddCourseDialog({ onCourseAdded }: { onCourseAdded: () => void }) {
         try {
             await addDoc(collection(db, "courses"), {
                 title,
+                description: "Adicione uma descrição detalhada para o seu curso.",
                 status: "Rascunho",
                 students: 0,
                 createdAt: new Date().toISOString(),
@@ -141,6 +143,97 @@ function AddCourseDialog({ onCourseAdded }: { onCourseAdded: () => void }) {
     );
 }
 
+function CourseRow({ course, onDelete }: { course: Course, onDelete: (id: string) => void }) {
+    const image = PlaceHolderImages.find(img => img.id === course.imageId);
+    return (
+        <TableRow>
+            <TableCell>
+                <div className="flex items-center gap-4">
+                    {image && (
+                        <NextImage 
+                            src={image.imageUrl} 
+                            alt={image.description}
+                            width={120}
+                            height={68}
+                            className="rounded-md object-cover hidden sm:block aspect-video"
+                        />
+                    )}
+                    <div className="space-y-1">
+                        <Link href={`/admin/courses/${course.id}/edit`} className="font-semibold hover:underline">{course.title}</Link>
+                        <p className="text-xs text-muted-foreground hidden lg:block line-clamp-2">{course.description}</p>
+                    </div>
+                </div>
+            </TableCell>
+            <TableCell>
+                <Badge 
+                    variant={course.status === 'Publicado' ? 'default' : 'secondary'} 
+                    className={cn(
+                        course.status === 'Publicado' && 'bg-green-100 text-green-800 border-green-200 dark:bg-green-900/40 dark:text-green-300 dark:border-green-700',
+                        course.status === 'Rascunho' && 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-700'
+                    )}
+                >
+                    {course.status}
+                </Badge>
+            </TableCell>
+            <TableCell className="hidden md:table-cell">{course.students.toLocaleString()}</TableCell>
+            <TableCell className="hidden lg:table-cell">{course.createdAt}</TableCell>
+            <TableCell>
+                <AlertDialog>
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button aria-haspopup="true" size="icon" variant="ghost">
+                                <MoreHorizontal className="h-4 w-4" />
+                                <span className="sr-only">Alternar menu</span>
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                            <DropdownMenuItem asChild>
+                                <Link href={`/admin/courses/${course.id}/edit`}>Editar</Link>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem>Ver Alunos</DropdownMenuItem>
+                             <AlertDialogTrigger asChild>
+                                <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive">Excluir</DropdownMenuItem>
+                            </AlertDialogTrigger>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                     <AlertDialogContent>
+                        <AlertDialogHeader>
+                        <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Essa ação não pode ser desfeita. Isso excluirá permanentemente o curso e todos os seus módulos e aulas.
+                        </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction onClick={() => onDelete(course.id)} className="bg-destructive hover:bg-destructive/90">Excluir</AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+            </TableCell>
+        </TableRow>
+    );
+}
+
+function CourseRowSkeleton() {
+    return (
+        <TableRow>
+            <TableCell>
+                <div className="flex items-center gap-4">
+                    <Skeleton className="h-[68px] w-[120px] rounded-md hidden sm:block" />
+                    <div className="space-y-2">
+                        <Skeleton className="h-5 w-48" />
+                        <Skeleton className="h-4 w-64 hidden lg:block" />
+                    </div>
+                </div>
+            </TableCell>
+            <TableCell><Skeleton className="h-6 w-24 rounded-full" /></TableCell>
+            <TableCell className="hidden md:table-cell"><Skeleton className="h-4 w-12" /></TableCell>
+            <TableCell className="hidden lg:table-cell"><Skeleton className="h-4 w-24" /></TableCell>
+            <TableCell><Skeleton className="h-8 w-8" /></TableCell>
+        </TableRow>
+    )
+}
+
 export default function AdminCoursesPage() {
     const [courses, setCourses] = useState<Course[]>([]);
     const [loading, setLoading] = useState(true);
@@ -159,6 +252,7 @@ export default function AdminCoursesPage() {
                 return {
                     id: doc.id,
                     title: data.title,
+                    description: data.description,
                     status: data.status || "Rascunho",
                     students: data.students || 0,
                     createdAt: date.toLocaleDateString('pt-BR'),
@@ -204,7 +298,7 @@ export default function AdminCoursesPage() {
     };
 
     return (
-        <div className="space-y-4">
+        <div className="space-y-6">
              <div className="flex justify-between items-center">
                 <div>
                     <h1 className="text-2xl font-bold">Gerenciamento de Cursos</h1>
@@ -216,22 +310,22 @@ export default function AdminCoursesPage() {
             </div>
 
             {error && (
-                 <Card className="w-full">
+                 <Card className="w-full bg-destructive/10 border-destructive/30">
                     <CardHeader>
-                        <CardTitle>Erro de Acesso</CardTitle>
-                        <CardDescription>Não foi possível carregar a lista de cursos.</CardDescription>
+                        <CardTitle className="text-destructive">Erro de Acesso</CardTitle>
+                        <CardDescription className="text-destructive/90">Não foi possível carregar a lista de cursos.</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <p className="text-destructive">{error}</p>
+                        <p className="text-sm text-destructive">{error}</p>
                     </CardContent>
                 </Card>
             )}
 
-             <div className="border rounded-lg">
+             <Card>
                 <Table>
                     <TableHeader>
                         <TableRow>
-                            <TableHead>Curso</TableHead>
+                            <TableHead className="w-[50%]">Curso</TableHead>
                             <TableHead>Status</TableHead>
                             <TableHead className="hidden md:table-cell">Alunos</TableHead>
                             <TableHead className="hidden lg:table-cell">Criado em</TableHead>
@@ -242,82 +336,11 @@ export default function AdminCoursesPage() {
                     </TableHeader>
                     <TableBody>
                         {loading ? (
-                            Array.from({ length: 3 }).map((_, i) => (
-                                <TableRow key={i}>
-                                    <TableCell>
-                                        <div className="flex items-center gap-3">
-                                            <Skeleton className="h-14 w-24 rounded-md hidden sm:block" />
-                                            <Skeleton className="h-4 w-48" />
-                                        </div>
-                                    </TableCell>
-                                    <TableCell><Skeleton className="h-6 w-24 rounded-full" /></TableCell>
-                                    <TableCell className="hidden md:table-cell"><Skeleton className="h-4 w-12" /></TableCell>
-                                    <TableCell className="hidden lg:table-cell"><Skeleton className="h-4 w-24" /></TableCell>
-                                    <TableCell><Skeleton className="h-8 w-8" /></TableCell>
-                                </TableRow>
-                            ))
+                            Array.from({ length: 3 }).map((_, i) => <CourseRowSkeleton key={i} />)
                         ) : (
-                            courses.map((course) => {
-                                const image = PlaceHolderImages.find(img => img.id === course.imageId);
-                                return (
-                                    <TableRow key={course.id}>
-                                        <TableCell>
-                                            <div className="flex items-center gap-3">
-                                                {image && (
-                                                    <NextImage 
-                                                        src={image.imageUrl} 
-                                                        alt={image.description}
-                                                        width={100}
-                                                        height={56}
-                                                        className="rounded-md object-cover hidden sm:block"
-                                                    />
-                                                )}
-                                                <span className="font-medium">{course.title}</span>
-                                            </div>
-                                        </TableCell>
-                                        <TableCell>
-                                            <Badge variant={course.status === 'Publicado' ? 'default' : 'secondary'} className={course.status === 'Publicado' ? 'bg-green-500/20 text-green-700 border-green-400' : ''}>
-                                                {course.status}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell className="hidden md:table-cell">{course.students.toLocaleString()}</TableCell>
-                                        <TableCell className="hidden lg:table-cell">{course.createdAt}</TableCell>
-                                        <TableCell>
-                                            <AlertDialog>
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger asChild>
-                                                        <Button aria-haspopup="true" size="icon" variant="ghost">
-                                                            <MoreHorizontal className="h-4 w-4" />
-                                                            <span className="sr-only">Alternar menu</span>
-                                                        </Button>
-                                                    </DropdownMenuTrigger>
-                                                    <DropdownMenuContent align="end">
-                                                        <DropdownMenuItem asChild>
-                                                            <Link href={`/admin/courses/${course.id}/edit`}>Editar</Link>
-                                                        </DropdownMenuItem>
-                                                        <DropdownMenuItem>Ver Alunos</DropdownMenuItem>
-                                                         <AlertDialogTrigger asChild>
-                                                            <DropdownMenuItem className="text-destructive">Excluir</DropdownMenuItem>
-                                                        </AlertDialogTrigger>
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
-                                                 <AlertDialogContent>
-                                                    <AlertDialogHeader>
-                                                    <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
-                                                    <AlertDialogDescription>
-                                                        Essa ação não pode ser desfeita. Isso excluirá permanentemente o curso e todos os seus módulos e aulas.
-                                                    </AlertDialogDescription>
-                                                    </AlertDialogHeader>
-                                                    <AlertDialogFooter>
-                                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={() => handleDeleteCourse(course.id)} className="bg-destructive hover:bg-destructive/90">Excluir</AlertDialogAction>
-                                                    </AlertDialogFooter>
-                                                </AlertDialogContent>
-                                            </AlertDialog>
-                                        </TableCell>
-                                    </TableRow>
-                                );
-                            })
+                            courses.map((course) => (
+                                <CourseRow key={course.id} course={course} onDelete={handleDeleteCourse} />
+                            ))
                         )}
                         {!loading && courses.length === 0 && !error && (
                             <TableRow>
@@ -328,9 +351,7 @@ export default function AdminCoursesPage() {
                         )}
                     </TableBody>
                 </Table>
-            </div>
+            </Card>
         </div>
     );
 }
-
-    
