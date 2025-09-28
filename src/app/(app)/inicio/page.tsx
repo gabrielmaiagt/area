@@ -8,11 +8,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { Heart, MessageCircle, Bookmark, Image as ImageIcon, Send } from "lucide-react";
 import NextImage from "next/image";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
+import Link from "next/link";
 
 const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar-40');
 const avatar1 = PlaceHolderImages.find(img => img.id === 'avatar1');
 const avatar2 = PlaceHolderImages.find(img => img.id === 'avatar2');
 const post1Image = PlaceHolderImages.find(img => img.id === 'post1');
+const promoBanner = PlaceHolderImages.find(img => img.id === 'promo-banner');
 
 const posts = [
   {
@@ -119,13 +121,30 @@ function PostCard({ post }: { post: (typeof posts)[0] }) {
 
 export default function FeedPage() {
   return (
-    <div className="max-w-2xl mx-auto">
-        <PostComposer />
-        <div>
-            {posts.map((post) => (
-                <PostCard key={post.id} post={post} />
-            ))}
+    <div>
+      {promoBanner && (
+        <div className="-mx-4 sm:-mx-6 lg:-mx-8 -mt-4 sm:-mt-6 lg:-mt-8 mb-6">
+          <Link href="/cursos" className="block w-full h-auto shadow-lg hover:shadow-xl transition-shadow duration-300">
+            <NextImage
+                src={promoBanner.imageUrl}
+                alt={promoBanner.description}
+                width={1920}
+                height={512}
+                className="w-full h-auto max-h-[40vh] md:max-h-[50vh] object-cover"
+                data-ai-hint={promoBanner.imageHint}
+                priority
+            />
+          </Link>
         </div>
+      )}
+      <div className="max-w-2xl mx-auto">
+          <PostComposer />
+          <div>
+              {posts.map((post) => (
+                  <PostCard key={post.id} post={post} />
+              ))}
+          </div>
+      </div>
     </div>
   );
 }
