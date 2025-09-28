@@ -1,24 +1,41 @@
 
 "use client"
 
-import { सuspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { collection, query, where, getDocs } from "firebase/firestore";
+import { collection, query, where, getDocs, orderBy } from "firebase/firestore";
 import { db } from "@/lib/firebase";
-import {
-  Card,
-  CardContent,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import NextImage from "next/image";
 import Link from "next/link";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { User, Book, MessageSquare } from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
+import { ptBR } from "date-fns/locale";
 
 type Course = {
     id: string;
     title: string;
     description: string;
     imageId: string;
+}
+
+type UserResult = {
+    id: string;
+    name: string;
+    avatarId: string;
+    avatarUrl?: string;
+}
+
+type Thread = {
+    id: string;
+    title: string;
+    categoryName: string;
+    categoryId: string;
+    createdAt: any;
 }
 
 function CourseCard({ course }: { course: Course }) {
@@ -47,86 +64,195 @@ function CourseCard({ course }: { course: Course }) {
   );
 }
 
-function CourseCardSkeleton() {
+function UserCard({ user }: { user: UserResult }) {
+    const avatar = user.avatarUrl ? { imageUrl: user.avatarUrl } : PlaceHolderImages.find(img => img.id === user.avatarId);
     return (
-        <Card className="rounded-2xl overflow-hidden">
-            <Skeleton className="w-full aspect-[16/9]" />
-            <CardContent className="p-4 space-y-2">
-                <Skeleton className="h-6 w-3/4" />
-                <Skeleton className="h-4 w-full" />
-                 <Skeleton className="h-4 w-1/2" />
-            </CardContent>
-        </Card>
+        <Link href={`/perfil/${user.id}`} className="block group">
+            <Card className="p-4 flex items-center gap-4 hover:bg-accent/50 transition-colors">
+                <Avatar className="h-12 w-12">
+                    <AvatarImage src={avatar?.imageUrl} />
+                    <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+                </Avatar>
+                <p className="font-semibold group-hover:text-primary">{user.name}</p>
+            </Card>
+        </Link>
     )
 }
+
+function ThreadCard({ thread }: { thread: Thread }) {
+    const formattedDate = thread.createdAt?.toDate ? formatDistanceToNow(thread.createdAt.toDate(), { addSuffix: true, locale: ptBR }) : '';
+    return (
+        <Link href={`/forum/${thread.categoryId}/${thread.id}`} className="block group">
+             <Card className="p-4 hover:bg-accent/50 transition-colors">
+                <h3 className="font-semibold group-hover:text-primary">{thread.title}</h3>
+                <p className="text-sm text-muted-foreground">
+                    em <span className="font-medium">{thread.categoryName}</span> - {formattedDate}
+                </p>
+            </Card>
+        </Link>
+    )
+}
+
+function ResultSkeleton() {
+    return <Skeleton className="h-24 w-full" />
+}
+
 
 function SearchResults() {
   const searchParams = useSearchParams();
   const searchQuery = searchParams.get('q');
+  
   const [courses, setCourses] = useState<Course[]>([]);
+  const [users, setUsers] = useState<UserResult[]>([]);
+  const [threads, setThreads] = useState<Thread[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchCourses = async () => {
+    const performSearch = async () => {
       if (!searchQuery) {
         setLoading(false);
         return;
       }
       setLoading(true);
+
       try {
-        const coursesCollection = collection(db, "courses");
-        const q = query(
-            coursesCollection, 
+        const lowerCaseQuery = searchQuery.toLowerCase();
+        
+        // In a real app, this would be a single call to a dedicated search service (e.g., Algolia, Typesense).
+        // Here, we simulate it with multiple Firestore queries. This approach is not scalable or efficient for production.
+        // It also doesn't support full-text search, only prefix matching.
+
+        // Search Courses
+        const coursesQuery = query(
+            collection(db, "courses"), 
             where("status", "==", "Publicado"),
             where("title", ">=", searchQuery),
             where("title", "<=", searchQuery + '\uf8ff')
         );
         
-        // This is a simple text search. For more advanced search, a dedicated search service like Algolia is recommended.
-        const coursesSnapshot = await getDocs(q);
-        const coursesList = coursesSnapshot.docs.map(doc => {
+        // Search Users
+        const usersQuery = query(
+            collection(db, "users"),
+            where("name", ">=", searchQuery),
+            where("name", "<=", searchQuery + '\uf8ff')
+        );
+        
+        // Search Threads
+        const threadsQuery = query(
+            collection(db, "forum_threads"),
+            where("title", ">=", searchQuery),
+            where("title", "<=", searchQuery + '\uf8ff')
+        );
+
+        const [coursesSnapshot, usersSnapshot, threadsSnapshot] = await Promise.all([
+            getDocs(coursesQuery),
+            getDocs(usersQuery),
+            getDocs(threadsQuery),
+        ]);
+
+        const coursesList = coursesSnapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        } as Course));
+        
+        const usersList = usersSnapshot.docs.map(doc => ({
+            id: doc.id,
+            ...doc.data()
+        } as UserResult));
+
+        const categoriesCache: Record<string, string> = {};
+        const threadsList = await Promise.all(threadsSnapshot.docs.map(async (doc) => {
             const data = doc.data();
-            return {
-                id: doc.id,
-                title: data.title || "Curso sem título",
-                description: data.description || "Sem descrição.",
-                imageId: data.imageId || "course-react",
-            } as Course;
-        });
+            let categoryName = "Categoria";
+            if (data.categoryId) {
+                if(categoriesCache[data.categoryId]) {
+                    categoryName = categoriesCache[data.categoryId];
+                } else {
+                    const catRef = (doc(db, "forum_categories", data.categoryId));
+                    const catSnap = await getDoc(catRef);
+                    if (catSnap.exists()) {
+                        categoryName = catSnap.data().name;
+                        categoriesCache[data.categoryId] = categoryName;
+                    }
+                }
+            }
+            return { id: doc.id, categoryName, ...data } as Thread;
+        }));
+
         setCourses(coursesList);
+        setUsers(usersList);
+        setThreads(threadsList);
+
       } catch (error) {
-        console.error("Error searching courses:", error);
+        console.error("Error searching:", error);
       } finally {
         setLoading(false);
       }
     };
-    fetchCourses();
+    performSearch();
   }, [searchQuery]);
+
+  const noResults = !loading && courses.length === 0 && users.length === 0 && threads.length === 0;
 
   return (
     <div>
       <h1 className="text-3xl font-bold">Resultados da Pesquisa</h1>
       <p className="text-muted-foreground mt-2">
-        Mostrando resultados para: <span className="font-semibold text-primary">{searchQuery}</span>
+        {searchQuery ? <>Mostrando resultados para: <span className="font-semibold text-primary">{searchQuery}</span></> : "Por favor, digite um termo para pesquisar."}
       </p>
-      
-      {loading ? (
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-                <CourseCardSkeleton key={i} />
-            ))}
-        </div>
-      ) : courses.length > 0 ? (
-         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {courses.map((course) => (
-              <CourseCard key={course.id} course={course} />
-            ))}
-        </div>
-      ) : (
-        <div className="mt-8 text-center border-2 border-dashed rounded-2xl p-12">
-            <p className="text-muted-foreground">Nenhum curso encontrado para sua busca.</p>
+
+      {noResults ? (
+         <div className="mt-8 text-center border-2 border-dashed rounded-2xl p-12">
+            <p className="text-muted-foreground">Nenhum resultado encontrado para sua busca.</p>
             <p className="text-sm text-muted-foreground">Tente um termo de busca diferente.</p>
         </div>
+      ) : (
+        <Tabs defaultValue="courses" className="mt-8">
+            <TabsList>
+                <TabsTrigger value="courses" disabled={loading || courses.length === 0}>
+                    <Book className="mr-2 h-4 w-4" /> Cursos ({courses.length})
+                </TabsTrigger>
+                <TabsTrigger value="users" disabled={loading || users.length === 0}>
+                    <User className="mr-2 h-4 w-4" /> Usuários ({users.length})
+                </TabsTrigger>
+                 <TabsTrigger value="threads" disabled={loading || threads.length === 0}>
+                    <MessageSquare className="mr-2 h-4 w-4" /> Tópicos ({threads.length})
+                </TabsTrigger>
+            </TabsList>
+            <TabsContent value="courses">
+                 {loading ? (
+                    <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                        {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-64"/>)}
+                    </div>
+                ) : courses.length > 0 ? (
+                    <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                        {courses.map((course) => <CourseCard key={course.id} course={course} />)}
+                    </div>
+                ) : null}
+            </TabsContent>
+            <TabsContent value="users">
+                {loading ? (
+                     <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        {Array.from({ length: 3 }).map((_, i) => <ResultSkeleton key={i} />)}
+                    </div>
+                ) : users.length > 0 ? (
+                    <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        {users.map((user) => <UserCard key={user.id} user={user} />)}
+                    </div>
+                ) : null}
+            </TabsContent>
+            <TabsContent value="threads">
+                {loading ? (
+                     <div className="mt-6 space-y-4">
+                        {Array.from({ length: 3 }).map((_, i) => <ResultSkeleton key={i} />)}
+                    </div>
+                ) : threads.length > 0 ? (
+                     <div className="mt-6 space-y-4">
+                        {threads.map((thread) => <ThreadCard key={thread.id} thread={thread} />)}
+                    </div>
+                ) : null}
+            </TabsContent>
+        </Tabs>
       )}
     </div>
   );
@@ -139,3 +265,5 @@ export default function SearchPage() {
         </Suspense>
     )
 }
+
+    
