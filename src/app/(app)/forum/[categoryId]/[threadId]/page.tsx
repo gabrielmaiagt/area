@@ -187,40 +187,34 @@ function ReplyComposer({ threadId, categoryId, onReplyAdded }: { threadId: strin
 }
 
 export default function ThreadPage({ params }: { params: { categoryId: string, threadId: string } }) {
-    const [threadId, setThreadId] = useState<string | null>(null);
-    const [categoryId, setCategoryId] = useState<string | null>(null);
+    const { categoryId, threadId } = params;
     const [thread, setThread] = useState<Thread | null>(null);
     const [posts, setPosts] = useState<Post[]>([]);
     const [category, setCategory] = useState<Category | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    useEffect(() => {
-        if (params.threadId) setThreadId(params.threadId);
-        if (params.categoryId) setCategoryId(params.categoryId);
-    }, [params]);
-
     const fetchData = async () => {
-        if (!threadId) return;
+        if (!threadId || !categoryId) return;
         setLoading(true);
+        setError(null);
         try {
             // Fetch thread
             const threadRef = doc(db, "forum_threads", threadId);
             const threadSnap = await getDoc(threadRef);
             if (!threadSnap.exists()) {
                 setError("Tópico não encontrado.");
+                setLoading(false);
                 return;
             }
             const threadData = { id: threadSnap.id, ...threadSnap.data() } as Thread;
             setThread(threadData);
 
              // Fetch category
-            if(categoryId) {
-                const categoryRef = doc(db, "forum_categories", categoryId);
-                const categorySnap = await getDoc(categoryRef);
-                if(categorySnap.exists()) {
-                    setCategory({ id: categorySnap.id, ...categorySnap.data() } as Category);
-                }
+            const categoryRef = doc(db, "forum_categories", categoryId);
+            const categorySnap = await getDoc(categoryRef);
+            if(categorySnap.exists()) {
+                setCategory({ id: categorySnap.id, ...categorySnap.data() } as Category);
             }
 
             // Fetch posts

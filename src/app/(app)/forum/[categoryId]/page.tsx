@@ -56,23 +56,18 @@ function ThreadSkeleton() {
 }
 
 export default function ForumCategoryPage({ params }: { params: { categoryId: string } }) {
-    const [categoryId, setCategoryId] = useState<string | null>(null);
+    const { categoryId } = params;
     const [category, setCategory] = useState<Category | null>(null);
     const [threads, setThreads] = useState<Thread[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-        if (params.categoryId) {
-            setCategoryId(params.categoryId);
-        }
-    }, [params]);
-
-    useEffect(() => {
         if (!categoryId) return;
 
         const fetchCategoryAndThreads = async () => {
             setLoading(true);
+            setError(null);
             try {
                 // Fetch category details
                 const categoryRef = doc(db, "forum_categories", categoryId);
