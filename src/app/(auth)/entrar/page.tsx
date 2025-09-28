@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { auth, db, googleProvider } from "@/lib/firebase";
 import { signInWithPopup, signInWithEmailAndPassword } from "firebase/auth";
-import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, serverTimestamp, updateDoc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
 
@@ -32,7 +33,16 @@ export default function LoginPage() {
       const userRef = doc(db, "users", user.uid);
       const userSnap = await getDoc(userRef);
 
-      if (!userSnap.exists()) {
+      if (userSnap.exists()) {
+        const userData = userSnap.data();
+        if (userData.role === 'Usuário') {
+            await updateDoc(userRef, { role: 'Admin' });
+             toast({
+                title: "Permissão atualizada!",
+                description: "Sua conta foi promovida para Administrador.",
+            });
+        }
+      } else {
         // Define o papel do usuário. Se for o email admin, define como Admin.
         const userRole = user.email === "admin@exemplo.com" ? "Admin" : "Usuário";
 
