@@ -1,23 +1,14 @@
-import {
-  SidebarProvider,
-  Sidebar,
-  SidebarInset,
-} from "@/components/ui/sidebar";
 import { Header } from "@/components/layout/header";
-import { MainSidebar } from "@/components/layout/main-sidebar";
+import { MainNav } from "@/components/layout/main-nav";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
-    <SidebarProvider>
-      <Sidebar>
-        <MainSidebar />
-      </Sidebar>
-      <SidebarInset>
-        <Header />
-        <main className="p-4 sm:p-6 lg:p-8">
-            {children}
-        </main>
-      </SidebarInset>
-    </SidebarProvider>
+    <div className="min-h-screen flex flex-col">
+      <Header />
+      <MainNav />
+      <main className="flex-1 p-4 sm:p-6 lg:p-8 mt-16 sm:mt-24">
+          {children}
+      </main>
+    </div>
   );
 }
