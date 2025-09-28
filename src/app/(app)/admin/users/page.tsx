@@ -174,9 +174,11 @@ function EditUserDialog({ user, onUserUpdated, isOpen, setIsOpen }: { user: User
     const { toast } = useToast();
 
     useEffect(() => {
-        setName(user.name);
-        setRole(user.role);
-    }, [user]);
+        if (isOpen) {
+            setName(user.name);
+            setRole(user.role);
+        }
+    }, [user, isOpen]);
 
     const handleEditUser = async () => {
         if (!name) {
