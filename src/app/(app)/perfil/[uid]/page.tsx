@@ -87,7 +87,7 @@ function ProfileSkeleton() {
 
 
 export default function ProfilePage({ params }: { params: { uid: string } }) {
-    const [uid, setUid] = useState<string | null>(null);
+    const { uid } = params;
     const [user, setUser] = useState<UserProfile | null>(null);
     const [posts, setPosts] = useState<Post[]>([]);
     const [loading, setLoading] = useState(true);
@@ -98,12 +98,6 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
     // This is a placeholder for the current authenticated user's ID
     const currentUserId = '12345-placeholder';
     const isOwnProfile = uid === currentUserId;
-
-    useEffect(() => {
-        if (params.uid) {
-            setUid(params.uid);
-        }
-    }, [params]);
 
     useEffect(() => {
         if (!uid) return;
@@ -341,4 +335,6 @@ function ActivityTabContent({ loading, posts, currentUserId, emptyMessage }: { l
         </div>
     )
 }
+    
+
     
