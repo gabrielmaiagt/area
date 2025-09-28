@@ -20,6 +20,7 @@ import { signInWithPopup, signInWithEmailAndPassword } from "firebase/auth";
 import { doc, getDoc, setDoc, serverTimestamp, updateDoc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { useState } from "react";
+import { FcGoogle } from "react-icons/fc";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -110,7 +111,7 @@ export default function LoginPage() {
       <CardContent className="space-y-4">
         <div className="grid grid-cols-1 gap-2">
             <Button variant="outline" className="w-full" onClick={handleGoogleLogin} disabled={isLoggingIn}>
-            <Icons.google className="mr-2 h-4 w-4" />
+            <FcGoogle className="mr-2 h-4 w-4" />
             Entrar com Google
             </Button>
         </div>
