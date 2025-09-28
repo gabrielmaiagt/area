@@ -56,11 +56,18 @@ function ThreadSkeleton() {
 }
 
 export default function ForumCategoryPage({ params }: { params: { categoryId: string } }) {
-    const { categoryId } = params;
+    const [categoryId, setCategoryId] = useState<string | null>(null);
     const [category, setCategory] = useState<Category | null>(null);
     const [threads, setThreads] = useState<Thread[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (params.categoryId) {
+            setCategoryId(params.categoryId as string);
+        }
+    }, [params]);
+
 
     useEffect(() => {
         if (!categoryId) return;
@@ -143,7 +150,7 @@ export default function ForumCategoryPage({ params }: { params: { categoryId: st
                     <p className="text-muted-foreground mt-2">Veja os tópicos mais recentes nesta categoria.</p>
                 </div>
                  <Button asChild>
-                   <Link href={`/forum/novo-topico?category=${categoryId}`}>
+                   <Link href={categoryId ? `/forum/novo-topico?category=${categoryId}` : '/forum/novo-topico'}>
                      <PlusCircle className="mr-2 h-4 w-4" />
                      Criar Novo Tópico
                    </Link>

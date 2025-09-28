@@ -187,12 +187,19 @@ function ReplyComposer({ threadId, categoryId, onReplyAdded }: { threadId: strin
 }
 
 export default function ThreadPage({ params }: { params: { categoryId: string, threadId: string } }) {
-    const { categoryId, threadId } = params;
+    const [categoryId, setCategoryId] = useState<string | null>(null);
+    const [threadId, setThreadId] = useState<string | null>(null);
     const [thread, setThread] = useState<Thread | null>(null);
     const [posts, setPosts] = useState<Post[]>([]);
     const [category, setCategory] = useState<Category | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (params.categoryId) setCategoryId(params.categoryId as string);
+        if (params.threadId) setThreadId(params.threadId as string);
+    }, [params]);
+
 
     const fetchData = async () => {
         if (!threadId || !categoryId) return;
@@ -266,7 +273,7 @@ export default function ThreadPage({ params }: { params: { categoryId: string, t
         return <div className="text-center py-16 text-destructive">{error}</div>;
     }
 
-    if (!thread) return null;
+    if (!thread || !categoryId) return null;
     
     const mainPost: Post = { 
         id: thread.id, 
