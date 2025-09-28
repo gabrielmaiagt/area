@@ -15,15 +15,16 @@ import Link from "next/link";
 import { Input } from "../ui/input";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Icons } from "../icons";
+import { MainNav } from "./main-nav";
 
 export function Header() {
   const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar-32');
 
   return (
     <header className="fixed top-0 z-40 w-full border-b bg-background/95 backdrop-blur-sm">
-      <div className="container flex h-16 items-center px-4 sm:px-6">
+      <div className="container flex h-16 items-center px-4 sm:px-6 relative">
         {/* Left Section - Logo */}
-        <div className="flex-1 flex justify-start">
+        <div className="flex items-center gap-2.5">
             <Link href="/inicio" className="flex items-center gap-2.5">
                 <Icons.logo className="w-7 h-7 text-primary" />
                 <span className="text-xl font-bold tracking-tight hidden sm:inline-block">Fluxo de Páginas</span>
@@ -31,10 +32,12 @@ export function Header() {
         </div>
 
         {/* Center Section - Main Navigation (Desktop only) */}
-        {/* This is now handled in app-shell.tsx to avoid duplication */}
+        <div className="hidden sm:flex flex-1 justify-center">
+            <MainNav />
+        </div>
         
         {/* Right Section - Search & User Menu */}
-        <div className="flex-1 flex items-center justify-end gap-1 sm:gap-2">
+        <div className="flex flex-1 items-center justify-end gap-1 sm:gap-2">
             <div className="relative">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input

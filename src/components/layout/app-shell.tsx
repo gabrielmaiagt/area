@@ -27,8 +27,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
           {children}
       </main>
-      {/* MainNav is now here to be at bottom on mobile and top on desktop */}
-      <MainNav />
+      {/* Mobile nav bar at the bottom */}
+      <div className="sm:hidden">
+        <MainNav />
+      </div>
     </div>
   );
 }
