@@ -213,7 +213,7 @@ export default function MyCoursesPage() {
                         <DropdownMenuRadioGroup value={statusFilter} onValueChange={setStatusFilter}>
                             <DropdownMenuRadioItem value="all">Todos</DropdownMenuRadioItem>
                             <DropdownMenuRadioItem value="active">Ativos</DropdownMenuRadioItem>
-                            <DropdownMenuRadioItem value="completed">Concluídos</dbtable-cellropdownMenuRadioItem>
+                            <DropdownMenuRadioItem value="completed">Concluídos</DropdownMenuRadioItem>
                         </DropdownMenuRadioGroup>
                     </DropdownMenuContent>
                 </DropdownMenu>
