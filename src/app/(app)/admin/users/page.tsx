@@ -61,6 +61,7 @@ type User = {
     status: "Ativo" | "Inativo";
     createdAt: string;
     avatarUrl?: string;
+    password?: string;
 }
 
 function AddUserDialog({ onUserAdded }: { onUserAdded: () => void }) {
@@ -171,33 +172,45 @@ function AddUserDialog({ onUserAdded }: { onUserAdded: () => void }) {
 
 function EditUserDialog({ user, onUserUpdated, isOpen, setIsOpen }: { user: User; onUserUpdated: () => void; isOpen: boolean; setIsOpen: (isOpen: boolean) => void; }) {
     const [name, setName] = useState(user.name);
-    const [role, setRole] = useState<User['role']>(user.role);
     const [username, setUsername] = useState(user.username);
+    const [email, setEmail] = useState(user.email);
+    const [password, setPassword] = useState("");
     const [isSaving, setIsSaving] = useState(false);
     const { toast } = useToast();
 
     useEffect(() => {
         if (isOpen) {
             setName(user.name);
-            setRole(user.role);
             setUsername(user.username);
+            setEmail(user.email);
+            setPassword(""); // Clear password field for security
         }
     }, [user, isOpen]);
 
     const handleEditUser = async () => {
-        if (!name || !username) {
-            toast({ variant: "destructive", title: "O nome e o usuário não podem ficar em branco." });
+        if (!name || !username || !email) {
+            toast({ variant: "destructive", title: "Campos obrigatórios", description: "Nome, usuário e e-mail não podem ficar em branco." });
             return;
         }
 
         setIsSaving(true);
         try {
             const userRef = doc(db, "users", user.id);
-            await updateDoc(userRef, {
+            
+            const dataToUpdate: {name: string, username: string, email: string, password?: string} = {
                 name,
                 username,
-                role,
-            });
+                email,
+            };
+
+            if (password) {
+                // WARNING: Storing passwords in plaintext is insecure.
+                // This should be handled by a secure authentication system.
+                dataToUpdate.password = password;
+            }
+
+            await updateDoc(userRef, dataToUpdate);
+
             toast({ title: "Usuário atualizado!", description: "As informações foram salvas." });
             onUserUpdated();
             setIsOpen(false);
@@ -214,7 +227,7 @@ function EditUserDialog({ user, onUserUpdated, isOpen, setIsOpen }: { user: User
             <DialogContent className="sm:max-w-[425px]">
                 <DialogHeader>
                     <DialogTitle>Editar Usuário</DialogTitle>
-                    <DialogDescription>Altere as informações do usuário.</DialogDescription>
+                    <DialogDescription>Altere as informações do usuário. Deixe a senha em branco para não alterá-la.</DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-4 py-4">
                     <div className="grid grid-cols-4 items-center gap-4">
@@ -227,20 +240,11 @@ function EditUserDialog({ user, onUserUpdated, isOpen, setIsOpen }: { user: User
                     </div>
                      <div className="grid grid-cols-4 items-center gap-4">
                         <Label htmlFor="edit-email" className="text-right">Email</Label>
-                        <Input id="edit-email" value={user.email} className="col-span-3" disabled />
+                        <Input id="edit-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="col-span-3" />
                     </div>
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="edit-role" className="text-right">Função</Label>
-                         <Select value={role} onValueChange={(value) => setRole(value as User['role'])}>
-                            <SelectTrigger className="col-span-3">
-                                <SelectValue placeholder="Selecione a função" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="Usuário">Usuário</SelectItem>
-                                <SelectItem value="Moderador">Moderador</SelectItem>
-                                <SelectItem value="Admin">Admin</SelectItem>
-                            </SelectContent>
-                        </Select>
+                     <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="edit-password" className="text-right">Nova Senha</Label>
+                        <Input id="edit-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="col-span-3" placeholder="Deixe em branco para manter"/>
                     </div>
                 </div>
                 <DialogFooter>
@@ -476,3 +480,5 @@ export default function AdminUsersPage() {
 
     
 }
+
+    
