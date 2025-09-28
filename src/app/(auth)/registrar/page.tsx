@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Icons } from "@/components/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { doc, setDoc } from "firebase/firestore";
+import { doc, setDoc, addDoc, collection } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useToast } from "@/hooks/use-toast";
 
@@ -34,15 +34,8 @@ export default function RegisterPage() {
         try {
             // This is a placeholder for user creation as Auth has been removed.
             // In a real scenario, you'd integrate an auth provider here.
-            // We are using a static UID to ensure the placeholder user exists.
-            const user = {
-                uid: "12345-placeholder", 
-                email: email,
-            };
-
-            // Save user data to Firestore
-            await setDoc(doc(db, "users", user.uid), {
-                uid: user.uid,
+            // We use addDoc to auto-generate a unique ID for the new user.
+            const newUserRef = await addDoc(collection(db, "users"), {
                 name: name,
                 email: email,
                 role: "Usuário", // Default role
@@ -52,6 +45,10 @@ export default function RegisterPage() {
                 likedPosts: [],
                 savedPosts: [],
             });
+            
+            // We can update the document with its own ID if needed for queries.
+            await setDoc(doc(db, "users", newUserRef.id), { uid: newUserRef.id }, { merge: true });
+
 
             // On success, redirect to the feed
             router.push("/inicio");
