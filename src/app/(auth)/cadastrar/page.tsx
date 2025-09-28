@@ -131,7 +131,7 @@ export default function RegisterPage() {
             description: "Sua conta foi criada com sucesso.",
         });
         
-        router.push("/inicio");
+        router.push("/");
 
       } catch (error: any) {
         console.error("Error during registration:", error);

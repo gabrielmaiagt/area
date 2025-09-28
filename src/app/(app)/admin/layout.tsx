@@ -150,7 +150,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     title: "Acesso Negado",
                     description: "Você não tem permissão para acessar o painel de administração.",
                 });
-                router.push('/inicio');
+                router.push('/');
             }
         } catch (error) {
             console.error("Error checking admin role:", error);
@@ -159,7 +159,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 title: "Erro de autenticação",
                 description: "Não foi possível verificar suas permissões.",
             });
-            router.push('/inicio');
+            router.push('/');
         } finally {
             setLoading(false);
         }

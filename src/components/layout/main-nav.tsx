@@ -6,7 +6,7 @@ import { BookOpen, Home, MessageSquare } from "lucide-react";
 
 export function MainNav() {
   const navItems = [
-    { name: "Início", url: "/inicio", icon: Home },
+    { name: "Início", url: "/", icon: Home },
     { name: "Fórum", url: "/forum", icon: MessageSquare },
     { name: "Cursos", url: "/cursos", icon: BookOpen },
   ];

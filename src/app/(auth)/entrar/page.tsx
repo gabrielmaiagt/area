@@ -63,7 +63,7 @@ export default function LoginPage() {
         // A aplicação continuará a usar o '12345-placeholder' como ID do usuário.
         localStorage.setItem("currentUserId", userDoc.id);
 
-        router.push("/inicio");
+        router.push("/");
 
       } catch (error: any) {
         console.error("Error during Firestore login:", error);

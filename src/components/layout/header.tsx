@@ -136,7 +136,7 @@ export function Header() {
       }));
 
       setSearchData([
-          { id: '/inicio', title: 'Início', description: 'Navegar para a página inicial', category: 'Navegação', icon: Home },
+          { id: '/', title: 'Início', description: 'Navegar para a página inicial', category: 'Navegação', icon: Home },
           ...coursesData, 
           ...threadsData, 
           ...usersData,
@@ -161,7 +161,7 @@ export function Header() {
 
           {/* Left Section (Desktop) */}
           <div className="flex items-center gap-2.5 justify-start">
-              <Link href="/inicio" className="flex items-center gap-2.5">
+              <Link href="/" className="flex items-center gap-2.5">
                   { /* eslint-disable-next-line @next/next/no-img-element */ }
                   <img src="https://i.postimg.cc/qRMw2F8T/logo-escura.png" alt="Fluxo de Pagina Logo" className="w-8 h-8 hidden sm:block" />
                   <span className="text-xl font-bold tracking-tight hidden sm:inline-block">Fluxo de Pagina</span>
@@ -264,7 +264,7 @@ export function Header() {
         <div className="sm:hidden flex items-center justify-between w-full gap-4">
             {/* Left Section (Mobile) */}
             <div className="flex items-center">
-                <Link href="/inicio" className="flex items-center">
+                <Link href="/" className="flex items-center">
                      { /* eslint-disable-next-line @next/next/no-img-element */ }
                     <img src="https://i.postimg.cc/qRMw2F8T/logo-escura.png" alt="Fluxo de Pagina Logo" className="h-8 w-8" />
                 </Link>

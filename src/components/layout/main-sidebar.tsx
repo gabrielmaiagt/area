@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -18,7 +19,7 @@ import Link from "next/link";
 import { usePathname } from 'next/navigation';
 
 const menuItems = [
-    { href: '/inicio', label: 'Início', icon: Home, matchExact: false },
+    { href: '/', label: 'Início', icon: Home, matchExact: true },
     { href: '/forum', label: 'Fórum', icon: MessageSquare, matchExact: false },
     { href: '/cursos', label: 'Cursos', icon: BookOpen, matchExact: false },
 ];
@@ -31,14 +32,14 @@ export function MainSidebar() {
       return pathname === href;
     }
     // Adjust for root matching and sub-path matching
-    if (href === '/inicio') return pathname.startsWith('/inicio') || pathname === '/';
+    if (href === '/') return pathname.startsWith('/inicio') || pathname === '/';
     return pathname.startsWith(href);
   };
 
   return (
     <>
       <SidebarHeader>
-        <Link href="/inicio" className="flex items-center gap-2.5">
+        <Link href="/" className="flex items-center gap-2.5">
             <Icons.logo className="w-7 h-7 text-primary" />
             <span className="text-xl font-bold tracking-tight">ConnectEd</span>
         </Link>
