@@ -19,8 +19,9 @@ async function getUserCount() {
     const snapshot = await getCountFromServer(usersCollection);
     return snapshot.data().count;
   } catch (error) {
-    console.error("Error fetching user count:", error);
-    // In case of error (e.g., permissions or collection not found), return a fallback value.
+    // This can happen if the collection 'users' doesn't exist yet,
+    // or if Firestore permissions are not set up correctly.
+    console.error("Error fetching user count (likely collection not found):", error);
     return 0;
   }
 }
