@@ -208,20 +208,7 @@ function LessonContent({ lessonId }: { lessonId: string }) {
 
 
   if (loading) {
-    return (
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr,380px] gap-8">
-            <div className="space-y-6">
-                <Skeleton className="h-10 w-20" />
-                <Skeleton className="h-8 w-3/4" />
-                <Skeleton className="aspect-video w-full rounded-2xl" />
-                <Skeleton className="h-6 w-full" />
-                <Skeleton className="h-6 w-5/6" />
-            </div>
-            <div className="lg:col-start-2">
-                <Skeleton className="h-[500px] w-full rounded-2xl" />
-            </div>
-      </div>
-    );
+    return <LessonContentSkeleton />;
   }
 
   if (error) {
@@ -231,6 +218,10 @@ function LessonContent({ lessonId }: { lessonId: string }) {
   if (!course || !lesson || !courseId) {
       return <div className="text-center py-10 text-muted-foreground">Não foi possível carregar a aula.</div>
   }
+  
+  const isYoutubeVideo = lesson.videoUrl && (lesson.videoUrl.includes('youtube.com') || lesson.videoUrl.includes('youtu.be'));
+  const embedUrl = isYoutubeVideo ? `https://www.youtube.com/embed/${lesson.videoUrl.split('v=')[1]?.split('&')[0] || lesson.videoUrl.split('/').pop()}` : null;
+
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[1fr,380px] gap-8">
@@ -246,11 +237,23 @@ function LessonContent({ lessonId }: { lessonId: string }) {
             <h1 className="text-3xl font-bold tracking-tight">{lesson.title}</h1>
         </div>
         <Card className="aspect-video w-full rounded-2xl overflow-hidden flex items-center justify-center bg-muted">
-          <p className="text-muted-foreground">Player do vídeo da aula aqui</p>
+           {embedUrl ? (
+                <iframe
+                    className="w-full h-full"
+                    src={embedUrl}
+                    title="YouTube video player"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                ></iframe>
+            ) : (
+                <p className="text-muted-foreground text-center px-4">
+                    Nenhum vídeo disponível para esta aula.
+                </p>
+            )}
         </Card>
         <div className="prose dark:prose-invert max-w-none">
             <h2 className="text-xl font-semibold mb-2">Sobre esta aula</h2>
-            <p className="text-muted-foreground">
+            <p className="text-muted-foreground whitespace-pre-wrap">
                 {lesson.description || "O instrutor não adicionou uma descrição para esta aula."}
             </p>
         </div>
