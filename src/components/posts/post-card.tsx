@@ -14,6 +14,7 @@ import { Heart, MessageCircle, Bookmark } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { useRouter } from "next/navigation";
 
 type Post = {
   id: string;
@@ -38,6 +39,7 @@ interface PostCardProps {
 }
 
 export function PostCard({ post, currentUserId }: PostCardProps) {
+  const router = useRouter();
   const [isLiked, setIsLiked] = useState(post.currentUserHasLiked);
   const [isBookmarked, setIsBookmarked] = useState(post.currentUserHasBookmarked);
   const [likeCount, setLikeCount] = useState(post.likes.length);
@@ -95,25 +97,29 @@ export function PostCard({ post, currentUserId }: PostCardProps) {
     }
   };
 
+  const navigateToPost = () => {
+      router.push(`/post/${post.id}`);
+  }
+
   return (
     <Card className="mb-6 rounded-2xl overflow-hidden bg-card/70 backdrop-blur-xl border-border/20">
-      <div className="p-4 sm:p-5">
+      <div className="p-4 sm:p-5 cursor-pointer" onClick={navigateToPost}>
         <div className="flex items-center gap-3">
           <Avatar>
             <AvatarImage src={authorAvatar?.imageUrl} alt={authorAvatar?.description} data-ai-hint={authorAvatar?.imageHint}/>
             <AvatarFallback>{post.author.name.charAt(0)}</AvatarFallback>
           </Avatar>
           <div>
-            <Link href={`/perfil/${post.author.uid}`} className="font-semibold hover:underline">{post.author.name}</Link>
+            <Link href={`/perfil/${post.author.uid}`} className="font-semibold hover:underline" onClick={(e) => e.stopPropagation()}>{post.author.name}</Link>
             <p className="text-sm text-muted-foreground">{formattedDate}</p>
           </div>
         </div>
       </div>
-      <div className="px-4 sm:px-5 pb-2">
+      <div className="px-4 sm:px-5 pb-2 cursor-pointer" onClick={navigateToPost}>
         <p className="text-foreground/90 whitespace-pre-wrap">{post.content}</p>
       </div>
       {postImage && (
-        <div className="px-2 sm:px-4 pt-2 pb-1">
+        <div className="px-2 sm:px-4 pt-2 pb-1 cursor-pointer" onClick={navigateToPost}>
           <NextImage
             src={postImage.imageUrl}
             alt={postImage.description}
