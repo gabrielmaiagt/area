@@ -137,8 +137,8 @@ export default async function AdminDashboardPage() {
     <div className="space-y-6">
       <h1 className="text-3xl font-bold">Painel do Administrador</h1>
       
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <Card>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Card className="rounded-2xl">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
               Total de Usuários
@@ -152,7 +152,7 @@ export default async function AdminDashboardPage() {
             </p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="rounded-2xl">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
               Total de Cursos
@@ -166,7 +166,7 @@ export default async function AdminDashboardPage() {
             </p>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="rounded-2xl">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total de Postagens</CardTitle>
             <MessageSquare className="h-4 w-4 text-muted-foreground" />
@@ -180,8 +180,8 @@ export default async function AdminDashboardPage() {
         </Card>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
-        <Card className="lg:col-span-4">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>Novos Usuários</CardTitle>
             <CardDescription>Gráfico de novos usuários nos últimos 6 meses.</CardDescription>
@@ -191,7 +191,7 @@ export default async function AdminDashboardPage() {
           </CardContent>
         </Card>
         
-        <Card className="lg:col-span-3">
+        <Card className="lg:col-span-1">
           <CardHeader>
             <CardTitle>Inscrições Recentes</CardTitle>
             <CardDescription>
