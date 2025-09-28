@@ -60,7 +60,8 @@ function ProfileSkeleton() {
 }
 
 
-export default function ProfilePage({ params: { uid } }: { params: { uid: string } }) {
+export default function ProfilePage({ params }: { params: { uid: string } }) {
+    const { uid } = params;
     const [user, setUser] = useState<UserProfile | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
