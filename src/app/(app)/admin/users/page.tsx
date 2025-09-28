@@ -22,7 +22,7 @@ import { MoreHorizontal, PlusCircle } from "lucide-react";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
-import { collection, getDocs, orderBy, query, addDoc, deleteDoc, doc } from "firebase/firestore";
+import { collection, getDocs, orderBy, query, addDoc, deleteDoc, doc, updateDoc } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -49,7 +49,9 @@ import {
 
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
 type User = {
     id: string;
@@ -159,6 +161,155 @@ function AddUserDialog({ onUserAdded }: { onUserAdded: () => void }) {
     );
 }
 
+function EditUserDialog({ user, onUserUpdated, isOpen, setIsOpen }: { user: User; onUserUpdated: () => void; isOpen: boolean; setIsOpen: (isOpen: boolean) => void; }) {
+    const [name, setName] = useState(user.name);
+    const [role, setRole] = useState<User['role']>(user.role);
+    const [isSaving, setIsSaving] = useState(false);
+    const { toast } = useToast();
+
+    useEffect(() => {
+        setName(user.name);
+        setRole(user.role);
+    }, [user]);
+
+    const handleEditUser = async () => {
+        if (!name) {
+            toast({ variant: "destructive", title: "O nome não pode ficar em branco." });
+            return;
+        }
+
+        setIsSaving(true);
+        try {
+            const userRef = doc(db, "users", user.id);
+            await updateDoc(userRef, {
+                name,
+                role,
+            });
+            toast({ title: "Usuário atualizado!", description: "As informações foram salvas." });
+            onUserUpdated();
+            setIsOpen(false);
+        } catch (error) {
+            console.error("Error updating user:", error);
+            toast({ variant: "destructive", title: "Erro ao atualizar", description: "Não foi possível salvar as alterações." });
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    return (
+        <Dialog open={isOpen} onOpenChange={setIsOpen}>
+            <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                    <DialogTitle>Editar Usuário</DialogTitle>
+                    <DialogDescription>Altere o nome e a função do usuário.</DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="edit-name" className="text-right">Nome</Label>
+                        <Input id="edit-name" value={name} onChange={(e) => setName(e.target.value)} className="col-span-3" />
+                    </div>
+                     <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="edit-email" className="text-right">Email</Label>
+                        <Input id="edit-email" value={user.email} className="col-span-3" disabled />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="edit-role" className="text-right">Função</Label>
+                         <Select value={role} onValueChange={(value) => setRole(value as User['role'])}>
+                            <SelectTrigger className="col-span-3">
+                                <SelectValue placeholder="Selecione a função" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="Usuário">Usuário</SelectItem>
+                                <SelectItem value="Moderador">Moderador</SelectItem>
+                                <SelectItem value="Admin">Admin</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                </div>
+                <DialogFooter>
+                    <DialogClose asChild>
+                        <Button variant="outline">Cancelar</Button>
+                    </DialogClose>
+                    <Button onClick={handleEditUser} disabled={isSaving}>
+                        {isSaving ? "Salvando..." : "Salvar Alterações"}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+function UserRow({ user, onUserDeleted, onUserUpdated }: { user: User, onUserDeleted: (userId: string) => void, onUserUpdated: () => void }) {
+    const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+    const avatar = PlaceHolderImages.find(img => img.id === user.avatarId);
+    
+    return (
+        <>
+            <TableRow>
+                <TableCell>
+                    <div className="flex items-center gap-3">
+                        <Avatar>
+                            <AvatarImage src={avatar?.imageUrl} />
+                            <AvatarFallback>{user.name ? user.name.charAt(0) : 'U'}</AvatarFallback>
+                        </Avatar>
+                        <span className="font-medium">{user.name}</span>
+                    </div>
+                </TableCell>
+                <TableCell className="hidden md:table-cell">{user.email}</TableCell>
+                <TableCell>
+                    <Badge 
+                        variant={user.role === 'Admin' ? 'destructive' : user.role === 'Moderador' ? 'secondary' : 'outline'}
+                    >
+                        {user.role}
+                    </Badge>
+                </TableCell>
+                <TableCell className="hidden sm:table-cell">
+                    <Badge variant={user.status === 'Ativo' ? 'default' : 'secondary'} className={cn(user.status === 'Ativo' && 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300')}>
+                        {user.status}
+                    </Badge>
+                </TableCell>
+                <TableCell className="hidden lg:table-cell">{user.createdAt}</TableCell>
+                <TableCell>
+                    <AlertDialog>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button aria-haspopup="true" size="icon" variant="ghost">
+                                    <MoreHorizontal className="h-4 w-4" />
+                                    <span className="sr-only">Alternar menu</span>
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuItem onClick={() => setIsEditDialogOpen(true)}>Editar</DropdownMenuItem>
+                                <AlertDialogTrigger asChild>
+                                    <DropdownMenuItem className="text-destructive">Excluir</DropdownMenuItem>
+                                </AlertDialogTrigger>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                            <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                Essa ação não pode ser desfeita. Isso excluirá permanentemente o usuário
+                                e removerá seus dados de nossos servidores.
+                            </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => onUserDeleted(user.id)} className="bg-destructive hover:bg-destructive/90">Excluir</AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
+                </TableCell>
+            </TableRow>
+             <EditUserDialog 
+                user={user}
+                onUserUpdated={onUserUpdated}
+                isOpen={isEditDialogOpen}
+                setIsOpen={setIsEditDialogOpen}
+            />
+        </>
+    )
+}
 
 export default function AdminUsersPage() {
     const [users, setUsers] = useState<User[]>([]);
@@ -276,67 +427,14 @@ export default function AdminUsersPage() {
                                 </TableRow>
                             ))
                         ) : (
-                            users.map((user) => {
-                                const avatar = PlaceHolderImages.find(img => img.id === user.avatarId);
-                                return (
-                                    <TableRow key={user.id}>
-                                        <TableCell>
-                                            <div className="flex items-center gap-3">
-                                                <Avatar>
-                                                    <AvatarImage src={avatar?.imageUrl} />
-                                                    <AvatarFallback>{user.name ? user.name.charAt(0) : 'U'}</AvatarFallback>
-                                                </Avatar>
-                                                <span className="font-medium">{user.name}</span>
-                                            </div>
-                                        </TableCell>
-                                        <TableCell className="hidden md:table-cell">{user.email}</TableCell>
-                                        <TableCell>
-                                            <Badge 
-                                                variant={user.role === 'Admin' ? 'destructive' : user.role === 'Moderador' ? 'secondary' : 'outline'}
-                                            >
-                                                {user.role}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell className="hidden sm:table-cell">
-                                            <Badge variant={user.status === 'Ativo' ? 'default' : 'secondary'} className={user.status === 'Ativo' ? 'bg-green-500/20 text-green-700 border-green-400' : ''}>
-                                                {user.status}
-                                            </Badge>
-                                        </TableCell>
-                                        <TableCell className="hidden lg:table-cell">{user.createdAt}</TableCell>
-                                        <TableCell>
-                                            <AlertDialog>
-                                                <DropdownMenu>
-                                                    <DropdownMenuTrigger asChild>
-                                                        <Button aria-haspopup="true" size="icon" variant="ghost">
-                                                            <MoreHorizontal className="h-4 w-4" />
-                                                            <span className="sr-only">Alternar menu</span>
-                                                        </Button>
-                                                    </DropdownMenuTrigger>
-                                                    <DropdownMenuContent align="end">
-                                                        <DropdownMenuItem>Editar</DropdownMenuItem>
-                                                        <AlertDialogTrigger asChild>
-                                                            <DropdownMenuItem className="text-destructive">Excluir</DropdownMenuItem>
-                                                        </AlertDialogTrigger>
-                                                    </DropdownMenuContent>
-                                                </DropdownMenu>
-                                                <AlertDialogContent>
-                                                    <AlertDialogHeader>
-                                                    <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
-                                                    <AlertDialogDescription>
-                                                        Essa ação não pode ser desfeita. Isso excluirá permanentemente o usuário
-                                                        e removerá seus dados de nossos servidores.
-                                                    </AlertDialogDescription>
-                                                    </AlertDialogHeader>
-                                                    <AlertDialogFooter>
-                                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={() => handleDeleteUser(user.id)} className="bg-destructive hover:bg-destructive/90">Excluir</AlertDialogAction>
-                                                    </AlertDialogFooter>
-                                                </AlertDialogContent>
-                                            </AlertDialog>
-                                        </TableCell>
-                                    </TableRow>
-                                );
-                            })
+                            users.map((user) => (
+                               <UserRow 
+                                    key={user.id} 
+                                    user={user} 
+                                    onUserDeleted={handleDeleteUser} 
+                                    onUserUpdated={fetchUsers} 
+                                />
+                            ))
                         )}
                          {!loading && users.length === 0 && !error && (
                             <TableRow>
@@ -353,4 +451,6 @@ export default function AdminUsersPage() {
 
     
 }
+    
+
     
