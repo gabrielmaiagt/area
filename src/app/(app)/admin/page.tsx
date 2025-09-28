@@ -4,8 +4,8 @@ import { BookOpen, MessageSquare, Users } from "lucide-react";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { NewUsersChart } from "./new-users-chart";
 import { db } from "@/lib/firebase";
-import { collection, getDocs, getCountFromServer, query, orderBy, limit } from "firebase/firestore";
-import { subMonths, format } from 'date-fns';
+import { collection, getDocs, getCountFromServer, query, orderBy, limit, where, Timestamp } from "firebase/firestore";
+import { subMonths, format, startOfMonth, endOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
 async function getAdminDashboardData() {
@@ -14,13 +14,13 @@ async function getAdminDashboardData() {
     const coursesCollection = collection(db, "courses");
     const postsCollection = collection(db, "posts");
 
-    const usersSnapshot = await getCountFromServer(usersCollection);
-    const coursesSnapshot = await getCountFromServer(coursesCollection);
-    const postsSnapshot = await getCountFromServer(postsCollection);
+    const usersCountSnapshot = await getCountFromServer(usersCollection);
+    const coursesCountSnapshot = await getCountFromServer(coursesCollection);
+    const postsCountSnapshot = await getCountFromServer(postsCollection);
     
-    const totalUsers = usersSnapshot.data().count;
-    const totalCourses = coursesSnapshot.data().count;
-    const totalPosts = postsSnapshot.data().count;
+    const totalUsers = usersCountSnapshot.data().count;
+    const totalCourses = coursesCountSnapshot.data().count;
+    const totalPosts = postsCountSnapshot.data().count;
 
     const recentUsersQuery = query(usersCollection, orderBy("createdAt", "desc"), limit(3));
     const recentUsersSnapshot = await getDocs(recentUsersQuery);
@@ -30,20 +30,48 @@ async function getAdminDashboardData() {
             id: doc.id,
             name: data.name,
             email: data.email,
-            // You might want to add a real avatar URL to your user data
             avatarId: "user-avatar-40" 
         };
     });
 
-    // Generate dynamic data for the chart for the last 6 months
+    // Fetch all users to process chart data
+    const allUsersSnapshot = await getDocs(query(usersCollection, orderBy("createdAt", "asc")));
+    const allUsers = allUsersSnapshot.docs.map(doc => {
+        const data = doc.data();
+        const createdAt = data.createdAt;
+        // Handle both ISO string and Firestore Timestamp
+        const date = createdAt?.toDate ? createdAt.toDate() : new Date(createdAt);
+        return { createdAt: date };
+    });
+
+    // Generate real chart data for the last 6 months
     const chartData = Array.from({ length: 6 }).map((_, i) => {
         const date = subMonths(new Date(), 5 - i);
-        // Capitalize the first letter of the month name
         const monthName = format(date, 'MMM', { locale: ptBR });
+        const monthKey = format(date, 'yyyy-MM');
+        
         return {
             month: monthName.charAt(0).toUpperCase() + monthName.slice(1).replace('.', ''),
-            newUsers: Math.floor(Math.random() * (400 - 50 + 1)) + 50, // Random number between 50 and 400
+            newUsers: 0,
+            monthKey: monthKey,
         };
+    });
+
+    const monthlyCounts: { [key: string]: number } = {};
+
+    allUsers.forEach(user => {
+        const monthKey = format(user.createdAt, 'yyyy-MM');
+        if (monthlyCounts[monthKey]) {
+            monthlyCounts[monthKey]++;
+        } else {
+            monthlyCounts[monthKey] = 1;
+        }
+    });
+
+    chartData.forEach(data => {
+        if(monthlyCounts[data.monthKey]) {
+            data.newUsers = monthlyCounts[data.monthKey];
+        }
     });
 
 
