@@ -31,8 +31,8 @@ export function Header() {
             </Link>
         </div>
 
-        {/* Center Section - Main Navigation */}
-        <div className="flex-1 flex justify-center">
+        {/* Center Section - Main Navigation (Desktop only) */}
+        <div className="flex-1 hidden sm:flex justify-center">
             <MainNav />
         </div>
         

@@ -33,9 +33,7 @@ export function NavBar({ items, className }: NavBarProps) {
     <nav
       className={cn(
         // Mobile-first: bottom bar
-        "fixed bottom-0 left-0 right-0 z-50 p-1 flex justify-center",
-        // SM and up: centered top bar
-        "sm:relative sm:p-0",
+        "sm:p-0 fixed bottom-0 left-0 right-0 z-50 p-1 flex justify-center sm:relative",
         className,
       )}
     >
