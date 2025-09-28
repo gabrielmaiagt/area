@@ -87,7 +87,7 @@ function ProfileSkeleton() {
 
 
 export default function ProfilePage({ params }: { params: { uid: string } }) {
-    const { uid } = params;
+    const [uid, setUid] = useState<string | null>(null);
     const [user, setUser] = useState<UserProfile | null>(null);
     const [posts, setPosts] = useState<Post[]>([]);
     const [loading, setLoading] = useState(true);
@@ -98,6 +98,12 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
     // This is a placeholder for the current authenticated user's ID
     const currentUserId = '12345-placeholder';
     const isOwnProfile = uid === currentUserId;
+
+    useEffect(() => {
+        if (params.uid) {
+            setUid(params.uid);
+        }
+    }, [params]);
 
     useEffect(() => {
         if (!uid) return;
@@ -133,7 +139,7 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
     }, [uid]);
     
     useEffect(() => {
-        if (!user) return;
+        if (!user || !uid) return;
 
         const fetchTabData = async () => {
             setLoadingTab(true);
@@ -175,7 +181,6 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
                     } as Post;
                 });
                 
-                // Firestore `in` queries don't guarantee order, so we re-sort for likes/saves
                 if (activeTab === 'likes') {
                     postsData.sort((a, b) => user.likedPosts.indexOf(b.id) - user.likedPosts.indexOf(a.id));
                 } else if (activeTab === 'saved') {
@@ -310,7 +315,7 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
   );
 }
 
-function ActivityTabContent({ loading, posts, currentUserId, emptyMessage }: { loading: boolean, posts: Post[], currentUserId: string, emptyMessage: string }) {
+function ActivityTabContent({ loading, posts, currentUserId, emptyMessage }: { loading: boolean, posts: Post[], currentUserId: string | null, emptyMessage: string }) {
     if (loading) {
         return (
             <div className="space-y-6">
