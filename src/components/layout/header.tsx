@@ -22,7 +22,7 @@ export function Header() {
 
   return (
     <header className="fixed top-0 z-40 w-full border-b bg-background/95 backdrop-blur-sm">
-      <div className="container flex h-16 items-center px-4 sm:px-6 relative">
+      <div className="container flex h-16 items-center px-4 sm:px-6">
         {/* Left Section - Logo */}
         <div className="flex items-center gap-2.5">
             <Link href="/inicio" className="flex items-center gap-2.5">
