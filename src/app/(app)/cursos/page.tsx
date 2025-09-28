@@ -1,13 +1,6 @@
 import {
   Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import NextImage from "next/image";
 import Link from "next/link";
@@ -25,9 +18,11 @@ const courses = [
 ];
 
 function CourseCard({ course }: { course: (typeof courses)[0] }) {
+  if (!course.image) return null;
+
   return (
-    <Card className="flex flex-col h-full rounded-2xl shadow-md overflow-hidden transition-transform hover:scale-[1.02] hover:shadow-xl">
-      {course.image && (
+    <Link href={`/curso/${course.id}`} className="block group">
+      <Card className="rounded-2xl overflow-hidden shadow-md transition-transform group-hover:scale-[1.02] group-hover:shadow-xl">
         <div className="relative w-full aspect-video">
            <NextImage
             src={course.image.imageUrl}
@@ -37,26 +32,8 @@ function CourseCard({ course }: { course: (typeof courses)[0] }) {
             data-ai-hint={course.image.imageHint}
           />
         </div>
-      )}
-      <CardHeader>
-        <CardTitle>{course.title}</CardTitle>
-        <CardDescription className="line-clamp-2">{course.description}</CardDescription>
-      </CardHeader>
-      <CardContent className="flex-grow">
-        <div>
-          <div className="flex justify-between items-center mb-2">
-            <span className="text-sm text-muted-foreground">Progresso</span>
-            <span className="text-sm font-semibold">{course.progress}%</span>
-          </div>
-          <Progress value={course.progress} className="h-2" />
-        </div>
-      </CardContent>
-      <CardFooter>
-        <Button asChild className="w-full">
-            <Link href={`/curso/${course.id}`}>Continuar Aprendendo</Link>
-        </Button>
-      </CardFooter>
-    </Card>
+      </Card>
+    </Link>
   );
 }
 
