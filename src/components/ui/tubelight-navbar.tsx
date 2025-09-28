@@ -21,13 +21,21 @@ interface NavBarProps {
 
 export function NavBar({ items, className }: NavBarProps) {
   const pathname = usePathname();
-  const [activeTab, setActiveTab] = useState(items.find(item => pathname.startsWith(item.url))?.name || items[0].name);
+  
+  const getActiveTab = () => {
+    // Find the most specific match.
+    // E.g., if pathname is '/cursos', '/cursos' is more specific than '/'.
+    const activeItem = items
+      .filter(item => pathname.startsWith(item.url))
+      .sort((a, b) => b.url.length - a.url.length)[0];
+    return activeItem ? activeItem.name : items[0].name;
+  };
+  
+  const [activeTab, setActiveTab] = useState(getActiveTab());
 
   useEffect(() => {
-    const activeItem = items.find(item => pathname.startsWith(item.url));
-    if (activeItem) {
-      setActiveTab(activeItem.name);
-    }
+    setActiveTab(getActiveTab());
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname, items]);
 
   return (
