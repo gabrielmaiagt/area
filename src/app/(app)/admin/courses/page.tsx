@@ -51,6 +51,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
 type Course = {
     id: string;
@@ -355,3 +356,5 @@ export default function AdminCoursesPage() {
         </div>
     );
 }
+
+    
