@@ -1,11 +1,210 @@
+
+"use client"
+
+import { useEffect, useState } from "react";
+import { db } from "@/lib/firebase";
+import { collection, doc, getDoc, getDocs, query, where, orderBy } from "firebase/firestore";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { PlaceHolderImages } from "@/lib/placeholder-images";
+import { formatDistanceToNow } from 'date-fns';
+import { ptBR } from 'date-fns/locale';
+import Link from "next/link";
+import { MessageSquare, PlusCircle } from "lucide-react";
+import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
+
+type Thread = {
+    id: string;
+    title: string;
+    author: {
+        uid: string;
+        name: string;
+        avatarId: string;
+        avatarUrl?: string;
+    };
+    createdAt: any;
+    replyCount: number;
+    lastReply?: {
+        authorName: string;
+        createdAt: any;
+    };
+};
+
+type Category = {
+    id: string;
+    name: string;
+};
+
+function ThreadSkeleton() {
+    return (
+        <div className="flex items-center justify-between p-4 border-b">
+            <div className="flex items-center gap-4">
+                <Skeleton className="h-10 w-10 rounded-full" />
+                <div className="space-y-2">
+                    <Skeleton className="h-5 w-64" />
+                    <Skeleton className="h-4 w-48" />
+                </div>
+            </div>
+            <div className="hidden sm:flex flex-col items-end space-y-2">
+                 <Skeleton className="h-4 w-16" />
+                 <Skeleton className="h-4 w-32" />
+            </div>
+        </div>
+    )
+}
+
 export default function ForumCategoryPage({ params }: { params: { categoryId: string } }) {
-  return (
-    <div>
-      <h1 className="text-3xl font-bold">Categoria do Fórum</h1>
-      <p className="text-muted-foreground mt-2">Visualizando tópicos na categoria: {params.categoryId}. Este recurso estará disponível em breve.</p>
-       <div className="mt-8 text-center border-2 border-dashed rounded-2xl p-12">
-        <p className="text-muted-foreground">Uma lista de tópicos para esta categoria será exibida aqui.</p>
-      </div>
-    </div>
-  );
+    const { categoryId } = params;
+    const [category, setCategory] = useState<Category | null>(null);
+    const [threads, setThreads] = useState<Thread[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (!categoryId) return;
+
+        const fetchCategoryAndThreads = async () => {
+            setLoading(true);
+            try {
+                // Fetch category details
+                const categoryRef = doc(db, "forum_categories", categoryId);
+                const categorySnap = await getDoc(categoryRef);
+
+                if (!categorySnap.exists()) {
+                    setError("Categoria não encontrada.");
+                    setLoading(false);
+                    return;
+                }
+                setCategory({ id: categorySnap.id, name: categorySnap.data().name });
+
+                // Fetch threads in this category
+                const threadsCollection = collection(db, "forum_threads");
+                const q = query(
+                    threadsCollection, 
+                    where("categoryId", "==", categoryId),
+                    orderBy("createdAt", "desc")
+                );
+
+                const threadsSnapshot = await getDocs(q);
+                const threadsList = threadsSnapshot.docs.map(doc => {
+                    const data = doc.data();
+                    return {
+                        id: doc.id,
+                        title: data.title,
+                        author: data.author,
+                        createdAt: data.createdAt,
+                        replyCount: data.replyCount || 0,
+                        lastReply: data.lastReply,
+                    } as Thread;
+                });
+                setThreads(threadsList);
+
+            } catch (err) {
+                console.error(`Error fetching category ${categoryId}:`, err);
+                setError("Ocorreu um erro ao buscar os tópicos.");
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchCategoryAndThreads();
+
+    }, [categoryId]);
+
+     if (error) {
+        return <div className="text-center py-16 text-destructive">{error}</div>;
+    }
+
+    const breadcrumb = (
+        <Breadcrumb className="mb-4">
+            <BreadcrumbList>
+                <BreadcrumbItem>
+                    <BreadcrumbLink asChild>
+                        <Link href="/forum">Fórum</Link>
+                    </BreadcrumbLink>
+                </BreadcrumbItem>
+                <BreadcrumbSeparator />
+                <BreadcrumbItem>
+                    {loading ? <Skeleton className="h-4 w-24" /> : <span>{category?.name}</span>}
+                </BreadcrumbItem>
+            </BreadcrumbList>
+        </Breadcrumb>
+    );
+
+    return (
+        <div className="max-w-5xl mx-auto">
+            {breadcrumb}
+             <div className="flex justify-between items-center mb-6">
+                <div>
+                    <h1 className="text-3xl font-bold">{loading ? <Skeleton className="h-8 w-48"/> : category?.name}</h1>
+                    <p className="text-muted-foreground mt-2">Veja os tópicos mais recentes nesta categoria.</p>
+                </div>
+                 <Button asChild>
+                   <Link href={`/forum/novo-topico?category=${categoryId}`}>
+                     <PlusCircle className="mr-2 h-4 w-4" />
+                     Criar Novo Tópico
+                   </Link>
+                </Button>
+            </div>
+
+            <Card>
+                <CardContent className="p-0">
+                    {loading ? (
+                        <div className="divide-y">
+                            <ThreadSkeleton />
+                            <ThreadSkeleton />
+                            <ThreadSkeleton />
+                        </div>
+                    ) : threads.length > 0 ? (
+                        <div className="divide-y">
+                            {threads.map(thread => {
+                                const authorAvatar = thread.author.avatarUrl ? { imageUrl: thread.author.avatarUrl } : PlaceHolderImages.find(img => img.id === thread.author.avatarId);
+                                const formattedDate = thread.createdAt?.toDate ? formatDistanceToNow(thread.createdAt.toDate(), { addSuffix: true, locale: ptBR }) : 'data indisponível';
+                                
+                                return (
+                                    <div key={thread.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 hover:bg-accent/50 transition-colors">
+                                        <div className="flex items-center gap-4">
+                                            <Avatar>
+                                                <AvatarImage src={authorAvatar?.imageUrl} />
+                                                <AvatarFallback>{thread.author.name.charAt(0)}</AvatarFallback>
+                                            </Avatar>
+                                            <div>
+                                                <Link href={`/forum/${categoryId}/${thread.id}`} className="font-semibold text-lg hover:underline">{thread.title}</Link>
+                                                <p className="text-sm text-muted-foreground">
+                                                    por <span className="font-medium text-primary">{thread.author.name}</span>, {formattedDate}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center justify-between mt-3 sm:mt-0 sm:justify-normal sm:gap-8 text-sm text-muted-foreground">
+                                            <div className="flex items-center gap-2">
+                                                <MessageSquare className="h-4 w-4" />
+                                                <span>{thread.replyCount} Respostas</span>
+                                            </div>
+                                             <div className="hidden md:block text-right">
+                                                {thread.lastReply ? (
+                                                    <>
+                                                        <p>Última resposta por <span className="font-medium text-primary">{thread.lastReply.authorName}</span></p>
+                                                        <p>{thread.lastReply.createdAt?.toDate ? formatDistanceToNow(thread.lastReply.createdAt.toDate(), { addSuffix: true, locale: ptBR }) : ''}</p>
+                                                    </>
+                                                ) : (
+                                                    <p>Nenhuma resposta ainda</p>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                )
+                            })}
+                        </div>
+                    ) : (
+                        <div className="text-center py-16 text-muted-foreground">
+                            <p>Nenhum tópico encontrado nesta categoria.</p>
+                            <p className="text-sm">Seja o primeiro a criar uma discussão!</p>
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
+        </div>
+    );
 }

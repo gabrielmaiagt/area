@@ -53,6 +53,18 @@
       "description": "A course about React",
       "imageUrl": "https://i.postimg.cc/CL7WCMsQ/Chat-GPT-Image-21-de-ago-de-2025-00-17-26.png",
       "imageHint": "React course"
+    },
+    {
+      "id": "forum-category-general",
+      "description": "Icon for general discussion category",
+      "imageUrl": "https://images.unsplash.com/photo-1529990989741-fe1c5b001e4b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxzcGVlY2glMjBidWJibGVzfGVufDB8fHx8MTc1OTAxNDY5NXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "speech bubbles"
+    },
+    {
+      "id": "forum-category-react",
+      "description": "Icon for React category",
+      "imageUrl": "https://images.unsplash.com/photo-1758582382490-ae12332fd781?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxyZWFjdCUyMGxvZ298ZW58MHx8fHwxNzU4OTYwNzg0fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "react logo"
     }
   ]
 }
