@@ -1,22 +1,10 @@
-
-"use client"
-
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { BookOpen, MessageSquare, Users } from "lucide-react";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
-
-const chartData = [
-  { month: "Jan", newUsers: 120 },
-  { month: "Fev", newUsers: 200 },
-  { month: "Mar", newUsers: 150 },
-  { month: "Abr", newUsers: 300 },
-  { month: "Mai", newUsers: 250 },
-  { month: "Jun", newUsers: 400 },
-];
+import { db } from "@/lib/firebase";
+import { collection, getCountFromServer } from "firebase/firestore";
+import { NewUsersChart } from "./new-users-chart";
 
 const recentUsers = [
     { id: 1, name: "Ana Silva", email: "ana.silva@example.com", avatarId: "avatar1" },
@@ -24,7 +12,11 @@ const recentUsers = [
     { id: 3, name: "Beatriz Costa", email: "beatriz.costa@example.com", avatarId: "user-avatar-40" },
 ];
 
-export default function AdminDashboardPage() {
+export default async function AdminDashboardPage() {
+  const usersCollection = collection(db, "users");
+  const usersSnapshot = await getCountFromServer(usersCollection);
+  const totalUsers = usersSnapshot.data().count;
+
   return (
     <div className="space-y-6">
       <h1 className="text-3xl font-bold">Painel do Administrador</h1>
@@ -38,9 +30,9 @@ export default function AdminDashboardPage() {
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">1,254</div>
+            <div className="text-2xl font-bold">{totalUsers}</div>
             <p className="text-xs text-muted-foreground">
-              +20.1% em relação ao mês passado
+              Usuários cadastrados na plataforma.
             </p>
           </CardContent>
         </Card>
@@ -79,22 +71,7 @@ export default function AdminDashboardPage() {
             <CardDescription>Gráfico de novos usuários nos últimos 6 meses.</CardDescription>
           </CardHeader>
           <CardContent className="pl-2">
-            <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={chartData}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
-                    <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
-                    <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
-                    <Tooltip 
-                        cursor={{fill: 'hsl(var(--accent))', radius: 'var(--radius)'}}
-                        contentStyle={{
-                            background: 'hsl(var(--background))',
-                            borderColor: 'hsl(var(--border))',
-                            borderRadius: 'var(--radius)'
-                        }}
-                    />
-                    <Bar dataKey="newUsers" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-                </BarChart>
-            </ResponsiveContainer>
+            <NewUsersChart />
           </CardContent>
         </Card>
         
