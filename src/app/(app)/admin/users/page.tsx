@@ -19,7 +19,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { MoreHorizontal, PlusCircle } from "lucide-react";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
 import { collection, getDocs, orderBy, query, addDoc, deleteDoc, doc, updateDoc } from "firebase/firestore";
@@ -60,7 +59,7 @@ type User = {
     role: "Admin" | "Usuário" | "Moderador";
     status: "Ativo" | "Inativo";
     createdAt: string;
-    avatarId: string;
+    avatarUrl?: string;
 }
 
 function AddUserDialog({ onUserAdded }: { onUserAdded: () => void }) {
@@ -93,10 +92,11 @@ function AddUserDialog({ onUserAdded }: { onUserAdded: () => void }) {
                 email,
                 // NEVER store passwords in plain text in Firestore.
                 // This is a placeholder for UI demonstration ONLY.
+                password: password,
                 role: "Usuário",
                 status: "Ativo",
                 createdAt: new Date().toISOString(),
-                avatarId: "user-avatar-32"
+                avatarUrl: null,
             });
             toast({
                 title: "Usuário adicionado!",
@@ -249,7 +249,6 @@ function EditUserDialog({ user, onUserUpdated, isOpen, setIsOpen }: { user: User
 
 function UserRow({ user, onUserDeleted, onUserUpdated }: { user: User, onUserDeleted: (userId: string) => void, onUserUpdated: () => void }) {
     const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-    const avatar = PlaceHolderImages.find(img => img.id === user.avatarId);
     
     return (
         <>
@@ -257,7 +256,7 @@ function UserRow({ user, onUserDeleted, onUserUpdated }: { user: User, onUserDel
                 <TableCell>
                     <div className="flex items-center gap-3">
                         <Avatar>
-                            <AvatarImage src={avatar?.imageUrl} />
+                            <AvatarImage src={user.avatarUrl} />
                             <AvatarFallback>{user.name ? user.name.charAt(0) : 'U'}</AvatarFallback>
                         </Avatar>
                         <span className="font-medium">{user.name}</span>
@@ -343,7 +342,7 @@ export default function AdminUsersPage() {
                     role: data.role || "Usuário",
                     status: data.status || "Ativo",
                     createdAt: date.toLocaleDateString('pt-BR'),
-                    avatarId: data.avatarId || "user-avatar-32"
+                    avatarUrl: data.avatarUrl,
                 } as User;
             });
             setUsers(usersList);
@@ -464,8 +463,3 @@ export default function AdminUsersPage() {
 
     
 }
-    
-
-    
-
-    

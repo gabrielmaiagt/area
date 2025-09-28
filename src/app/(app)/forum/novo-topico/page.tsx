@@ -26,7 +26,6 @@ type Category = {
 
 type UserData = {
     name: string;
-    avatarId: string;
     avatarUrl?: string;
 };
 
@@ -52,7 +51,6 @@ export default function NewThreadPage() {
                 const data = userSnap.data();
                 setUserData({
                     name: data.name || "Usuário",
-                    avatarId: data.avatarId || "user-avatar-40",
                     avatarUrl: data.avatarUrl,
                 });
             } else {
@@ -118,7 +116,6 @@ export default function NewThreadPage() {
                     author: {
                         uid: currentUserId,
                         name: userData.name,
-                        avatarId: userData.avatarId,
                         avatarUrl: userData.avatarUrl || null,
                     },
                     createdAt: now,

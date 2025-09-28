@@ -1,70 +1,16 @@
 {
   "placeholderImages": [
     {
-      "id": "user-avatar-32",
-      "description": "User avatar 32x32",
-      "imageUrl": "https://images.unsplash.com/photo-1693039537350-3bba6975add7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxwZXJzb24lMjBmYWNlfGVufDB8fHx8MTc1ODkyODgyOHww&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "person face"
-    },
-    {
-      "id": "user-avatar-40",
-      "description": "User avatar 40x40",
-      "imageUrl": "https://images.unsplash.com/photo-1599566147214-ce487862ea4f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxwZXJzb24lMjBmYWNlfGVufDB8fHx8MTc1ODkyODgyOHww&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "person face"
-    },
-    {
-      "id": "avatar1",
-      "description": "Avatar of Jane Doe",
-      "imageUrl": "https://images.unsplash.com/photo-1616002411355-49593fd89721?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHx3b21hbiUyMGZhY2V8ZW58MHx8fHwxNzU4OTg2MTY1fDA&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "woman face"
-    },
-    {
-      "id": "avatar2",
-      "description": "Avatar of John Smith",
-      "imageUrl": "https://images.unsplash.com/photo-1522556189639-b150ed9c4330?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxtYW4lMjBwb3J0cmFpdHxlbnwwfHx8fDE3NTg5NTE1NDl8MA&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "man portrait"
-    },
-    {
-      "id": "post1",
-      "description": "Image for the first post",
-      "imageUrl": "https://images.unsplash.com/photo-1555066931-4365d14bab8c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxjb2RlJTIwbGFwdG9wfGVufDB8fHx8MTc1ODk2MDA1MHww&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "code laptop"
-    },
-    {
-      "id": "profile-banner",
-      "description": "Profile page banner",
-      "imageUrl": "https://images.unsplash.com/photo-1663970206579-c157cba7edda?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxhYnN0cmFjdCUyMGJhY2tncm91bmR8ZW58MHx8fHwxNzU5MDIyMjAxfDA&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "abstract background"
-    },
-    {
-      "id": "profile-avatar-large",
-      "description": "Large profile avatar",
-      "imageUrl": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8d29tYW4lMjBmYWNlfGVufDB8fHx8MTc1ODk4NjE2NXww&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "woman face"
-    },
-    {
-      "id": "promo-banner",
-      "description": "Banner for fashion product introduction",
-      "imageUrl": "https://i.postimg.cc/dV9YDmhs/Black-Red-Minimalist-Fashion-Product-Introduction-Landscape-Banner.png",
-      "imageHint": "fashion product"
-    },
-    {
       "id": "course-react",
       "description": "A course about React",
       "imageUrl": "https://i.postimg.cc/CL7WCMsQ/Chat-GPT-Image-21-de-ago-de-2025-00-17-26.png",
       "imageHint": "React course"
     },
     {
-      "id": "forum-category-general",
-      "description": "Icon for general discussion category",
-      "imageUrl": "https://images.unsplash.com/photo-1529990989741-fe1c5b001e4b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxzcGVlY2glMjBidWJibGVzfGVufDB8fHx8MTc1OTAxNDY5NXww&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "speech bubbles"
-    },
-    {
-      "id": "forum-category-react",
-      "description": "Icon for React category",
-      "imageUrl": "https://images.unsplash.com/photo-1758582382490-ae12332fd781?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxyZWFjdCUyMGxvZ298ZW58MHx8fHwxNzU4OTYwNzg0fDA&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "react logo"
+      "id": "promo-banner",
+      "description": "Banner for fashion product introduction",
+      "imageUrl": "https://i.postimg.cc/dV9YDmhs/Black-Red-Minimalist-Fashion-Product-Introduction-Landscape-Banner.png",
+      "imageHint": "fashion product"
     }
   ]
 }

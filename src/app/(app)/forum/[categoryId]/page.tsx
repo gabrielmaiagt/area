@@ -8,7 +8,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import Link from "next/link";
@@ -22,7 +21,6 @@ type Thread = {
     author: {
         uid: string;
         name: string;
-        avatarId: string;
         avatarUrl?: string;
     };
     createdAt: any;
@@ -207,16 +205,13 @@ export default function ForumCategoryPage({ params }: { params: Promise<{ catego
                     ) : threads.length > 0 ? (
                         <div className="divide-y">
                             {threads.map(thread => {
-                                const authorAvatar = thread.author.avatarUrl 
-                                    ? { imageUrl: thread.author.avatarUrl } 
-                                    : PlaceHolderImages.find(img => img.id === thread.author.avatarId);
                                 const formattedDate = thread.createdAt?.toDate ? formatDistanceToNow(thread.createdAt.toDate(), { addSuffix: true, locale: ptBR }) : 'data indisponível';
                                 
                                 return (
                                     <div key={thread.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 hover:bg-accent/50 transition-colors">
                                         <div className="flex items-center gap-4">
                                             <Avatar>
-                                                <AvatarImage src={authorAvatar?.imageUrl} />
+                                                <AvatarImage src={thread.author.avatarUrl} />
                                                 <AvatarFallback>{thread.author.name.charAt(0)}</AvatarFallback>
                                             </Avatar>
                                             <div>
@@ -257,5 +252,3 @@ export default function ForumCategoryPage({ params }: { params: Promise<{ catego
         </div>
     );
 }
-
-    

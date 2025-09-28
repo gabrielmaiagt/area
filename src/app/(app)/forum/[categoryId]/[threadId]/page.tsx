@@ -9,7 +9,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Send, MessageSquare } from "lucide-react";
@@ -27,7 +26,6 @@ type Thread = {
     author: {
         uid: string;
         name: string;
-        avatarId: string;
         avatarUrl?: string;
     };
     createdAt: any;
@@ -40,7 +38,6 @@ type Post = {
     author: {
         uid: string;
         name: string;
-        avatarId: string;
         avatarUrl?: string;
     };
     createdAt: any;
@@ -53,21 +50,17 @@ type Category = {
 
 type UserData = {
     name: string;
-    avatarId: string;
     avatarUrl?: string;
 };
 
 function PostCard({ post }: { post: Post }) {
-    const authorAvatar = post.author.avatarUrl 
-        ? { imageUrl: post.author.avatarUrl } 
-        : PlaceHolderImages.find(img => img.id === post.author.avatarId);
     const formattedDate = post.createdAt?.toDate ? formatDistanceToNow(post.createdAt.toDate(), { addSuffix: true, locale: ptBR }) : 'data indisponível';
 
     return (
         <Card className="overflow-hidden">
             <CardHeader className="flex flex-row items-center gap-4 bg-muted/50 p-4 border-b">
                 <Avatar>
-                    <AvatarImage src={authorAvatar?.imageUrl} />
+                    <AvatarImage src={post.author.avatarUrl} />
                     <AvatarFallback>{post.author.name.charAt(0)}</AvatarFallback>
                 </Avatar>
                 <div>
@@ -97,7 +90,6 @@ function ReplyComposer({ threadId, onReplyAdded }: { threadId: string, onReplyAd
                 const data = userSnap.data();
                 setUserData({
                     name: data.name || "Usuário",
-                    avatarId: data.avatarId || "user-avatar-40",
                     avatarUrl: data.avatarUrl,
                 });
             }
@@ -130,7 +122,6 @@ function ReplyComposer({ threadId, onReplyAdded }: { threadId: string, onReplyAd
                     author: {
                         uid: currentUserId,
                         name: userData.name,
-                        avatarId: userData.avatarId,
                         avatarUrl: userData.avatarUrl || null,
                     },
                     createdAt: serverTimestamp(),
@@ -158,17 +149,13 @@ function ReplyComposer({ threadId, onReplyAdded }: { threadId: string, onReplyAd
             setIsPosting(false);
         }
     };
-    
-    const userAvatar = userData?.avatarUrl 
-        ? { imageUrl: userData.avatarUrl } 
-        : PlaceHolderImages.find(img => img.id === (userData?.avatarId || 'user-avatar-40'));
 
     return (
         <Card className="mt-6">
             <CardContent className="p-4">
                 <div className="flex gap-4">
                     <Avatar>
-                        <AvatarImage src={userAvatar?.imageUrl} />
+                        <AvatarImage src={userData?.avatarUrl} />
                         <AvatarFallback>{userData?.name?.charAt(0) || 'U'}</AvatarFallback>
                     </Avatar>
                     <div className="w-full">
@@ -329,6 +316,3 @@ export default function ThreadPage({ params }: { params: Promise<{ categoryId: s
         </div>
     );
 }
-
-
-    

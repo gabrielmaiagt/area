@@ -9,7 +9,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { Send } from "lucide-react";
@@ -25,7 +24,6 @@ type Post = {
   author: {
     uid: string;
     name: string;
-    avatarId: string;
     avatarUrl?: string;
   };
   createdAt: any;
@@ -43,7 +41,6 @@ type Comment = {
     author: {
         uid: string;
         name: string;
-        avatarId: string;
         avatarUrl?: string;
     };
     createdAt: any;
@@ -51,20 +48,16 @@ type Comment = {
 
 type UserData = {
     name: string;
-    avatarId: string;
     avatarUrl?: string;
 };
 
 function CommentCard({ comment }: { comment: Comment }) {
-    const authorAvatar = comment.author.avatarUrl 
-        ? { imageUrl: comment.author.avatarUrl } 
-        : PlaceHolderImages.find(img => img.id === comment.author.avatarId);
     const formattedDate = comment.createdAt?.toDate ? formatDistanceToNow(comment.createdAt.toDate(), { addSuffix: true, locale: ptBR }) : 'agora';
 
     return (
         <div className="flex gap-4">
             <Avatar className="mt-1">
-                <AvatarImage src={authorAvatar?.imageUrl} />
+                <AvatarImage src={comment.author.avatarUrl} />
                 <AvatarFallback>{comment.author.name.charAt(0)}</AvatarFallback>
             </Avatar>
             <div className="flex-1">
@@ -95,7 +88,6 @@ function CommentComposer({ postId, onCommentAdded }: { postId: string, onComment
                 const data = userSnap.data();
                 setUserData({
                     name: data.name || "Usuário",
-                    avatarId: data.avatarId || "user-avatar-40",
                     avatarUrl: data.avatarUrl,
                 });
             }
@@ -126,7 +118,6 @@ function CommentComposer({ postId, onCommentAdded }: { postId: string, onComment
                     author: {
                         uid: currentUserId,
                         name: userData.name,
-                        avatarId: userData.avatarId,
                         avatarUrl: userData.avatarUrl || null,
                     },
                     createdAt: serverTimestamp(),
@@ -147,17 +138,13 @@ function CommentComposer({ postId, onCommentAdded }: { postId: string, onComment
             setIsPosting(false);
         }
     };
-    
-    const userAvatar = userData?.avatarUrl 
-        ? { imageUrl: userData.avatarUrl } 
-        : PlaceHolderImages.find(img => img.id === (userData?.avatarId || 'user-avatar-40'));
 
     return (
         <Card className="mt-6 bg-transparent border-0 shadow-none">
             <CardContent className="p-0">
                 <div className="flex gap-4">
                     <Avatar>
-                        <AvatarImage src={userAvatar?.imageUrl} />
+                        <AvatarImage src={userData?.avatarUrl} />
                         <AvatarFallback>{userData?.name?.charAt(0) || 'U'}</AvatarFallback>
                     </Avatar>
                     <div className="w-full">
@@ -286,5 +273,3 @@ export default function PostPage({ params }: { params: Promise<{ postId: string 
         </div>
     );
 }
-
-    

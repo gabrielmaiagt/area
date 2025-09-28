@@ -13,9 +13,6 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Bell, Search, Settings, User, LogOut, Shield, BookOpen, BellRing, MessageSquare, Home, Users } from "lucide-react";
 import Link from "next/link";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
-import { Icons } from "../icons";
-import { MainNav } from "./main-nav";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { doc, getDoc, onSnapshot, collection, query, orderBy, limit, getDocs, where } from "firebase/firestore";
@@ -27,7 +24,6 @@ import { CommandItem, SearchModal } from "../ui/search-modal";
 
 type UserData = {
     name: string;
-    avatarId: string;
     avatarUrl?: string;
     role: "Admin" | "Usuário" | "Moderador";
 };
@@ -60,7 +56,6 @@ export function Header() {
             const data = userSnap.data();
             setUserData({
                 name: data.name || "Usuário",
-                avatarId: data.avatarId || "user-avatar-32",
                 avatarUrl: data.avatarUrl,
                 role: data.role || "Usuário",
             });
@@ -147,12 +142,6 @@ export function Header() {
     fetchSearchData();
   }, []);
 
-
-  const userAvatar = userData?.avatarUrl 
-    ? { imageUrl: userData.avatarUrl, description: "User Avatar" } 
-    : PlaceHolderImages.find(img => img.id === (userData?.avatarId || 'user-avatar-32'));
-
-
   const handleLogout = () => {
     // TODO: Implement actual logout logic (e.g., clearing auth tokens)
     router.push('/entrar');
@@ -167,7 +156,8 @@ export function Header() {
           {/* Left Section (Desktop) */}
           <div className="flex items-center gap-2.5 justify-start">
               <Link href="/inicio" className="flex items-center gap-2.5">
-                  <Icons.logo className="w-8 h-8 hidden sm:block" />
+                  { /* eslint-disable-next-line @next/next/no-img-element */ }
+                  <img src="https://i.postimg.cc/qRMw2F8T/logo-escura.png" alt="Fluxo de Pagina Logo" className="w-8 h-8 hidden sm:block" />
                   <span className="text-xl font-bold tracking-tight hidden sm:inline-block">Fluxo de Pagina</span>
               </Link>
           </div>
@@ -242,7 +232,7 @@ export function Header() {
                   <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon" className="rounded-full">
                       <Avatar className="h-8 w-8">
-                      <AvatarImage src={userAvatar?.imageUrl} />
+                      <AvatarImage src={userData?.avatarUrl} />
                       <AvatarFallback>{userData?.name?.charAt(0) || 'U'}</AvatarFallback>
                       </Avatar>
                   </Button>
@@ -276,7 +266,8 @@ export function Header() {
             {/* Left Section (Mobile) */}
             <div className="flex items-center">
                 <Link href="/inicio" className="flex items-center">
-                    <Icons.logo className="h-8 w-8" />
+                     { /* eslint-disable-next-line @next/next/no-img-element */ }
+                    <img src="https://i.postimg.cc/qRMw2F8T/logo-escura.png" alt="Fluxo de Pagina Logo" className="h-8 w-8" />
                 </Link>
             </div>
 
@@ -344,7 +335,7 @@ export function Header() {
                   <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon" className="rounded-full">
                       <Avatar className="h-8 w-8">
-                      <AvatarImage src={userAvatar?.imageUrl} />
+                      <AvatarImage src={userData?.avatarUrl} />
                       <AvatarFallback>{userData?.name?.charAt(0) || 'U'}</AvatarFallback>
                       </Avatar>
                   </Button>
@@ -376,5 +367,3 @@ export function Header() {
     </header>
   );
 }
-
-    

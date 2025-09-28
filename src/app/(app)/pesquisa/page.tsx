@@ -26,7 +26,6 @@ type Course = {
 type UserResult = {
     id: string;
     name: string;
-    avatarId: string;
     avatarUrl?: string;
 }
 
@@ -65,12 +64,11 @@ function CourseCard({ course }: { course: Course }) {
 }
 
 function UserCard({ user }: { user: UserResult }) {
-    const avatar = user.avatarUrl ? { imageUrl: user.avatarUrl } : PlaceHolderImages.find(img => img.id === user.avatarId);
     return (
         <Link href={`/perfil/${user.id}`} className="block group">
             <Card className="p-4 flex items-center gap-4 hover:bg-accent/50 transition-colors">
                 <Avatar className="h-12 w-12">
-                    <AvatarImage src={avatar?.imageUrl} />
+                    <AvatarImage src={user.avatarUrl} />
                     <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
                 </Avatar>
                 <p className="font-semibold group-hover:text-primary">{user.name}</p>

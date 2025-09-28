@@ -21,7 +21,6 @@ type Post = {
   author: {
     uid: string;
     name: string;
-    avatarId: string;
     avatarUrl?: string;
   };
   createdAt: any; // Can be Firestore Timestamp or string
@@ -44,7 +43,6 @@ export function PostCard({ post, currentUserId }: PostCardProps) {
   const [isBookmarked, setIsBookmarked] = useState(post.currentUserHasBookmarked);
   const [likeCount, setLikeCount] = useState(post.likes.length);
 
-  const authorAvatar = post.author.avatarUrl ? { imageUrl: post.author.avatarUrl, description: post.author.name, imageHint: "profile picture" } : PlaceHolderImages.find(img => img.id === post.author.avatarId);
   const postImage = post.image ? PlaceHolderImages.find(img => img.id === post.image) : null;
   
   let formattedDate = 'agora';
@@ -106,7 +104,7 @@ export function PostCard({ post, currentUserId }: PostCardProps) {
       <div className="p-4 sm:p-5 cursor-pointer" onClick={navigateToPost}>
         <div className="flex items-center gap-3">
           <Avatar>
-            <AvatarImage src={authorAvatar?.imageUrl} alt={authorAvatar?.description} data-ai-hint={authorAvatar?.imageHint}/>
+            <AvatarImage src={post.author.avatarUrl} alt={post.author.name} />
             <AvatarFallback>{post.author.name.charAt(0)}</AvatarFallback>
           </Avatar>
           <div>

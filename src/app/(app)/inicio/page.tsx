@@ -27,7 +27,6 @@ type Post = {
   author: {
     uid: string;
     name: string;
-    avatarId: string;
     avatarUrl?: string;
   };
   createdAt: string;
@@ -41,7 +40,6 @@ type Post = {
 
 type UserData = {
     name: string;
-    avatarId: string;
     avatarUrl?: string;
 };
 
@@ -60,7 +58,6 @@ function PostComposer() {
                 const data = userSnap.data();
                 setUserData({
                     name: data.name || "Usuário",
-                    avatarId: data.avatarId || "user-avatar-40",
                     avatarUrl: data.avatarUrl,
                 });
             }
@@ -83,7 +80,6 @@ function PostComposer() {
                 author: {
                     uid: currentUserId,
                     name: userData.name,
-                    avatarId: userData.avatarId,
                     avatarUrl: userData.avatarUrl || null,
                 },
                 content: content.trim(),
@@ -109,16 +105,12 @@ function PostComposer() {
         }
     };
 
-    const userAvatar = userData?.avatarUrl 
-        ? { imageUrl: userData.avatarUrl, description: "User Avatar" } 
-        : PlaceHolderImages.find(img => img.id === (userData?.avatarId || 'user-avatar-40'));
-
     return (
         <Card className="mb-8 rounded-2xl bg-card/70 backdrop-blur-xl border-border/20">
             <CardContent className="p-4">
                 <div className="flex gap-4">
                     <Avatar>
-                        <AvatarImage src={userAvatar?.imageUrl} alt={userAvatar?.description} data-ai-hint={userAvatar?.imageHint} />
+                        <AvatarImage src={userData?.avatarUrl} alt={userData?.name} />
                         <AvatarFallback>{userData?.name?.charAt(0) || 'U'}</AvatarFallback>
                     </Avatar>
                     <div className="w-full">
@@ -174,7 +166,6 @@ export default function FeedPage() {
                 author: {
                     uid: data.author.uid || "",
                     name: data.author.name || "Usuário Anônimo",
-                    avatarId: data.author.avatarId || "user-avatar-40",
                     avatarUrl: data.author.avatarUrl
                 },
                 content: data.content,
@@ -238,5 +229,3 @@ export default function FeedPage() {
     </div>
   );
 }
-
-    

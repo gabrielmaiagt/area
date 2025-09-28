@@ -2,7 +2,6 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { BookOpen, MessageSquare, Users } from "lucide-react";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { NewUsersChart } from "./new-users-chart";
 import { db } from "@/lib/firebase";
 import { collection, getDocs, getCountFromServer, query, orderBy, limit, where, Timestamp } from "firebase/firestore";
@@ -35,7 +34,7 @@ async function getAdminDashboardData() {
             id: doc.id,
             name: data.name,
             email: data.email,
-            avatarId: data.avatarId || "user-avatar-40",
+            avatarUrl: data.avatarUrl,
             createdAt: date,
         };
     });
@@ -201,12 +200,11 @@ export default async function AdminDashboardPage() {
           <CardContent>
             <div className="space-y-4">
               {recentUsers.map(user => {
-                const avatar = PlaceHolderImages.find(img => img.id === user.avatarId);
                 const timeSince = formatDistanceToNow(user.createdAt, { addSuffix: true, locale: ptBR });
                 return (
                   <div key={user.id} className="flex items-center gap-4">
                     <Avatar className="h-9 w-9 flex-shrink-0">
-                      <AvatarImage src={avatar?.imageUrl} alt={avatar?.description} />
+                      <AvatarImage src={user.avatarUrl} alt={user.name} />
                       <AvatarFallback>{user.name ? user.name.charAt(0) : 'U'}</AvatarFallback>
                     </Avatar>
                     <div className="flex-1 min-w-0">

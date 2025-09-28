@@ -21,7 +21,6 @@ type UserProfile = {
     id: string;
     name: string;
     bio: string;
-    avatarId: string;
     avatarUrl?: string;
     likedPosts: string[];
     savedPosts: string[];
@@ -35,7 +34,6 @@ type Post = {
   author: {
     uid: string;
     name: string;
-    avatarId: string;
     avatarUrl?: string;
   };
   createdAt: any;
@@ -144,7 +142,6 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
                         id: userSnap.id,
                         name: userData.name || "Usuário",
                         bio: userData.bio || "Sem biografia.",
-                        avatarId: userData.avatarId || "profile-avatar-large",
                         avatarUrl: userData.avatarUrl,
                         likedPosts: userData.likedPosts || [],
                         savedPosts: userData.savedPosts || [],
@@ -320,9 +317,6 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
         return null;
     }
     
-    const profileAvatar = user.avatarUrl 
-        ? { imageUrl: user.avatarUrl, description: user.name, imageHint: "profile picture" } 
-        : PlaceHolderImages.find(img => img.id === user.avatarId);
     const profileBanner = PlaceHolderImages.find(img => img.id === 'profile-banner');
 
   return (
@@ -343,7 +337,7 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
                     <div className="flex flex-col sm:flex-row items-center gap-4">
                         <div className="relative -mt-16 sm:-mt-20 shrink-0">
                             <Avatar className="h-24 w-24 sm:h-32 sm:w-32 border-4 border-card">
-                                <AvatarImage src={profileAvatar?.imageUrl} data-ai-hint={profileAvatar?.imageHint} />
+                                <AvatarImage src={user.avatarUrl} />
                                 <AvatarFallback className="text-4xl">
                                     {user.name ? user.name.charAt(0) : <User className="h-12 w-12" />}
                                 </AvatarFallback>
@@ -488,5 +482,3 @@ function ActivityTabContent({ loading, posts, threads, courses, currentUserId, e
         </div>
     )
 }
-
-    

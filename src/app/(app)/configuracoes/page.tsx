@@ -17,7 +17,6 @@ import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage
 import { Skeleton } from "@/components/ui/skeleton";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { User } from "lucide-react";
 
 // Schema for form validation
@@ -62,12 +61,6 @@ export default function SettingsPage() {
           
           if (userData.avatarUrl) {
             setAvatarPreview(userData.avatarUrl);
-          } else {
-            const avatarId = userData.avatarId || "profile-avatar-large";
-            const avatar = PlaceHolderImages.find(img => img.id === avatarId);
-            if (avatar) {
-              setAvatarPreview(avatar.imageUrl);
-            }
           }
         } else {
            toast({
@@ -251,5 +244,3 @@ export default function SettingsPage() {
     </div>
   );
 }
-
-    

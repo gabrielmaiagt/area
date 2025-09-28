@@ -12,7 +12,6 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Icons } from "@/components/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { db } from "@/lib/firebase";
@@ -65,15 +64,13 @@ export default function RegisterPage() {
             status: "Ativo",
             createdAt: serverTimestamp(),
             bio: "Bem-vindo(a) ao meu perfil!",
-            avatarId: "profile-avatar-large",
+            avatarUrl: null,
             likedPosts: [],
             savedPosts: [],
             enrolledCourses: [],
         });
 
         // Simular login e redirecionar
-        // Em um app real, você criaria uma sessão aqui.
-        // Por agora, vamos usar o ID estático para demonstração.
         localStorage.setItem("currentUserId", docRef.id);
         
         toast({
@@ -98,7 +95,8 @@ export default function RegisterPage() {
   return (
     <Card className="w-full max-w-sm rounded-2xl">
       <CardHeader className="text-center space-y-2">
-        <Icons.logo className="w-12 h-12 mx-auto text-primary" />
+        { /* eslint-disable-next-line @next/next/no-img-element */ }
+        <img src="https://i.postimg.cc/qRMw2F8T/logo-escura.png" alt="Fluxo de Pagina Logo" className="w-12 h-12 mx-auto text-primary" />
         <CardTitle className="text-2xl font-bold">Crie sua Conta</CardTitle>
         <CardDescription>
           Junte-se à comunidade Fluxo de Pagina hoje mesmo.
