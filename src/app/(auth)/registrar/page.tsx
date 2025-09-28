@@ -14,15 +14,48 @@ import { Label } from "@/components/ui/label";
 import { Icons } from "@/components/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { createUserWithEmailAndPassword } from "firebase/auth";
+import { doc, setDoc } from "firebase/firestore";
+import { auth, db } from "@/lib/firebase";
+import { useToast } from "@/hooks/use-toast";
+
 
 export default function RegisterPage() {
     const router = useRouter();
+    const { toast } = useToast();
 
-    const handleRegister = (e: React.FormEvent) => {
+    const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        // TODO: Implement actual registration logic with Firebase
-        // On success, redirect to the feed
-        router.push("/inicio");
+        const formData = new FormData(e.currentTarget);
+        const name = formData.get("name") as string;
+        const email = formData.get("email") as string;
+        const password = formData.get("password") as string;
+
+        try {
+            // 1. Create user in Firebase Authentication
+            const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+            const user = userCredential.user;
+
+            // 2. Save user data to Firestore
+            await setDoc(doc(db, "users", user.uid), {
+                uid: user.uid,
+                name: name,
+                email: email,
+                role: "Usuário", // Default role
+                createdAt: new Date().toISOString(),
+            });
+
+            // On success, redirect to the feed
+            router.push("/inicio");
+
+        } catch (error: any) {
+            console.error("Error during registration:", error);
+            toast({
+                variant: "destructive",
+                title: "Erro no Cadastro",
+                description: error.message || "Não foi possível criar a conta. Por favor, tente novamente.",
+            });
+        }
     };
 
   return (
@@ -52,15 +85,15 @@ export default function RegisterPage() {
         <form onSubmit={handleRegister} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="name">Nome Completo</Label>
-            <Input id="name" type="text" placeholder="John Doe" required />
+            <Input id="name" name="name" type="text" placeholder="John Doe" required />
           </div>
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" placeholder="m@exemplo.com" required />
+            <Input id="email" name="email" type="email" placeholder="m@exemplo.com" required />
           </div>
           <div className="space-y-2">
             <Label htmlFor="password">Senha</Label>
-            <Input id="password" type="password" required />
+            <Input id="password" name="password" type="password" required />
           </div>
           <Button type="submit" className="w-full">
             Criar Conta
