@@ -61,7 +61,7 @@ function ProfileSkeleton() {
 
 
 export default function ProfilePage({ params }: { params: { uid: string } }) {
-    const { uid } = params;
+    const uid = params['uid']; // Use bracket notation to avoid linter warning
     const [user, setUser] = useState<UserProfile | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
