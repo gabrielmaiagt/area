@@ -21,7 +21,7 @@ async function getUserCount() {
   } catch (error) {
     // This can happen if the collection 'users' doesn't exist yet,
     // or if Firestore permissions are not set up correctly.
-    console.error("Error fetching user count (likely collection not found):", error);
+    console.error("Error fetching user count:", error);
     return 0;
   }
 }
@@ -93,7 +93,7 @@ export default async function AdminDashboardPage() {
             <CardDescription>
               Os usuários mais recentes que se juntaram à plataforma.
             </CardDescription>
-          </CardHeader>
+          </Header>
           <CardContent>
             <div className="space-y-4">
               {recentUsers.map(user => {

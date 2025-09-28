@@ -14,9 +14,8 @@ import { Label } from "@/components/ui/label";
 import { Icons } from "@/components/icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createUserWithEmailAndPassword } from "firebase/auth";
 import { doc, setDoc } from "firebase/firestore";
-import { auth, db } from "@/lib/firebase";
+import { db } from "@/lib/firebase";
 import { useToast } from "@/hooks/use-toast";
 
 
@@ -32,11 +31,14 @@ export default function RegisterPage() {
         const password = formData.get("password") as string;
 
         try {
-            // 1. Create user in Firebase Authentication
-            const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-            const user = userCredential.user;
+            // This is a placeholder for user creation as Auth has been removed.
+            // In a real scenario, you'd integrate an auth provider here.
+            const user = {
+                uid: "user_" + Date.now(), // Placeholder UID
+                email: email,
+            };
 
-            // 2. Save user data to Firestore
+            // Save user data to Firestore
             await setDoc(doc(db, "users", user.uid), {
                 uid: user.uid,
                 name: name,
