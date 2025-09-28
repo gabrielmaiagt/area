@@ -107,8 +107,22 @@ function PostComposer() {
         
         setIsPosting(true);
         try {
-            // 1. Create post document without images first to get an ID
-            const postDocRef = await addDoc(collection(db, "posts"), {
+            let imageUrls: string[] = [];
+
+            // 1. Upload images first if they exist
+            if (images.length > 0) {
+                const uploadPromises = images.map(async (imageFile) => {
+                    // We need a unique ID for the post before creating the document
+                    const tempPostId = doc(collection(db, "posts")).id;
+                    const imageRef = ref(storage, `posts/${tempPostId}/${imageFile.name}`);
+                    await uploadBytes(imageRef, imageFile);
+                    return getDownloadURL(imageRef);
+                });
+                imageUrls = await Promise.all(uploadPromises);
+            }
+
+            // 2. Create post document with image URLs
+            await addDoc(collection(db, "posts"), {
                 author: {
                     uid: currentUserId,
                     name: userData.name,
@@ -119,26 +133,11 @@ function PostComposer() {
                 createdAt: serverTimestamp(),
                 likes: [],
                 commentsCount: 0,
-                images: [], // Initialize as empty array
+                images: imageUrls,
             });
 
-            // 2. Upload images if any
-            let imageUrls: string[] = [];
-            if (images.length > 0) {
-                const uploadPromises = images.map(async (imageFile) => {
-                    const imageRef = ref(storage, `posts/${postDocRef.id}/${imageFile.name}`);
-                    await uploadBytes(imageRef, imageFile);
-                    return getDownloadURL(imageRef);
-                });
-                imageUrls = await Promise.all(uploadPromises);
 
-                // 3. Update post document with image URLs
-                await updateDoc(postDocRef, {
-                    images: imageUrls,
-                });
-            }
-
-            // 4. Reset state and show toast
+            // 3. Reset state and show toast
             setContent("");
             setImages([]);
             setImagePreviews([]);
