@@ -1,8 +1,9 @@
 
+
 "use client"
 
 import { useState, useEffect } from "react";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, collection, query, where, getDocs, orderBy, DocumentData } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -10,13 +11,35 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { UserPlus, MessageCircle, User } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PostCard } from "@/components/posts/post-card";
+import { PostSkeleton } from "@/components/posts/post-skeleton";
 
 type UserProfile = {
     id: string;
     name: string;
     bio: string;
     avatarId: string;
+    likedPosts: string[];
+    savedPosts: string[];
 };
+
+type Post = {
+  id: string;
+  author: {
+    uid: string;
+    name: string;
+    avatarId: string;
+  };
+  createdAt: any;
+  content: string;
+  image?: string | null;
+  likes: string[];
+  commentsCount: number;
+  currentUserHasLiked: boolean;
+  currentUserHasBookmarked: boolean;
+};
+
 
 function ProfileSkeleton() {
     return (
@@ -52,8 +75,11 @@ function ProfileSkeleton() {
                 </CardContent>
             </Card>
             <div className="mt-8 px-4 sm:px-8">
-                 <Skeleton className="h-6 w-40 mb-4" />
-                 <Skeleton className="h-40 w-full rounded-2xl" />
+                 <Skeleton className="h-10 w-full max-w-sm mb-4" />
+                 <div className="space-y-4">
+                    <PostSkeleton />
+                    <PostSkeleton />
+                 </div>
             </div>
         </div>
     )
@@ -63,9 +89,12 @@ function ProfileSkeleton() {
 export default function ProfilePage({ params }: { params: { uid: string } }) {
     const { uid } = params;
     const [user, setUser] = useState<UserProfile | null>(null);
+    const [posts, setPosts] = useState<Post[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-
+    const [activeTab, setActiveTab] = useState("posts");
+    const [loadingTab, setLoadingTab] = useState(true);
+    
     // This is a placeholder for the current authenticated user's ID
     const currentUserId = '12345-placeholder';
     const isOwnProfile = uid === currentUserId;
@@ -73,19 +102,21 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
     useEffect(() => {
         if (!uid) return;
 
-        const fetchUser = async () => {
+        const fetchInitialData = async () => {
             setLoading(true);
             try {
                 const userRef = doc(db, "users", uid);
                 const userSnap = await getDoc(userRef);
 
                 if (userSnap.exists()) {
-                    const data = userSnap.data();
+                    const userData = userSnap.data();
                     setUser({
                         id: userSnap.id,
-                        name: data.name || "Usuário",
-                        bio: data.bio || "Sem biografia.",
-                        avatarId: data.avatarId || "profile-avatar-large",
+                        name: userData.name || "Usuário",
+                        bio: userData.bio || "Sem biografia.",
+                        avatarId: userData.avatarId || "profile-avatar-large",
+                        likedPosts: userData.likedPosts || [],
+                        savedPosts: userData.savedPosts || [],
                     });
                 } else {
                     setError("Usuário não encontrado.");
@@ -98,14 +129,78 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
             }
         };
 
-        fetchUser();
+        fetchInitialData();
     }, [uid]);
     
+    useEffect(() => {
+        if (!user) return;
+
+        const fetchTabData = async () => {
+            setLoadingTab(true);
+            setPosts([]);
+            const postsCol = collection(db, "posts");
+            let q;
+
+            try {
+                if (activeTab === "posts") {
+                    q = query(postsCol, where("author.uid", "==", uid), orderBy("createdAt", "desc"));
+                } else if (activeTab === "likes") {
+                    if (user.likedPosts.length === 0) { setLoadingTab(false); return; }
+                    q = query(postsCol, where("__name__", "in", user.likedPosts));
+                } else if (activeTab === "saved") {
+                    if (user.savedPosts.length === 0) { setLoadingTab(false); return; }
+                    q = query(postsCol, where("__name__", "in", user.savedPosts));
+                }
+
+                if (!q) { setLoadingTab(false); return; }
+                const postSnapshot = await getDocs(q);
+
+                const postsData = postSnapshot.docs.map((doc: DocumentData) => {
+                    const data = doc.data();
+                    const likes = Array.isArray(data.likes) ? data.likes : [];
+                    return {
+                        id: doc.id,
+                        author: {
+                            uid: data.author.uid || "",
+                            name: data.author.name || "Usuário Anônimo",
+                            avatarId: data.author.avatarId || "user-avatar-40"
+                        },
+                        content: data.content,
+                        createdAt: data.createdAt,
+                        image: data.image || null,
+                        likes: likes,
+                        commentsCount: data.comments || 0,
+                        currentUserHasLiked: likes.includes(currentUserId),
+                        currentUserHasBookmarked: user.savedPosts.includes(doc.id),
+                    } as Post;
+                });
+                
+                // Firestore `in` queries don't guarantee order, so we re-sort for likes/saves
+                if (activeTab === 'likes') {
+                    postsData.sort((a, b) => user.likedPosts.indexOf(b.id) - user.likedPosts.indexOf(a.id));
+                } else if (activeTab === 'saved') {
+                     postsData.sort((a, b) => user.savedPosts.indexOf(b.id) - user.savedPosts.indexOf(a.id));
+                }
+
+                setPosts(postsData);
+
+            } catch (err) {
+                console.error(`Error fetching ${activeTab}:`, err);
+                setError(`Não foi possível carregar ${activeTab}.`);
+            } finally {
+                setLoadingTab(false);
+            }
+        };
+
+        fetchTabData();
+    }, [user, activeTab, uid]);
+
+
     if (loading) {
         return <ProfileSkeleton />;
     }
 
-    if (error) {
+    if (error && !user) {
         return (
             <div className="text-center py-16 text-destructive">
                 <p>{error}</p>
@@ -159,7 +254,7 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
                 
                 <div className="mt-6 flex justify-center sm:justify-start gap-6 text-center">
                     <div>
-                        <p className="text-xl font-bold">128</p>
+                        <p className="text-xl font-bold">{posts.length > 0 && activeTab === 'posts' ? posts.length : (loadingTab && activeTab === 'posts' ? '...' : user.likedPosts.length) }</p>
                         <p className="text-sm text-muted-foreground">Postagens</p>
                     </div>
                     <div>
@@ -175,16 +270,70 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
         </Card>
         
         <div className="mt-8 px-4 sm:px-8">
-            <h3 className="text-xl font-bold mb-4">Atividade Recente</h3>
-            <div className="text-center py-16 text-muted-foreground border-2 border-dashed rounded-2xl">
-                <p>Nenhuma atividade recente para mostrar.</p>
-                <p className="text-xs mt-1">Postagens e comentários deste usuário aparecerão aqui.</p>
-            </div>
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+                <TabsList>
+                    <TabsTrigger value="posts">Postagens</TabsTrigger>
+                    {isOwnProfile && <TabsTrigger value="likes">Curtidas</TabsTrigger>}
+                    {isOwnProfile && <TabsTrigger value="saved">Salvos</TabsTrigger>}
+                </TabsList>
+                <TabsContent value="posts" className="mt-6">
+                   <ActivityTabContent
+                        loading={loadingTab}
+                        posts={posts}
+                        currentUserId={currentUserId}
+                        emptyMessage="Este usuário ainda não fez nenhuma postagem."
+                    />
+                </TabsContent>
+                {isOwnProfile && (
+                     <TabsContent value="likes" className="mt-6">
+                        <ActivityTabContent
+                            loading={loadingTab}
+                            posts={posts}
+                            currentUserId={currentUserId}
+                            emptyMessage="Você ainda não curtiu nenhuma postagem."
+                        />
+                    </TabsContent>
+                )}
+                 {isOwnProfile && (
+                    <TabsContent value="saved" className="mt-6">
+                        <ActivityTabContent
+                            loading={loadingTab}
+                            posts={posts}
+                            currentUserId={currentUserId}
+                            emptyMessage="Você ainda não salvou nenhuma postagem."
+                        />
+                    </TabsContent>
+                 )}
+            </Tabs>
         </div>
     </div>
   );
 }
 
-    
+function ActivityTabContent({ loading, posts, currentUserId, emptyMessage }: { loading: boolean, posts: Post[], currentUserId: string, emptyMessage: string }) {
+    if (loading) {
+        return (
+            <div className="space-y-6">
+                <PostSkeleton />
+                <PostSkeleton />
+            </div>
+        )
+    }
 
+    if (posts.length === 0) {
+        return (
+             <div className="text-center py-16 text-muted-foreground border-2 border-dashed rounded-2xl">
+                <p>{emptyMessage}</p>
+            </div>
+        )
+    }
+
+    return (
+        <div className="space-y-6 max-w-2xl mx-auto">
+            {posts.map(post => (
+                <PostCard key={post.id} post={post} currentUserId={currentUserId} />
+            ))}
+        </div>
+    )
+}
     
