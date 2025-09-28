@@ -70,12 +70,6 @@ export default function LoginPage() {
           </Button>
         </form>
       </CardContent>
-      <CardFooter className="text-sm text-center block">
-          Não tem uma conta?{" "}
-          <Link href="/registrar" className="underline hover:text-primary">
-            Cadastre-se
-          </Link>
-      </CardFooter>
     </Card>
   );
 }
