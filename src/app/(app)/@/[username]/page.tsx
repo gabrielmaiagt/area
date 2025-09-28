@@ -1,4 +1,5 @@
 
+
 "use client"
 
 import { useState, useEffect, use, useRef } from "react";
@@ -16,6 +17,8 @@ import { PostSkeleton } from "@/components/posts/post-skeleton";
 import { ThreadCard, ThreadSkeleton } from "@/components/profile/thread-card";
 import { CourseProfileCard, CourseProfileSkeleton } from "@/components/profile/course-card";
 import { useToast } from "@/hooks/use-toast";
+import Link from "next/link";
+import { cn } from "@/lib/utils";
 
 type UserProfile = {
     id: string;
@@ -65,39 +68,35 @@ type Course = {
 
 function ProfileSkeleton() {
     return (
-        <div className="max-w-5xl mx-auto">
-            <Skeleton className="w-full h-40 md:h-64 rounded-2xl" />
-            <Card className="rounded-2xl -mt-16 sm:-mt-20 mx-4 sm:mx-8 shadow-lg">
-                <CardContent className="p-4 sm:p-6">
-                    <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start">
-                        <div className="flex flex-col sm:flex-row items-center gap-4">
-                             <div className="relative -mt-16 sm:-mt-20 shrink-0">
-                                <Skeleton className="h-24 w-24 sm:h-32 sm:w-32 rounded-full border-4 border-card" />
-                             </div>
-                             <div className="mt-2 sm:mt-0 text-center sm:text-left space-y-2">
-                                <Skeleton className="h-8 w-48" />
-                                <Skeleton className="h-5 w-32" />
-                                <Skeleton className="h-5 w-64" />
-                            </div>
+        <div className="max-w-5xl mx-auto px-4 sm:px-6">
+            <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-8 pt-8">
+                <Skeleton className="h-28 w-28 sm:h-36 sm:w-36 rounded-full shrink-0" />
+                <div className="flex-1 space-y-4 text-center sm:text-left">
+                    <div className="flex justify-center sm:justify-start items-center gap-6">
+                        <div className="text-center">
+                            <Skeleton className="h-6 w-8 mx-auto" />
+                            <Skeleton className="h-4 w-16 mt-1" />
+                        </div>
+                        <div className="text-center">
+                            <Skeleton className="h-6 w-8 mx-auto" />
+                            <Skeleton className="h-4 w-20 mt-1" />
+                        </div>
+                         <div className="text-center">
+                            <Skeleton className="h-6 w-8 mx-auto" />
+                            <Skeleton className="h-4 w-20 mt-1" />
                         </div>
                     </div>
-                     <div className="mt-6 flex justify-center sm:justify-start gap-6 text-center">
-                        <div className="space-y-1">
-                            <Skeleton className="h-6 w-12" />
-                            <Skeleton className="h-4 w-16" />
-                        </div>
-                         <div className="space-y-1">
-                            <Skeleton className="h-6 w-8" />
-                            <Skeleton className="h-4 w-12" />
-                        </div>
-                         <div className="space-y-1">
-                            <Skeleton className="h-6 w-8" />
-                            <Skeleton className="h-4 w-12" />
-                        </div>
-                    </div>
-                </CardContent>
-            </Card>
-            <div className="mt-8 px-4 sm:px-8">
+                     <Skeleton className="h-10 w-full sm:w-48" />
+                </div>
+            </div>
+            <div className="mt-6 space-y-2">
+                <Skeleton className="h-6 w-32" />
+                <Skeleton className="h-5 w-24" />
+                <Skeleton className="h-4 w-full max-w-md" />
+                 <Skeleton className="h-4 w-full max-w-xs" />
+            </div>
+
+            <div className="mt-8">
                  <Skeleton className="h-10 w-full max-w-sm mb-4" />
                  <div className="space-y-4">
                     <PostSkeleton />
@@ -359,91 +358,80 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
     if (!user) {
         return null;
     }
-    
-    const profileBanner = {
-        "id": "profile-banner",
-        "description": "Abstract colorful background",
-        "imageUrl": "https://i.postimg.cc/wBS2gn3R/fundo-abstrato-colorido-com-design-elegante-para-sua-empresa-generative-ai.jpg",
-        "imageHint": "abstract colorful background"
-    };
 
   return (
-    <div className="max-w-5xl mx-auto">
-        <div className="w-full h-40 md:h-64 rounded-2xl bg-muted overflow-hidden">
-            {profileBanner && (
-                <img 
-                    src={profileBanner.imageUrl} 
-                    alt={profileBanner.description} 
-                    className="w-full h-full object-cover" 
-                    data-ai-hint={profileBanner.imageHint}
-                />
-            )}
-        </div>
-        <Card className="rounded-2xl -mt-16 sm:-mt-20 mx-4 sm:mx-8 shadow-lg">
-            <CardContent className="p-4 sm:p-6">
-                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start">
-                    <div className="flex flex-col sm:flex-row items-center gap-4">
-                        <div className="relative -mt-16 sm:-mt-20 shrink-0 group">
-                            <Avatar className="h-24 w-24 sm:h-32 sm:w-32 border-4 border-card">
-                                <AvatarImage src={user.avatarUrl} />
-                                <AvatarFallback className="text-4xl">
-                                    {isUploading ? <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div> : (user.name ? user.name.charAt(0) : <User className="h-12 w-12" />)}
-                                </AvatarFallback>
-                            </Avatar>
-                             {isOwnProfile && (
-                                <>
-                                    <input 
-                                        type="file" 
-                                        ref={fileInputRef} 
-                                        onChange={handleAvatarChange}
-                                        className="hidden" 
-                                        accept="image/png, image/jpeg"
-                                        disabled={isUploading}
-                                    />
-                                    <Button
-                                        size="icon"
-                                        variant="outline"
-                                        className="absolute bottom-2 right-2 h-8 w-8 rounded-full bg-background/50 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity"
-                                        onClick={() => fileInputRef.current?.click()}
-                                        disabled={isUploading}
-                                    >
-                                        <Camera className="h-4 w-4" />
-                                    </Button>
-                                </>
-                             )}
-                        </div>
-                        <div className="mt-2 sm:mt-0 text-center sm:text-left">
-                            <h2 className="text-2xl font-bold">{user.name}</h2>
-                            <p className="text-muted-foreground">@{user.username}</p>
-                            <p className="text-muted-foreground mt-2">{user.bio}</p>
-                        </div>
-                    </div>
-                    {!isOwnProfile && (
-                        <div className="flex gap-2 pt-4 sm:pt-2 justify-center w-full sm:w-auto">
-                            <Button variant="outline"><UserPlus className="mr-2 h-4 w-4"/> Seguir</Button>
-                            <Button><MessageCircle className="mr-2 h-4 w-4"/> Mensagem</Button>
-                        </div>
-                    )}
-                </div>
-                
-                <div className="mt-6 flex justify-center sm:justify-start gap-6 text-center">
-                    <div>
+    <div className="max-w-5xl mx-auto px-4 sm:px-6">
+        <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-8 pt-8">
+             <div className="relative group shrink-0">
+                <Avatar className="h-28 w-28 sm:h-36 sm:w-36 border-4 border-background shadow-md">
+                    <AvatarImage src={user.avatarUrl} />
+                    <AvatarFallback className="text-5xl">
+                        {isUploading ? <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div> : (user.name ? user.name.charAt(0) : <User className="h-12 w-12" />)}
+                    </AvatarFallback>
+                </Avatar>
+                {isOwnProfile && (
+                <>
+                    <input 
+                        type="file" 
+                        ref={fileInputRef} 
+                        onChange={handleAvatarChange}
+                        className="hidden" 
+                        accept="image/png, image/jpeg"
+                        disabled={isUploading}
+                    />
+                    <Button
+                        size="icon"
+                        variant="outline"
+                        className="absolute bottom-2 right-2 h-8 w-8 rounded-full bg-background/50 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={isUploading}
+                    >
+                        <Camera className="h-4 w-4" />
+                    </Button>
+                </>
+                )}
+            </div>
+
+            <div className="flex-1 w-full">
+                 <div className="flex justify-center sm:justify-start items-center gap-6">
+                    <div className="text-center">
                         <p className="text-xl font-bold">{user.postCount}</p>
                         <p className="text-sm text-muted-foreground">Postagens</p>
                     </div>
-                     <div>
-                        <p className="text-xl font-bold">{user.threadCount}</p>
-                        <p className="text-sm text-muted-foreground">Tópicos</p>
+                    <div className="text-center">
+                        <p className="text-xl font-bold">2.3k</p>
+                        <p className="text-sm text-muted-foreground">Seguidores</p>
                     </div>
-                     <div>
-                        <p className="text-xl font-bold">{user.enrolledCourses.length}</p>
-                        <p className="text-sm text-muted-foreground">Cursos</p>
+                    <div className="text-center">
+                        <p className="text-xl font-bold">154</p>
+                        <p className="text-sm text-muted-foreground">Seguindo</p>
                     </div>
                 </div>
-            </CardContent>
-        </Card>
+
+                <div className="flex gap-2 pt-4 justify-center sm:justify-start w-full">
+                    {isOwnProfile ? (
+                        <Button asChild variant="secondary" className="w-full sm:w-auto">
+                            <Link href="/configuracoes">Editar Perfil</Link>
+                        </Button>
+                    ) : (
+                        <>
+                            <Button variant="outline" className="flex-1 sm:flex-none"><UserPlus className="mr-2 h-4 w-4"/> Seguir</Button>
+                            <Button className="flex-1 sm:flex-none"><MessageCircle className="mr-2 h-4 w-4"/> Mensagem</Button>
+                        </>
+                    )}
+                </div>
+            </div>
+        </div>
+
+        <div className="mt-6 text-center sm:text-left">
+            <h2 className="text-xl font-bold">{user.name}</h2>
+            <div className={cn("inline-block my-1 px-2 py-0.5 bg-muted text-muted-foreground rounded-full text-sm", !user.username && "hidden")}>
+                @{user.username}
+            </div>
+            <p className="text-muted-foreground mt-1">{user.bio}</p>
+        </div>
         
-        <div className="mt-8 px-4 sm:px-8">
+        <div className="mt-8">
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
                 <TabsList>
                     <TabsTrigger value="posts">Postagens</TabsTrigger>
