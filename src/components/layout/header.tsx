@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Bell, Search, Settings, User, LogOut, Shield, BookOpen } from "lucide-react";
+import { Bell, Search, Settings, User, LogOut, Shield, BookOpen, BellRing } from "lucide-react";
 import Link from "next/link";
 import { Input } from "../ui/input";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
@@ -19,8 +19,11 @@ import { Icons } from "../icons";
 import { MainNav } from "./main-nav";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, onSnapshot, collection, query, orderBy, limit } from "firebase/firestore";
 import { db } from "@/lib/firebase";
+import { formatDistanceToNow } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { cn } from "@/lib/utils";
 
 type UserData = {
     name: string;
@@ -28,12 +31,22 @@ type UserData = {
     avatarUrl?: string;
 };
 
+type Notification = {
+    id: string;
+    title: string;
+    message: string;
+    createdAt: any;
+    readBy: string[];
+}
+
 // TODO: Replace with actual authenticated user ID
 const currentUserId = "12345-placeholder"; 
 
 export function Header() {
   const router = useRouter();
   const [userData, setUserData] = useState<UserData | null>(null);
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [hasUnread, setHasUnread] = useState(false);
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -51,6 +64,38 @@ export function Header() {
     };
     fetchUserData();
   }, []);
+
+   useEffect(() => {
+    if (!currentUserId) return;
+    
+    const q = query(collection(db, "notifications"), orderBy("createdAt", "desc"), limit(5));
+    
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+        const notificationsData: Notification[] = [];
+        let unreadFound = false;
+        querySnapshot.forEach((doc) => {
+            const data = doc.data();
+            const notification = {
+                id: doc.id,
+                title: data.title,
+                message: data.message,
+                createdAt: data.createdAt,
+                readBy: data.readBy || [],
+            } as Notification;
+            
+            notificationsData.push(notification);
+
+            if (!notification.readBy.includes(currentUserId)) {
+                unreadFound = true;
+            }
+        });
+        setNotifications(notificationsData);
+        setHasUnread(unreadFound);
+    });
+
+    return () => unsubscribe();
+  }, [currentUserId]);
+
 
   const userAvatar = userData?.avatarUrl ? { imageUrl: userData.avatarUrl, description: "User Avatar" } : PlaceHolderImages.find(img => img.id === (userData?.avatarId || 'user-avatar-32'));
 
@@ -91,7 +136,13 @@ export function Header() {
 
               <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="rounded-full">
+                  <Button variant="ghost" size="icon" className="rounded-full relative">
+                      {hasUnread && (
+                          <span className="absolute top-1.5 right-1.5 flex h-3 w-3">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                            <span className="relative inline-flex rounded-full h-3 w-3 bg-primary"></span>
+                          </span>
+                      )}
                       <Bell className="h-5 w-5" />
                       <span className="sr-only">Alternar notificações</span>
                   </Button>
@@ -99,10 +150,28 @@ export function Header() {
                   <DropdownMenuContent align="end" className="w-80">
                   <DropdownMenuLabel className="font-semibold">Notificações</DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  <div className="p-6 text-sm text-center text-muted-foreground">
-                      Nenhuma nova notificação
-                  </div>
-                  {/* TODO: List notifications here */}
+                   {notifications.length > 0 ? (
+                        notifications.map(notification => {
+                            const isUnread = !notification.readBy.includes(currentUserId);
+                            const formattedDate = notification.createdAt?.toDate ? formatDistanceToNow(notification.createdAt.toDate(), { addSuffix: true, locale: ptBR }) : 'agora';
+                            return (
+                                <DropdownMenuItem key={notification.id} asChild className={cn("flex items-start gap-3 h-auto whitespace-normal cursor-pointer", isUnread && "bg-primary/5")}>
+                                     <Link href="/notificacoes" className="w-full">
+                                        <BellRing className="h-4 w-4 mt-1 text-primary"/>
+                                        <div className="flex-1">
+                                            <p className="font-medium text-sm">{notification.title}</p>
+                                            <p className="text-xs text-muted-foreground">{notification.message}</p>
+                                            <p className="text-xs text-muted-foreground/80 mt-1">{formattedDate}</p>
+                                        </div>
+                                     </Link>
+                                </DropdownMenuItem>
+                            )
+                        })
+                   ) : (
+                    <div className="p-6 text-sm text-center text-muted-foreground">
+                        Nenhuma nova notificação
+                    </div>
+                   )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem asChild>
                       <Link href="/notificacoes" className="flex items-center justify-center text-primary hover:text-primary">Ver todas</Link>
@@ -166,7 +235,13 @@ export function Header() {
             <div className="flex items-center gap-1">
               <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="rounded-full">
+                    <Button variant="ghost" size="icon" className="rounded-full relative">
+                      {hasUnread && (
+                          <span className="absolute top-1.5 right-1.5 flex h-3 w-3">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                            <span className="relative inline-flex rounded-full h-3 w-3 bg-primary"></span>
+                          </span>
+                      )}
                       <Bell className="h-5 w-5" />
                       <span className="sr-only">Alternar notificações</span>
                   </Button>
@@ -174,9 +249,28 @@ export function Header() {
                    <DropdownMenuContent align="end" className="w-80">
                     <DropdownMenuLabel className="font-semibold">Notificações</DropdownMenuLabel>
                     <DropdownMenuSeparator />
+                     {notifications.length > 0 ? (
+                        notifications.map(notification => {
+                            const isUnread = !notification.readBy.includes(currentUserId);
+                            const formattedDate = notification.createdAt?.toDate ? formatDistanceToNow(notification.createdAt.toDate(), { addSuffix: true, locale: ptBR }) : 'agora';
+                            return (
+                                <DropdownMenuItem key={notification.id} asChild className={cn("flex items-start gap-3 h-auto whitespace-normal cursor-pointer", isUnread && "bg-primary/5")}>
+                                     <Link href="/notificacoes" className="w-full">
+                                        <BellRing className="h-4 w-4 mt-1 text-primary"/>
+                                        <div className="flex-1">
+                                            <p className="font-medium text-sm">{notification.title}</p>
+                                            <p className="text-xs text-muted-foreground">{notification.message}</p>
+                                            <p className="text-xs text-muted-foreground/80 mt-1">{formattedDate}</p>
+                                        </div>
+                                     </Link>
+                                </DropdownMenuItem>
+                            )
+                        })
+                   ) : (
                     <div className="p-6 text-sm text-center text-muted-foreground">
                         Nenhuma nova notificação
                     </div>
+                   )}
                     <DropdownMenuSeparator />
                     <DropdownMenuItem asChild>
                         <Link href="/notificacoes" className="flex items-center justify-center text-primary hover:text-primary">Ver todas</Link>
