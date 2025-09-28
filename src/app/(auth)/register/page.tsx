@@ -22,22 +22,22 @@ export default function RegisterPage() {
         e.preventDefault();
         // TODO: Implement actual registration logic with Firebase
         // On success, redirect to the feed
-        router.push("/feed");
+        router.push("/inicio");
     };
 
   return (
     <Card className="w-full max-w-sm rounded-2xl">
       <CardHeader className="text-center space-y-2">
         <Icons.logo className="w-12 h-12 mx-auto text-primary" />
-        <CardTitle className="text-2xl font-bold">Create an Account</CardTitle>
+        <CardTitle className="text-2xl font-bold">Criar uma Conta</CardTitle>
         <CardDescription>
-          Join the community to start learning and connecting.
+          Junte-se à comunidade para começar a aprender e se conectar.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <Button variant="outline" className="w-full">
             <Icons.google className="mr-2 h-4 w-4" />
-            Sign up with Google
+            Cadastrar com Google
         </Button>
         <div className="relative">
           <div className="absolute inset-0 flex items-center">
@@ -45,32 +45,32 @@ export default function RegisterPage() {
           </div>
           <div className="relative flex justify-center text-xs uppercase">
             <span className="bg-card px-2 text-muted-foreground">
-              Or continue with
+              Ou continue com
             </span>
           </div>
         </div>
         <form onSubmit={handleRegister} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="name">Full Name</Label>
+            <Label htmlFor="name">Nome Completo</Label>
             <Input id="name" type="text" placeholder="John Doe" required />
           </div>
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" placeholder="m@example.com" required />
+            <Input id="email" type="email" placeholder="m@exemplo.com" required />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">Senha</Label>
             <Input id="password" type="password" required />
           </div>
           <Button type="submit" className="w-full">
-            Create Account
+            Criar Conta
           </Button>
         </form>
       </CardContent>
       <CardFooter className="text-sm text-center block">
-          Already have an account?{" "}
-          <Link href="/login" className="underline hover:text-primary">
-            Sign In
+          Já tem uma conta?{" "}
+          <Link href="/entrar" className="underline hover:text-primary">
+            Entrar
           </Link>
       </CardFooter>
     </Card>

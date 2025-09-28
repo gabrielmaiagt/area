@@ -27,7 +27,7 @@ export function Header() {
         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
         <Input
           type="search"
-          placeholder="Search..."
+          placeholder="Pesquisar..."
           className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[330px]"
         />
       </div>
@@ -36,19 +36,19 @@ export function Header() {
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="rounded-full">
               <Bell className="h-5 w-5" />
-              <span className="sr-only">Toggle notifications</span>
+              <span className="sr-only">Alternar notificações</span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-80">
-            <DropdownMenuLabel className="font-semibold">Notifications</DropdownMenuLabel>
+            <DropdownMenuLabel className="font-semibold">Notificações</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <div className="p-6 text-sm text-center text-muted-foreground">
-              No new notifications
+              Nenhuma nova notificação
             </div>
              {/* TODO: List notifications here */}
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
-              <Link href="/notifications" className="flex items-center justify-center text-primary hover:text-primary">View all</Link>
+              <Link href="/notificacoes" className="flex items-center justify-center text-primary hover:text-primary">Ver todas</Link>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -63,21 +63,21 @@ export function Header() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuLabel>My Account</DropdownMenuLabel>
+            <DropdownMenuLabel>Minha Conta</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
-              <Link href="/profile/me"><User className="mr-2 h-4 w-4" />Profile</Link>
+              <Link href="/perfil/me"><User className="mr-2 h-4 w-4" />Perfil</Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <Link href="/settings"><Settings className="mr-2 h-4 w-4" />Settings</Link>
+              <Link href="/configuracoes"><Settings className="mr-2 h-4 w-4" />Configurações</Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <Link href="/admin"><Shield className="mr-2 h-4 w-4" />Admin Panel</Link>
+              <Link href="/admin"><Shield className="mr-2 h-4 w-4" />Painel Admin</Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem>
               <LogOut className="mr-2 h-4 w-4" />
-              Logout
+              Sair
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

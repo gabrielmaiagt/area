@@ -22,23 +22,23 @@ export default function LoginPage() {
     e.preventDefault();
     // TODO: Implement actual login logic with Firebase
     // On success, redirect to the feed
-    router.push("/feed");
+    router.push("/inicio");
   };
 
   return (
     <Card className="w-full max-w-sm rounded-2xl">
       <CardHeader className="text-center space-y-2">
         <Icons.logo className="w-12 h-12 mx-auto text-primary" />
-        <CardTitle className="text-2xl font-bold">Welcome to ConnectEd</CardTitle>
+        <CardTitle className="text-2xl font-bold">Bem-vindo ao ConnectEd</CardTitle>
         <CardDescription>
-          Sign in to access your community.
+          Faça login para acessar sua comunidade.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid grid-cols-1 gap-2">
             <Button variant="outline" className="w-full">
             <Icons.google className="mr-2 h-4 w-4" />
-            Sign in with Google
+            Entrar com Google
             </Button>
         </div>
         <div className="relative">
@@ -47,33 +47,33 @@ export default function LoginPage() {
           </div>
           <div className="relative flex justify-center text-xs uppercase">
             <span className="bg-card px-2 text-muted-foreground">
-              Or continue with
+              Ou continue com
             </span>
           </div>
         </div>
         <form onSubmit={handleLogin} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" placeholder="m@example.com" required />
+            <Input id="email" type="email" placeholder="m@exemplo.com" required />
           </div>
           <div className="space-y-2">
             <div className="flex items-center">
-              <Label htmlFor="password">Password</Label>
-              <Link href="/recover" className="ml-auto inline-block text-sm underline hover:text-primary">
-                Forgot password?
+              <Label htmlFor="password">Senha</Label>
+              <Link href="/recuperar" className="ml-auto inline-block text-sm underline hover:text-primary">
+                Esqueceu a senha?
               </Link>
             </div>
             <Input id="password" type="password" required />
           </div>
           <Button type="submit" className="w-full">
-            Sign In
+            Entrar
           </Button>
         </form>
       </CardContent>
       <CardFooter className="text-sm text-center block">
-          Don't have an account?{" "}
-          <Link href="/register" className="underline hover:text-primary">
-            Sign up
+          Não tem uma conta?{" "}
+          <Link href="/registrar" className="underline hover:text-primary">
+            Cadastre-se
           </Link>
       </CardFooter>
     </Card>

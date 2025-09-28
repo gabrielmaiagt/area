@@ -34,13 +34,13 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
                         </div>
                         <div className="mt-2 sm:mt-0 text-center sm:text-left">
                             <h2 className="text-2xl font-bold">Jane Doe</h2>
-                            <p className="text-muted-foreground">Frontend Developer | React Enthusiast</p>
+                            <p className="text-muted-foreground">Desenvolvedora Frontend | Entusiasta de React</p>
                         </div>
                     </div>
                     {!isOwnProfile && (
                         <div className="flex gap-2 pt-4 sm:pt-2 justify-center w-full sm:w-auto">
-                            <Button variant="outline"><UserPlus className="mr-2 h-4 w-4"/> Follow</Button>
-                            <Button><MessageCircle className="mr-2 h-4 w-4"/> Message</Button>
+                            <Button variant="outline"><UserPlus className="mr-2 h-4 w-4"/> Seguir</Button>
+                            <Button><MessageCircle className="mr-2 h-4 w-4"/> Mensagem</Button>
                         </div>
                     )}
                 </div>
@@ -48,25 +48,25 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
                 <div className="mt-6 flex justify-center sm:justify-start gap-6 text-center">
                     <div>
                         <p className="text-xl font-bold">128</p>
-                        <p className="text-sm text-muted-foreground">Posts</p>
+                        <p className="text-sm text-muted-foreground">Postagens</p>
                     </div>
                     <div>
                         <p className="text-xl font-bold">42</p>
-                        <p className="text-sm text-muted-foreground">Topics</p>
+                        <p className="text-sm text-muted-foreground">Tópicos</p>
                     </div>
                     <div>
                         <p className="text-xl font-bold">5</p>
-                        <p className="text-sm text-muted-foreground">Courses</p>
+                        <p className="text-sm text-muted-foreground">Cursos</p>
                     </div>
                 </div>
             </CardContent>
         </Card>
         
         <div className="mt-8 px-4 sm:px-8">
-            <h3 className="text-xl font-bold mb-4">Recent Activity</h3>
+            <h3 className="text-xl font-bold mb-4">Atividade Recente</h3>
             <div className="text-center py-16 text-muted-foreground border-2 border-dashed rounded-2xl">
-                <p>No recent activity to show.</p>
-                <p className="text-xs mt-1">Posts and comments by this user will appear here.</p>
+                <p>Nenhuma atividade recente para mostrar.</p>
+                <p className="text-xs mt-1">Postagens e comentários deste usuário aparecerão aqui.</p>
             </div>
         </div>
     </div>

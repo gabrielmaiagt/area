@@ -28,9 +28,9 @@ export default function RecoverPage() {
     <Card className="w-full max-w-sm rounded-2xl">
       <CardHeader className="text-center space-y-2">
         <Icons.logo className="w-12 h-12 mx-auto text-primary" />
-        <CardTitle className="text-2xl font-bold">Forgot Password?</CardTitle>
+        <CardTitle className="text-2xl font-bold">Esqueceu a Senha?</CardTitle>
         <CardDescription>
-          {submitted ? "If an account exists, a recovery link has been sent." : "No worries, we'll send you reset instructions."}
+          {submitted ? "Se existir uma conta, um link de recuperação foi enviado." : "Não se preocupe, enviaremos instruções de redefinição."}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -38,21 +38,21 @@ export default function RecoverPage() {
             <form onSubmit={handleRecover} className="space-y-4">
                 <div className="space-y-2">
                     <Label htmlFor="email">Email</Label>
-                    <Input id="email" type="email" placeholder="m@example.com" required />
+                    <Input id="email" type="email" placeholder="m@exemplo.com" required />
                 </div>
                 <Button type="submit" className="w-full">
-                    Send Reset Link
+                    Enviar Link de Redefinição
                 </Button>
             </form>
         ) : (
             <div className="text-center">
-                <p className="text-muted-foreground">Please check your inbox for the next steps.</p>
+                <p className="text-muted-foreground">Por favor, verifique sua caixa de entrada para os próximos passos.</p>
             </div>
         )}
       </CardContent>
       <CardFooter className="text-sm text-center block">
-        <Link href="/login" className="underline hover:text-primary">
-            &larr; Back to Sign In
+        <Link href="/entrar" className="underline hover:text-primary">
+            &larr; Voltar para o Login
         </Link>
       </CardFooter>
     </Card>

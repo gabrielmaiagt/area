@@ -21,8 +21,8 @@ const posts = [
       name: "Jane Doe",
       avatar: avatar1,
     },
-    createdAt: "2h ago",
-    content: "Just finished the 'Introduction to React' course. It was amazing! Highly recommend it to anyone starting with web development. What should I learn next?",
+    createdAt: "Há 2h",
+    content: "Acabei de terminar o curso 'Introdução ao React'. Foi incrível! Recomendo muito para quem está começando com desenvolvimento web. O que devo aprender agora?",
     image: post1Image,
     likes: 23,
     comments: 5,
@@ -33,8 +33,8 @@ const posts = [
       name: "John Smith",
       avatar: avatar2,
     },
-    createdAt: "5h ago",
-    content: "Struggling a bit with Firestore security rules for a multi-tenant app. Anyone has a good resource or an example to share? The official docs are a bit dense on this specific topic. #firebase #firestore",
+    createdAt: "Há 5h",
+    content: "Estou com um pouco de dificuldade com as regras de segurança do Firestore para um aplicativo multi-tenant. Alguém tem um bom recurso ou um exemplo para compartilhar? A documentação oficial é um pouco densa sobre este tópico específico. #firebase #firestore",
     image: null,
     likes: 12,
     comments: 8,
@@ -52,7 +52,7 @@ function PostComposer() {
                     </Avatar>
                     <div className="w-full">
                         <Textarea 
-                            placeholder="What's on your mind?" 
+                            placeholder="No que você está pensando?" 
                             className="min-h-[80px] border-0 focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent resize-none p-0" 
                         />
                         <div className="flex justify-between items-center mt-2 pt-2 border-t">
@@ -61,7 +61,7 @@ function PostComposer() {
                                     <ImageIcon className="w-5 h-5"/>
                                 </Button>
                            </div>
-                           <Button><Send className="mr-2 h-4 w-4"/>Post</Button>
+                           <Button><Send className="mr-2 h-4 w-4"/>Postar</Button>
                         </div>
                     </div>
                 </div>

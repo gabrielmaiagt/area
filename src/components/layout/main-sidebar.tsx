@@ -18,9 +18,9 @@ import Link from "next/link";
 import { usePathname } from 'next/navigation';
 
 const menuItems = [
-    { href: '/feed', label: 'Feed', icon: Home, matchExact: false },
-    { href: '/forum', label: 'Forum', icon: MessageSquare, matchExact: false },
-    { href: '/courses', label: 'Courses', icon: BookOpen, matchExact: false },
+    { href: '/inicio', label: 'Início', icon: Home, matchExact: false },
+    { href: '/forum', label: 'Fórum', icon: MessageSquare, matchExact: false },
+    { href: '/cursos', label: 'Cursos', icon: BookOpen, matchExact: false },
 ];
 
 export function MainSidebar() {
@@ -30,13 +30,15 @@ export function MainSidebar() {
     if (matchExact) {
       return pathname === href;
     }
+    // Adjust for root matching and sub-path matching
+    if (href === '/inicio') return pathname.startsWith('/inicio') || pathname === '/';
     return pathname.startsWith(href);
   };
 
   return (
     <>
       <SidebarHeader>
-        <Link href="/feed" className="flex items-center gap-2.5">
+        <Link href="/inicio" className="flex items-center gap-2.5">
             <Icons.logo className="w-7 h-7 text-primary" />
             <span className="text-xl font-bold tracking-tight">ConnectEd</span>
         </Link>
@@ -62,9 +64,9 @@ export function MainSidebar() {
       <SidebarContent className="mt-auto p-2">
         <SidebarMenu>
             <SidebarMenuItem>
-                <SidebarMenuButton tooltip={{ children: "Support", side: "right", align:"center" }}>
+                <SidebarMenuButton tooltip={{ children: "Suporte", side: "right", align:"center" }}>
                     <LifeBuoy />
-                    <span>Support</span>
+                    <span>Suporte</span>
                 </SidebarMenuButton>
             </SidebarMenuItem>
         </SidebarMenu>
