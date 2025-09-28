@@ -1,15 +1,16 @@
 
 import { AppShell } from '@/components/layout/app-shell';
+import { headers } from 'next/headers';
 
 export default function AuthenticatedLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const pathname = headers().get('x-next-pathname') || '';
+  
   // We can't use AppShell for admin routes, because it has its own layout.
-  // So we render children directly.
-  const isAdminRoute = (children as any)?.props?.childProp?.segment === 'admin';
-  if (isAdminRoute) {
+  if (pathname.startsWith('/admin')) {
     return <>{children}</>;
   }
 
