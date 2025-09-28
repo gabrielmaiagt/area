@@ -22,7 +22,7 @@ import NextImage from "next/image";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
-import { collection, getDocs, orderBy, query, addDoc, deleteDoc, doc } from "firebase/firestore";
+import { collection, getDocs, orderBy, query, addDoc, deleteDoc, doc, writeBatch } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
@@ -62,6 +62,36 @@ type Course = {
     imageId: string;
     description: string;
 }
+
+// Função para deletar um curso e todas as suas subcoleções aninhadas
+async function deleteCourseAndSubcollections(courseId: string) {
+    const courseRef = doc(db, "courses", courseId);
+
+    // 1. Obter todos os módulos do curso
+    const modulesRef = collection(courseRef, "modules");
+    const modulesSnapshot = await getDocs(modulesRef);
+
+    for (const moduleDoc of modulesSnapshot.docs) {
+        // 2. Para cada módulo, obter e deletar todas as aulas
+        const lessonsRef = collection(moduleDoc.ref, "lessons");
+        const lessonsSnapshot = await getDocs(lessonsRef);
+        
+        if (!lessonsSnapshot.empty) {
+            const lessonsBatch = writeBatch(db);
+            lessonsSnapshot.forEach(lessonDoc => {
+                lessonsBatch.delete(lessonDoc.ref);
+            });
+            await lessonsBatch.commit();
+        }
+        
+        // 3. Deletar o módulo após deletar suas aulas
+        await deleteDoc(moduleDoc.ref);
+    }
+
+    // 4. Finalmente, deletar o curso
+    await deleteDoc(courseRef);
+}
+
 
 function AddCourseDialog({ onCourseAdded }: { onCourseAdded: () => void }) {
     const [title, setTitle] = useState("");
@@ -201,7 +231,7 @@ function CourseRow({ course, onDelete }: { course: Course, onDelete: (id: string
                         <AlertDialogHeader>
                         <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Essa ação não pode ser desfeita. Isso excluirá permanentemente o curso e todos os seus módulos e aulas.
+                            Essa ação não pode ser desfeita. Isso excluirá permanentemente o curso <span className="font-bold">{course.title}</span> e todos os seus módulos e aulas.
                         </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
@@ -282,10 +312,10 @@ export default function AdminCoursesPage() {
 
     const handleDeleteCourse = async (courseId: string) => {
         try {
-            await deleteDoc(doc(db, "courses", courseId));
+            await deleteCourseAndSubcollections(courseId);
             toast({
                 title: "Curso excluído!",
-                description: "O curso foi removido com sucesso.",
+                description: "O curso e todo o seu conteúdo foram removidos com sucesso.",
             });
             fetchCourses(); // Refresh the list
         } catch (error) {
@@ -293,7 +323,7 @@ export default function AdminCoursesPage() {
             toast({
                 variant: "destructive",
                 title: "Erro ao excluir",
-                description: "Não foi possível remover o curso. Tente novamente.",
+                description: "Não foi possível remover o curso e seu conteúdo. Tente novamente.",
             });
         }
     };
@@ -356,6 +386,8 @@ export default function AdminCoursesPage() {
         </div>
     );
 }
+
+    
 
     
 
