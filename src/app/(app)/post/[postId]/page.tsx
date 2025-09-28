@@ -185,7 +185,8 @@ export default function PostPage({ params }: { params: { postId: string } }) {
 
     const fetchData = useCallback(async () => {
         if (!postId) return;
-        if(!loading) setLoading(true);
+        
+        setLoading(true);
         setError(null);
         try {
             // Fetch post
@@ -232,11 +233,11 @@ export default function PostPage({ params }: { params: { postId: string } }) {
         } finally {
             setLoading(false);
         }
-    }, [postId, loading]);
+    }, [postId]);
     
     useEffect(() => {
         fetchData();
-    }, [postId, fetchData]);
+    }, [fetchData]);
 
     if (loading) {
         return (
