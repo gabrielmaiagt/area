@@ -124,13 +124,13 @@ export default function FeedPage() {
     <div>
       {promoBanner && (
         <div className="-mx-4 sm:-mx-6 lg:-mx-8 -mt-4 sm:-mt-6 lg:-mt-8 mb-6">
-          <Link href="/cursos" className="block w-full h-auto shadow-lg hover:shadow-xl transition-shadow duration-300">
+          <Link href="/cursos" className="block w-full shadow-lg hover:shadow-xl transition-shadow duration-300">
             <NextImage
                 src={promoBanner.imageUrl}
                 alt={promoBanner.description}
                 width={1920}
                 height={512}
-                className="w-full h-auto max-h-[40vh] md:max-h-[50vh] object-cover"
+                className="w-full h-auto"
                 data-ai-hint={promoBanner.imageHint}
                 priority
             />
