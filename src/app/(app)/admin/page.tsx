@@ -20,7 +20,7 @@ async function getUserCount() {
     return snapshot.data().count;
   } catch (error) {
     console.error("Error fetching user count:", error);
-    // In case of error (e.g., permissions), return a fallback value.
+    // In case of error (e.g., permissions or collection not found), return a fallback value.
     return 0;
   }
 }
