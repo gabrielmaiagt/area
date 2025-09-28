@@ -46,6 +46,7 @@ type UserData = {
     name: string;
     username: string;
     avatarUrl?: string;
+    role: "Admin" | "Usuário" | "Moderador";
 };
 
 function PostComposer() {
@@ -54,7 +55,7 @@ function PostComposer() {
     const [images, setImages] = useState<File[]>([]);
     const [imagePreviews, setImagePreviews] = useState<string[]>([]);
     const [isPosting, setIsPosting] = useState(false);
-    const [userData, setUserData] = useState<UserData | null>(null);
+    const [userData, setUserData] = useState<Omit<UserData, 'role'> | null>(null);
     const { toast } = useToast();
     const fileInputRef = useRef<HTMLInputElement>(null);
     
@@ -228,6 +229,23 @@ export default function FeedPage() {
   const { currentUserId } = useAuth();
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
+  const [currentUserData, setCurrentUserData] = useState<UserData | null>(null);
+
+  useEffect(() => {
+    if (currentUserId) {
+        const userRef = doc(db, "users", currentUserId);
+        const unsubscribeUser = onSnapshot(userRef, (doc) => {
+            if (doc.exists()) {
+                setCurrentUserData(doc.data() as UserData);
+            } else {
+                setCurrentUserData(null);
+            }
+        });
+        return () => unsubscribeUser();
+    } else {
+        setCurrentUserData(null);
+    }
+  }, [currentUserId]);
 
   useEffect(() => {
     const q = query(collection(db, "posts"), orderBy("createdAt", "desc"));
@@ -237,11 +255,14 @@ export default function FeedPage() {
         let userSavedPosts: string[] = [];
 
         if (currentUserId) {
-            const userRef = doc(db, "users", currentUserId);
-            const userSnap = await getDoc(userRef);
-            if (userSnap.exists()) {
-                userLikedPosts = userSnap.data().likedPosts || [];
-                userSavedPosts = userSnap.data().savedPosts || [];
+            // Use the state for user data if available, otherwise fetch
+            if (currentUserData) {
+                 const userRef = doc(db, "users", currentUserId);
+                 const userSnap = await getDoc(userRef);
+                 if (userSnap.exists()) {
+                    userLikedPosts = userSnap.data().likedPosts || [];
+                    userSavedPosts = userSnap.data().savedPosts || [];
+                 }
             }
         }
 
@@ -273,7 +294,11 @@ export default function FeedPage() {
     });
 
     return () => unsubscribe();
-  }, [currentUserId]);
+  }, [currentUserId, currentUserData]);
+
+  const handlePostDeleted = (postId: string) => {
+    setPosts(prevPosts => prevPosts.filter(p => p.id !== postId));
+  }
 
   return (
     <div>
@@ -302,7 +327,13 @@ export default function FeedPage() {
                   </>
               ) : posts.length > 0 ? (
                   posts.map((post) => (
-                      <PostCard key={post.id} post={post} currentUserId={currentUserId} />
+                      <PostCard 
+                        key={post.id} 
+                        post={post} 
+                        currentUserId={currentUserId}
+                        currentUserRole={currentUserData?.role}
+                        onPostDeleted={handlePostDeleted}
+                       />
                   ))
               ) : (
                 <Card className="rounded-2xl bg-card/70 backdrop-blur-xl border-border/20">
