@@ -89,7 +89,7 @@ function PostComposer() {
                 content: content.trim(),
                 createdAt: serverTimestamp(),
                 likes: [],
-                comments: 0,
+                commentsCount: 0,
                 image: null,
             });
             setContent("");
@@ -179,7 +179,7 @@ export default function FeedPage() {
                 createdAt: data.createdAt,
                 image: data.image || null,
                 likes: likes,
-                commentsCount: data.comments || 0,
+                commentsCount: data.commentsCount || 0,
                 currentUserHasLiked: likes.includes(currentUserId),
                 currentUserHasBookmarked: userSavedPosts.includes(doc.id),
             } as Post; 

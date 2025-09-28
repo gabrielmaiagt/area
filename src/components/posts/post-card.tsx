@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import NextImage from "next/image";
+import Link from "next/link";
 import { doc, updateDoc, arrayUnion, arrayRemove, runTransaction } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Card } from "@/components/ui/card";
@@ -103,7 +104,7 @@ export function PostCard({ post, currentUserId }: PostCardProps) {
             <AvatarFallback>{post.author.name.charAt(0)}</AvatarFallback>
           </Avatar>
           <div>
-            <p className="font-semibold">{post.author.name}</p>
+            <Link href={`/perfil/${post.author.uid}`} className="font-semibold hover:underline">{post.author.name}</Link>
             <p className="text-sm text-muted-foreground">{formattedDate}</p>
           </div>
         </div>
@@ -128,8 +129,10 @@ export function PostCard({ post, currentUserId }: PostCardProps) {
             <Button variant="ghost" size="sm" onClick={handleLikeClick} className={cn("flex items-center gap-2 hover:text-primary", isLiked && "text-primary")}>
                 <Heart className={cn("w-5 h-5", isLiked && "fill-current")} /> {likeCount}
             </Button>
-            <Button variant="ghost" size="sm" className="flex items-center gap-2 hover:text-primary">
-                <MessageCircle className="w-5 h-5"/> {post.commentsCount}
+             <Button asChild variant="ghost" size="sm" className="flex items-center gap-2 hover:text-primary">
+                <Link href={`/post/${post.id}`}>
+                    <MessageCircle className="w-5 h-5"/> {post.commentsCount}
+                </Link>
             </Button>
         </div>
         <Button variant="ghost" size="icon" onClick={handleBookmarkClick} className={cn("hover:text-primary", isBookmarked && "text-primary")}>
