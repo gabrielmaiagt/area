@@ -1,11 +1,11 @@
 
-"use client"
-
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { BookOpen, MessageSquare, Users } from "lucide-react";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { NewUsersChart } from "./new-users-chart";
+import { db } from "@/lib/firebase";
+import { collection, getCountFromServer } from "firebase/firestore";
 
 const recentUsers = [
     { id: 1, name: "Ana Silva", email: "ana.silva@example.com", avatarId: "avatar1" },
@@ -13,8 +13,20 @@ const recentUsers = [
     { id: 3, name: "Beatriz Costa", email: "beatriz.costa@example.com", avatarId: "user-avatar-40" },
 ];
 
-export default function AdminDashboardPage() {
-  const totalUsers = 1234; // Placeholder
+async function getUserCount() {
+  try {
+    const usersCollection = collection(db, "users");
+    const snapshot = await getCountFromServer(usersCollection);
+    return snapshot.data().count;
+  } catch (error) {
+    console.error("Error fetching user count:", error);
+    // In case of error (e.g., permissions), return a fallback value.
+    return 0;
+  }
+}
+
+export default async function AdminDashboardPage() {
+  const totalUsers = await getUserCount();
 
   return (
     <div className="space-y-6">
