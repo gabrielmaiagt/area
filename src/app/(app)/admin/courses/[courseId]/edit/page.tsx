@@ -29,7 +29,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Upload, GripVertical, PlusCircle, Pencil, Trash2, FileVideo } from "lucide-react";
+import { Upload, GripVertical, PlusCircle, Pencil, Trash2, FileVideo, Check, AlertTriangle } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -60,6 +60,9 @@ import {
 
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
+import { PlaceHolderImages } from "@/lib/placeholder-images";
+import NextImage from "next/image";
+import { cn } from "@/lib/utils";
 
 type Course = {
   id: string;
@@ -577,12 +580,43 @@ export default function EditCoursePage({
   params: Promise<{ courseId: string }>;
 }) {
   const { courseId } = use(params);
+  const { toast } = useToast();
 
   const [course, setCourse] = useState<Course | null>(null);
   const [modules, setModules] = useState<Module[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingModules, setLoadingModules] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const fetchCourse = useCallback(async () => {
+      if (!courseId) return;
+
+      setLoading(true);
+      setError(null);
+      try {
+        const courseRef = doc(db, "courses", courseId);
+        const courseSnap = await getDoc(courseRef);
+
+        if (courseSnap.exists()) {
+          const data = courseSnap.data() as Partial<Course>;
+          setCourse({
+            id: courseSnap.id,
+            title: data.title ?? "",
+            description: data.description ?? "",
+            status: data.status ?? "Rascunho",
+            imageId: data.imageId ?? "course-react",
+          });
+        } else {
+          setError("Curso não encontrado.");
+        }
+      } catch (err) {
+        console.error("Error fetching course:", err);
+        setError("Falha ao buscar dados do curso.");
+      } finally {
+        setLoading(false);
+      }
+  }, [courseId]);
 
   const fetchModules = useCallback(async () => {
     if (!courseId) return;
@@ -607,41 +641,65 @@ export default function EditCoursePage({
   }, [courseId]);
 
   useEffect(() => {
-    const fetchCourse = async () => {
-      if (!courseId) return;
-
-      setLoading(true);
-      setError(null);
-      try {
-        const courseRef = doc(db, "courses", courseId);
-        const courseSnap = await getDoc(courseRef);
-
-        if (courseSnap.exists()) {
-          const data = courseSnap.data() as Partial<Course>;
-          setCourse({
-            id: courseSnap.id,
-            title: (data.title as string) ?? "",
-            description: (data.description as string) ?? "",
-            status: (data.status as Course["status"]) ?? "Rascunho",
-            imageId: (data.imageId as string) ?? "course-react",
-          });
-        } else {
-          setError("Curso não encontrado.");
-        }
-      } catch (err) {
-        console.error("Error fetching course:", err);
-        setError("Falha ao buscar dados do curso.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchCourse();
-  }, [courseId]);
-
-  useEffect(() => {
     fetchModules();
-  }, [fetchModules]);
+  }, [fetchCourse, fetchModules]);
+
+  const handleSaveChanges = async () => {
+      if(!course) return;
+      setIsSaving(true);
+      try {
+          const courseRef = doc(db, "courses", courseId);
+          await updateDoc(courseRef, {
+              title: course.title,
+              description: course.description,
+          });
+          toast({
+              title: "Curso salvo!",
+              description: "As informações básicas do curso foram atualizadas."
+          });
+      } catch(error) {
+          console.error("Error saving course info:", error);
+          toast({ variant: "destructive", title: "Erro ao salvar", description: "Não foi possível salvar as informações." });
+      } finally {
+          setIsSaving(false);
+      }
+  }
+
+  const handleTogglePublish = async () => {
+    if(!course) return;
+    setIsSaving(true);
+    const newStatus = course.status === "Publicado" ? "Rascunho" : "Publicado";
+    try {
+        const courseRef = doc(db, "courses", courseId);
+        await updateDoc(courseRef, {
+            status: newStatus,
+        });
+        setCourse(prev => prev ? {...prev, status: newStatus} : null);
+        toast({
+            title: `Curso ${newStatus === "Publicado" ? "publicado" : "movido para rascunho"}!`,
+            description: `O curso agora está ${newStatus === "Publicado" ? "visível para os alunos" : "oculto"}.`
+        });
+    } catch(error) {
+        console.error("Error toggling publish status:", error);
+        toast({ variant: "destructive", title: "Erro ao publicar", description: "Não foi possível alterar o status do curso." });
+    } finally {
+        setIsSaving(false);
+    }
+  }
+  
+  const handleImageChange = async (imageId: string) => {
+    if (!course) return;
+     try {
+        const courseRef = doc(db, "courses", courseId);
+        await updateDoc(courseRef, { imageId });
+        setCourse(prev => prev ? {...prev, imageId: imageId} : null);
+        toast({ title: "Imagem alterada!" });
+    } catch (error) {
+         toast({ variant: "destructive", title: "Erro ao alterar imagem." });
+    }
+  }
+
 
   if (loading) {
     return (
@@ -700,6 +758,8 @@ export default function EditCoursePage({
   if (!course) {
     return null;
   }
+  
+  const courseImage = PlaceHolderImages.find(img => img.id === course.imageId);
 
   return (
     <div className="space-y-6">
@@ -720,14 +780,21 @@ export default function EditCoursePage({
             <CardContent className="space-y-4 pt-6">
               <div>
                 <Label htmlFor="course-title">Título do Curso</Label>
-                <Input id="course-title" defaultValue={course.title} />
+                <Input 
+                    id="course-title" 
+                    value={course.title}
+                    onChange={(e) => setCourse({...course, title: e.target.value})}
+                    disabled={isSaving}
+                />
               </div>
               <div>
                 <Label htmlFor="course-description">Descrição</Label>
                 <Textarea
                   id="course-description"
-                  defaultValue={course.description}
+                  value={course.description}
+                  onChange={(e) => setCourse({...course, description: e.target.value})}
                   rows={5}
+                  disabled={isSaving}
                 />
               </div>
             </CardContent>
@@ -783,8 +850,40 @@ export default function EditCoursePage({
               <CardTitle>Ações</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col space-y-2 pt-6">
-              <Button>Salvar Alterações</Button>
-              <Button variant="secondary">Publicar Curso</Button>
+              <Button onClick={handleSaveChanges} disabled={isSaving}>
+                {isSaving ? 'Salvando...' : 'Salvar Alterações'}
+              </Button>
+               <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                         <Button variant={course.status === 'Publicado' ? "destructive" : "secondary"} disabled={isSaving}>
+                            {course.status === 'Publicado' ? (
+                                <>
+                                    <AlertTriangle className="mr-2 h-4 w-4" />
+                                    Despublicar Curso
+                                </>
+                            ): (
+                                 <>
+                                    <Check className="mr-2 h-4 w-4" />
+                                    Publicar Curso
+                                </>
+                            )}
+                         </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                {course.status === "Publicado" ? "Isso tornará o curso um rascunho e os alunos não poderão mais acessá-lo." : "Isso tornará o curso público e visível para todos os alunos."}
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction onClick={handleTogglePublish} className={cn(course.status === 'Publicado' && "bg-destructive hover:bg-destructive/90")}>
+                                {course.status === "Publicado" ? "Sim, despublicar" : "Sim, publicar"}
+                            </AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
             </CardContent>
           </Card>
           <Card>
@@ -792,13 +891,41 @@ export default function EditCoursePage({
               <CardTitle>Imagem de Capa</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4 pt-6">
-              <div className="aspect-video bg-muted rounded-lg flex items-center justify-center">
-                <p className="text-sm text-muted-foreground">Prévia da imagem</p>
+              <div className="aspect-video bg-muted rounded-lg flex items-center justify-center overflow-hidden">
+                {courseImage ? (
+                    <NextImage src={courseImage.imageUrl} alt={courseImage.description} width={300} height={169} className="object-cover" />
+                ): (
+                    <p className="text-sm text-muted-foreground">Prévia da imagem</p>
+                )}
               </div>
-              <Button variant="outline" className="w-full">
-                <Upload className="mr-2 h-4 w-4" />
-                Alterar Imagem
-              </Button>
+               <Dialog>
+                    <DialogTrigger asChild>
+                        <Button variant="outline" className="w-full">
+                            <Upload className="mr-2 h-4 w-4" />
+                            Alterar Imagem
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-4xl">
+                        <DialogHeader>
+                            <DialogTitle>Selecionar Imagem</DialogTitle>
+                            <DialogDescription>Escolha uma nova imagem de capa para o seu curso.</DialogDescription>
+                        </DialogHeader>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 py-4 max-h-[60vh] overflow-y-auto">
+                            {PlaceHolderImages.filter(img => img.id.startsWith("course-")).map(image => (
+                                <DialogClose key={image.id} asChild>
+                                    <button onClick={() => handleImageChange(image.id)} className="relative aspect-video rounded-lg overflow-hidden group focus:ring-2 focus:ring-primary focus:outline-none">
+                                        <NextImage src={image.imageUrl} alt={image.description} fill className="object-cover transition-transform group-hover:scale-105" />
+                                        {course.imageId === image.id && (
+                                            <div className="absolute inset-0 bg-primary/70 flex items-center justify-center">
+                                                <Check className="h-8 w-8 text-primary-foreground" />
+                                            </div>
+                                        )}
+                                    </button>
+                                </DialogClose>
+                            ))}
+                        </div>
+                    </DialogContent>
+                </Dialog>
             </CardContent>
           </Card>
         </div>
@@ -806,3 +933,6 @@ export default function EditCoursePage({
     </div>
   );
 }
+
+
+    
