@@ -11,7 +11,6 @@ const firebaseConfig: FirebaseOptions = {
   storageBucket: "studio-5790951349-d2e87.appspot.com",
   messagingSenderId: "150108774051",
   appId: "1:150108774051:web:eb6ae2c4aba6260f10e916",
-  measurementId: "",
 };
 
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
