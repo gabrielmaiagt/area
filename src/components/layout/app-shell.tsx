@@ -27,7 +27,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
           {children}
       </main>
-      {/* Moved MainNav here to be outside the header */}
+      {/* MainNav is now here to be at bottom on mobile and top on desktop */}
       <MainNav />
     </div>
   );

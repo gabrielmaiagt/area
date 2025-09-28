@@ -15,7 +15,6 @@ import Link from "next/link";
 import { Input } from "../ui/input";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Icons } from "../icons";
-import { MainNav } from "./main-nav";
 
 export function Header() {
   const userAvatar = PlaceHolderImages.find(img => img.id === 'user-avatar-32');
@@ -32,9 +31,7 @@ export function Header() {
         </div>
 
         {/* Center Section - Main Navigation (Desktop only) */}
-        <div className="flex-1 hidden sm:flex justify-center">
-            <MainNav />
-        </div>
+        {/* This is now handled in app-shell.tsx to avoid duplication */}
         
         {/* Right Section - Search & User Menu */}
         <div className="flex-1 flex items-center justify-end gap-1 sm:gap-2">
