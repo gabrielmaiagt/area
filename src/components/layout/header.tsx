@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Bell, Search, Settings, User, LogOut, Shield } from "lucide-react";
+import { Bell, Search, Settings, User, LogOut, Shield, BookOpen } from "lucide-react";
 import Link from "next/link";
 import { Input } from "../ui/input";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
@@ -30,23 +30,36 @@ export function Header() {
 
   return (
     <header className="fixed top-0 z-40 w-full border-b bg-background/95 backdrop-blur-sm">
-      <div className="container flex h-16 items-center px-4 sm:px-6">
+      <div className="container flex h-16 items-center px-4 sm:px-6 gap-4">
         {/* Left Section */}
         <div className="flex items-center gap-2.5">
             <Link href="/inicio" className="flex items-center gap-2.5">
-                <Icons.logo className="w-7 h-7 text-primary" />
+                <BookOpen className="w-6 h-6 text-primary sm:hidden" />
+                <Icons.logo className="w-7 h-7 text-primary hidden sm:block" />
                 <span className="text-xl font-bold tracking-tight hidden sm:inline-block">Fluxo de Páginas</span>
             </Link>
         </div>
 
-        {/* Center Section (Desktop only) */}
-        <div className="flex-1 justify-center hidden sm:flex">
-            <MainNav />
+        {/* Center Section (Desktop only nav, mobile search) */}
+        <div className="flex-1 flex justify-center sm:justify-center">
+            <div className="w-full max-w-md">
+                 <div className="relative sm:hidden">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                        type="search"
+                        placeholder="Pesquisar..."
+                        className="w-full rounded-lg bg-muted/40 border-0 pl-9 h-10 focus-visible:ring-primary focus-visible:ring-2 focus-visible:ring-offset-0"
+                    />
+                </div>
+            </div>
+            <div className="hidden sm:flex">
+                <MainNav />
+            </div>
         </div>
         
         {/* Right Section */}
         <div className="flex items-center justify-end gap-1 sm:gap-2">
-            <div className="relative">
+            <div className="relative hidden sm:block">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                     type="search"

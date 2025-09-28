@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useEffect, useState } from "react"
@@ -33,11 +34,11 @@ export function NavBar({ items, className }: NavBarProps) {
     <nav
       className={cn(
         // Mobile: bottom bar. Desktop: centered in parent.
-        "fixed bottom-0 left-0 right-0 z-50 flex justify-center p-1 sm:static sm:p-0 sm:z-auto sm:left-auto sm:right-auto sm:bottom-auto",
+        "fixed bottom-0 left-0 right-0 z-50 flex justify-center p-2 sm:static sm:p-0 sm:z-auto sm:left-auto sm:right-auto sm:bottom-auto",
         className,
       )}
     >
-      <div className="flex items-center gap-2 bg-background/5 border border-border backdrop-blur-lg p-1 rounded-full shadow-lg">
+      <div className="flex items-center gap-2 bg-background/5 border border-border backdrop-blur-lg p-1.5 rounded-full shadow-lg">
           {items.map((item) => {
           const Icon = item.icon
           const isActive = activeTab === item.name
@@ -54,7 +55,7 @@ export function NavBar({ items, className }: NavBarProps) {
               )}
               >
               <div className="flex items-center gap-2">
-                  <Icon size={18} strokeWidth={isActive ? 2.5 : 2} />
+                  <Icon size={22} strokeWidth={isActive ? 2.5 : 2} className="sm:size-5" />
                   <span className="hidden md:inline">{item.name}</span>
               </div>
               {isActive && (
