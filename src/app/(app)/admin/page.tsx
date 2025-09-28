@@ -1,9 +1,10 @@
+
+"use client"
+
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { BookOpen, MessageSquare, Users } from "lucide-react";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
-import { db } from "@/lib/firebase";
-import { collection, getCountFromServer } from "firebase/firestore";
 import { NewUsersChart } from "./new-users-chart";
 
 const recentUsers = [
@@ -12,10 +13,8 @@ const recentUsers = [
     { id: 3, name: "Beatriz Costa", email: "beatriz.costa@example.com", avatarId: "user-avatar-40" },
 ];
 
-export default async function AdminDashboardPage() {
-  const usersCollection = collection(db, "users");
-  const usersSnapshot = await getCountFromServer(usersCollection);
-  const totalUsers = usersSnapshot.data().count;
+export default function AdminDashboardPage() {
+  const totalUsers = 1234; // Placeholder
 
   return (
     <div className="space-y-6">
