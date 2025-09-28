@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { collection, query, orderBy, getDocs } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { BellRing } from "lucide-react";
@@ -70,7 +70,7 @@ export default function NotificationsPage() {
       <Card className="mt-6">
         <CardContent className="p-0">
              {loading ? (
-                <div>
+                <div className="divide-y">
                     <NotificationSkeleton />
                     <NotificationSkeleton />
                     <NotificationSkeleton />
