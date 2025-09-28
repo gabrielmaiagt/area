@@ -1,17 +1,31 @@
+"use client";
 
-"use client"
-
-import { useEffect, useState } from "react";
+import { use, useCallback, useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
-import { collection, doc, getDoc, addDoc, query, orderBy, getDocs, serverTimestamp, limit } from "firebase/firestore";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  collection,
+  doc,
+  getDoc,
+  addDoc,
+  query,
+  orderBy,
+  getDocs,
+  serverTimestamp,
+  limit,
+} from "firebase/firestore";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
-import { Upload, Film, Trash2, PlusCircle, GripVertical } from "lucide-react";
+import { Upload, GripVertical, PlusCircle } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -19,310 +33,364 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogClose
-} from "@/components/ui/dialog"
+  DialogClose,
+} from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 
 type Course = {
-    id: string;
-    title: string;
-    description: string;
-    status: "Publicado" | "Rascunho";
-    imageId: string;
-}
+  id: string;
+  title: string;
+  description: string;
+  status: "Publicado" | "Rascunho";
+  imageId: string;
+};
 
 type Module = {
-    id: string;
-    title: string;
-    order: number;
-}
+  id: string;
+  title: string;
+  order: number;
+};
 
-function AddModuleDialog({ courseId, onModuleAdded }: { courseId: string, onModuleAdded: () => void }) {
-    const [title, setTitle] = useState("");
-    const [isOpen, setIsOpen] = useState(false);
-    const [isSaving, setIsSaving] = useState(false);
-    const { toast } = useToast();
+function AddModuleDialog({
+  courseId,
+  onModuleAdded,
+}: {
+  courseId: string;
+  onModuleAdded: () => void;
+}) {
+  const [title, setTitle] = useState("");
+  const [isOpen, setIsOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const { toast } = useToast();
 
-    const handleAddModule = async () => {
-        if (!title.trim()) {
-            toast({
-                variant: "destructive",
-                title: "Campo obrigatório",
-                description: "Por favor, preencha o título do módulo.",
-            });
-            return;
-        }
+  const handleAddModule = async () => {
+    if (!title.trim()) {
+      toast({
+        variant: "destructive",
+        title: "Campo obrigatório",
+        description: "Por favor, preencha o título do módulo.",
+      });
+      return;
+    }
 
-        setIsSaving(true);
-        try {
-            const modulesCollection = collection(db, "courses", courseId, "modules");
-            const q = query(modulesCollection, orderBy("order", "desc"), limit(1));
-            const lastModuleSnap = await getDocs(q);
-            const lastOrder = lastModuleSnap.empty ? 0 : lastModuleSnap.docs[0].data().order;
+    setIsSaving(true);
+    try {
+      const modulesCollection = collection(db, "courses", courseId, "modules");
+      const q = query(modulesCollection, orderBy("order", "desc"), limit(1));
+      const lastModuleSnap = await getDocs(q);
+      const lastOrder = lastModuleSnap.empty
+        ? 0
+        : (lastModuleSnap.docs[0].data().order as number) ?? 0;
 
-            await addDoc(modulesCollection, {
-                title,
-                order: lastOrder + 1,
-                createdAt: serverTimestamp()
-            });
+      await addDoc(modulesCollection, {
+        title,
+        order: lastOrder + 1,
+        createdAt: serverTimestamp(),
+      });
 
-            toast({
-                title: "Módulo adicionado!",
-                description: `O módulo "${title}" foi adicionado ao curso.`,
-            });
-            onModuleAdded();
-            setIsOpen(false);
-            setTitle("");
-        } catch (error) {
-            console.error("Error adding module:", error);
-            toast({
-                variant: "destructive",
-                title: "Erro ao adicionar",
-                description: "Não foi possível adicionar o módulo. Tente novamente.",
-            });
-        } finally {
-            setIsSaving(false);
-        }
-    };
+      toast({
+        title: "Módulo adicionado!",
+        description: `O módulo "${title}" foi adicionado ao curso.`,
+      });
+      onModuleAdded();
+      setIsOpen(false);
+      setTitle("");
+    } catch (error) {
+      console.error("Error adding module:", error);
+      toast({
+        variant: "destructive",
+        title: "Erro ao adicionar",
+        description: "Não foi possível adicionar o módulo. Tente novamente.",
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
-    return (
-        <Dialog open={isOpen} onOpenChange={setIsOpen}>
-             <Button variant="outline" size="sm" onClick={() => setIsOpen(true)}>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Adicionar Módulo
-            </Button>
-            <DialogContent className="sm:max-w-[425px]">
-                <DialogHeader>
-                    <DialogTitle>Adicionar Novo Módulo</DialogTitle>
-                    <DialogDescription>
-                        Preencha o título do novo módulo.
-                    </DialogDescription>
-                </DialogHeader>
-                <div className="grid gap-4 py-4">
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="title" className="text-right">
-                            Título
-                        </Label>
-                        <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} className="col-span-3" />
-                    </div>
-                </div>
-                <DialogFooter>
-                    <DialogClose asChild>
-                        <Button variant="outline">Cancelar</Button>
-                    </DialogClose>
-                    <Button onClick={handleAddModule} disabled={isSaving}>
-                        {isSaving ? "Salvando..." : "Salvar Módulo"}
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
-    );
+  return (
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <Button variant="outline" size="sm" onClick={() => setIsOpen(true)}>
+        <PlusCircle className="mr-2 h-4 w-4" />
+        Adicionar Módulo
+      </Button>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle>Adicionar Novo Módulo</DialogTitle>
+          <DialogDescription>Preencha o título do novo módulo.</DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-4 py-4">
+          <div className="grid grid-cols-4 items-center gap-4">
+            <Label htmlFor="title" className="text-right">
+              Título
+            </Label>
+            <Input
+              id="title"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="col-span-3"
+            />
+          </div>
+        </div>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="outline">Cancelar</Button>
+          </DialogClose>
+          <Button onClick={handleAddModule} disabled={isSaving}>
+            {isSaving ? "Salvando..." : "Salvar Módulo"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 function ModuleItem({ module }: { module: Module }) {
-    return (
-        <div className="flex items-center gap-2 rounded-lg border bg-card p-3">
-             <GripVertical className="h-5 w-5 text-muted-foreground cursor-grab" />
-             <div className="flex-1 font-medium">{module.title}</div>
-             <Button variant="ghost" size="sm">Editar</Button>
-             <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive">Excluir</Button>
-        </div>
-    )
+  return (
+    <div className="flex items-center gap-2 rounded-lg border bg-card p-3">
+      <GripVertical className="h-5 w-5 text-muted-foreground cursor-grab" />
+      <div className="flex-1 font-medium">{module.title}</div>
+      <Button variant="ghost" size="sm">
+        Editar
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="text-destructive hover:text-destructive"
+      >
+        Excluir
+      </Button>
+    </div>
+  );
 }
 
+// ✅ params agora é Promise e é descompactado com React.use()
+export default function EditCoursePage({
+  params,
+}: {
+  params: Promise<{ courseId: string }>;
+}) {
+  const { courseId } = use(params); // <- ponto chave
 
-export default function EditCoursePage({ params }: { params: { courseId: string } }) {
-    const [course, setCourse] = useState<Course | null>(null);
-    const [modules, setModules] = useState<Module[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [loadingModules, setLoadingModules] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+  const [course, setCourse] = useState<Course | null>(null);
+  const [modules, setModules] = useState<Module[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadingModules, setLoadingModules] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-    const fetchModules = async (courseId: string) => {
-         if (!courseId) return;
-         setLoadingModules(true);
-         try {
-            const modulesCollection = collection(db, "courses", courseId, "modules");
-            const q = query(modulesCollection, orderBy("order"));
-            const modulesSnapshot = await getDocs(q);
-            const modulesList = modulesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Module));
-            setModules(modulesList);
-         } catch (err) {
-            console.error("Error fetching modules:", err);
-         } finally {
-            setLoadingModules(false);
-         }
+  const fetchModules = useCallback(async () => {
+    if (!courseId) return;
+    setLoadingModules(true);
+    try {
+      const modulesCollection = collection(db, "courses", courseId, "modules");
+      const q = query(modulesCollection, orderBy("order"));
+      const modulesSnapshot = await getDocs(q);
+      const modulesList = modulesSnapshot.docs.map(
+        (d) =>
+          ({
+            id: d.id,
+            ...(d.data() as Omit<Module, "id">),
+          } as Module)
+      );
+      setModules(modulesList);
+    } catch (err) {
+      console.error("Error fetching modules:", err);
+    } finally {
+      setLoadingModules(false);
+    }
+  }, [courseId]);
+
+  useEffect(() => {
+    const fetchCourse = async () => {
+      if (!courseId) return;
+
+      setLoading(true);
+      setError(null);
+      try {
+        const courseRef = doc(db, "courses", courseId);
+        const courseSnap = await getDoc(courseRef);
+
+        if (courseSnap.exists()) {
+          const data = courseSnap.data() as Partial<Course>;
+          setCourse({
+            id: courseSnap.id,
+            title: (data.title as string) ?? "",
+            description: (data.description as string) ?? "",
+            status: (data.status as Course["status"]) ?? "Rascunho",
+            imageId: (data.imageId as string) ?? "course-react",
+          });
+        } else {
+          setError("Curso não encontrado.");
+        }
+      } catch (err) {
+        console.error("Error fetching course:", err);
+        setError("Falha ao buscar dados do curso.");
+      } finally {
+        setLoading(false);
+      }
     };
 
-    useEffect(() => {
-        const fetchCourseAndModules = async () => {
-            const courseId = params.courseId;
-            if (!courseId) return;
+    fetchCourse();
+  }, [courseId]);
 
-            setLoading(true);
-            setError(null);
-            try {
-                const courseRef = doc(db, "courses", courseId);
-                const courseSnap = await getDoc(courseRef);
+  useEffect(() => {
+    fetchModules();
+  }, [fetchModules]);
 
-                if (courseSnap.exists()) {
-                    const data = courseSnap.data();
-                    setCourse({
-                        id: courseSnap.id,
-                        title: data.title || "",
-                        description: data.description || "",
-                        status: data.status || "Rascunho",
-                        imageId: data.imageId || "course-react",
-                    });
-                } else {
-                    setError("Curso não encontrado.");
-                }
-            } catch (err) {
-                console.error("Error fetching course:", err);
-                setError("Falha ao buscar dados do curso.");
-            } finally {
-                setLoading(false);
-                fetchModules(courseId);
-            }
-        };
-        
-        fetchCourseAndModules();
-    }, [params.courseId]);
-
-
-    if (loading) {
-        return (
-            <div className="space-y-6">
-                <Skeleton className="h-8 w-1/2" />
-                <Skeleton className="h-6 w-3/4" />
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    <div className="lg:col-span-2 space-y-6">
-                        <Card>
-                            <CardHeader><Skeleton className="h-6 w-1/4" /></CardHeader>
-                            <CardContent className="space-y-4 pt-6">
-                                <Skeleton className="h-10 w-full" />
-                                <Skeleton className="h-24 w-full" />
-                            </CardContent>
-                        </Card>
-                         <Card>
-                            <CardHeader><Skeleton className="h-6 w-1/4" /></CardHeader>
-                            <CardContent className="space-y-4 pt-6">
-                               <Skeleton className="h-32 w-full" />
-                            </CardContent>
-                        </Card>
-                    </div>
-                    <div className="lg:col-span-1 space-y-6">
-                        <Card>
-                             <CardHeader><Skeleton className="h-6 w-1/2" /></CardHeader>
-                            <CardContent className="space-y-4 pt-6">
-                               <Skeleton className="h-10 w-full" />
-                               <Skeleton className="h-10 w-full" />
-                            </CardContent>
-                        </Card>
-                         <Card>
-                             <CardHeader><Skeleton className="h-6 w-1/2" /></CardHeader>
-                            <CardContent className="space-y-4 pt-6">
-                               <Skeleton className="h-40 w-full" />
-                               <Skeleton className="h-10 w-full" />
-                            </CardContent>
-                        </Card>
-                    </div>
-                </div>
-            </div>
-        )
-    }
-
-    if (error) {
-        return <div className="text-destructive">{error}</div>;
-    }
-
-    if (!course) {
-        return null;
-    }
-
+  if (loading) {
     return (
-        <div className="space-y-6">
-            <div>
-                <h1 className="text-2xl font-bold">Editar Curso</h1>
-                <p className="text-muted-foreground">Modifique os detalhes do curso, adicione módulos e aulas.</p>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                {/* Coluna Principal (Conteúdo) */}
-                <div className="lg:col-span-2 space-y-6">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Informações Básicas</CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-4 pt-6">
-                            <div>
-                                <Label htmlFor="course-title">Título do Curso</Label>
-                                <Input id="course-title" defaultValue={course.title} />
-                            </div>
-                            <div>
-                                <Label htmlFor="course-description">Descrição</Label>
-                                <Textarea id="course-description" defaultValue={course.description} rows={5} />
-                            </div>
-                        </CardContent>
-                    </Card>
-
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between">
-                            <div className="space-y-1.5">
-                                <CardTitle>Módulos do Curso</CardTitle>
-                                <CardDescription>Organize o conteúdo do seu curso em módulos.</CardDescription>
-                            </div>
-                           <AddModuleDialog courseId={params.courseId} onModuleAdded={() => fetchModules(params.courseId)} />
-                        </CardHeader>
-                        <CardContent className="pt-6">
-                           {loadingModules ? (
-                             <div className="space-y-3">
-                                <Skeleton className="h-14 w-full" />
-                                <Skeleton className="h-14 w-full" />
-                             </div>
-                           ) : modules.length > 0 ? (
-                            <div className="space-y-3">
-                                {modules.map(module => (
-                                    <ModuleItem key={module.id} module={module} />
-                                ))}
-                            </div>
-                           ) : (
-                             <div className="border-2 border-dashed rounded-xl p-8 text-center text-muted-foreground">
-                                <p>Nenhum módulo adicionado ainda.</p>
-                                <p className="text-sm">Clique em "Adicionar Módulo" para começar a estruturar seu curso.</p>
-                             </div>
-                           )}
-                        </CardContent>
-                    </Card>
-                </div>
-
-                {/* Coluna Lateral (Ações e Mídia) */}
-                <div className="lg:col-span-1 space-y-6">
-                    <Card>
-                        <CardHeader>
-                             <CardTitle>Ações</CardTitle>
-                        </CardHeader>
-                        <CardContent className="flex flex-col space-y-2 pt-6">
-                           <Button>Salvar Alterações</Button>
-                           <Button variant="secondary">Publicar Curso</Button>
-                        </CardContent>
-                    </Card>
-                     <Card>
-                        <CardHeader>
-                            <CardTitle>Imagem de Capa</CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-4 pt-6">
-                           <div className="aspect-video bg-muted rounded-lg flex items-center justify-center">
-                             <p className="text-sm text-muted-foreground">Prévia da imagem</p>
-                           </div>
-                           <Button variant="outline" className="w-full">
-                                <Upload className="mr-2 h-4 w-4" />
-                                Alterar Imagem
-                           </Button>
-                        </CardContent>
-                    </Card>
-                </div>
-            </div>
+      <div className="space-y-6">
+        <Skeleton className="h-8 w-1/2" />
+        <Skeleton className="h-6 w-3/4" />
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-2 space-y-6">
+            <Card>
+              <CardHeader>
+                <Skeleton className="h-6 w-1/4" />
+              </CardHeader>
+              <CardContent className="space-y-4 pt-6">
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-24 w-full" />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <Skeleton className="h-6 w-1/4" />
+              </CardHeader>
+              <CardContent className="space-y-4 pt-6">
+                <Skeleton className="h-32 w-full" />
+              </CardContent>
+            </Card>
+          </div>
+          <div className="lg:col-span-1 space-y-6">
+            <Card>
+              <CardHeader>
+                <Skeleton className="h-6 w-1/2" />
+              </CardHeader>
+              <CardContent className="space-y-4 pt-6">
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <Skeleton className="h-6 w-1/2" />
+              </CardHeader>
+              <CardContent className="space-y-4 pt-6">
+                <Skeleton className="h-40 w-full" />
+                <Skeleton className="h-10 w-full" />
+              </CardContent>
+            </Card>
+          </div>
         </div>
+      </div>
     );
+  }
+
+  if (error) {
+    return <div className="text-destructive">{error}</div>;
+  }
+
+  if (!course) {
+    return null;
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">Editar Curso</h1>
+        <p className="text-muted-foreground">
+          Modifique os detalhes do curso, adicione módulos e aulas.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Coluna Principal (Conteúdo) */}
+        <div className="lg:col-span-2 space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Informações Básicas</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 pt-6">
+              <div>
+                <Label htmlFor="course-title">Título do Curso</Label>
+                <Input id="course-title" defaultValue={course.title} />
+              </div>
+              <div>
+                <Label htmlFor="course-description">Descrição</Label>
+                <Textarea
+                  id="course-description"
+                  defaultValue={course.description}
+                  rows={5}
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div className="space-y-1.5">
+                <CardTitle>Módulos do Curso</CardTitle>
+                <CardDescription>
+                  Organize o conteúdo do seu curso em módulos.
+                </CardDescription>
+              </div>
+              <AddModuleDialog
+                courseId={courseId}
+                onModuleAdded={fetchModules}
+              />
+            </CardHeader>
+            <CardContent className="pt-6">
+              {loadingModules ? (
+                <div className="space-y-3">
+                  <Skeleton className="h-14 w-full" />
+                  <Skeleton className="h-14 w-full" />
+                </div>
+              ) : modules.length > 0 ? (
+                <div className="space-y-3">
+                  {modules.map((module) => (
+                    <ModuleItem key={module.id} module={module} />
+                  ))}
+                </div>
+              ) : (
+                <div className="border-2 border-dashed rounded-xl p-8 text-center text-muted-foreground">
+                  <p>Nenhum módulo adicionado ainda.</p>
+                  <p className="text-sm">
+                    Clique em &quot;Adicionar Módulo&quot; para começar a
+                    estruturar seu curso.
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Coluna Lateral (Ações e Mídia) */}
+        <div className="lg:col-span-1 space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Ações</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col space-y-2 pt-6">
+              <Button>Salvar Alterações</Button>
+              <Button variant="secondary">Publicar Curso</Button>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle>Imagem de Capa</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 pt-6">
+              <div className="aspect-video bg-muted rounded-lg flex items-center justify-center">
+                <p className="text-sm text-muted-foreground">Prévia da imagem</p>
+              </div>
+              <Button variant="outline" className="w-full">
+                <Upload className="mr-2 h-4 w-4" />
+                Alterar Imagem
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
 }
