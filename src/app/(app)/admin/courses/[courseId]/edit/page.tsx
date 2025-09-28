@@ -132,48 +132,13 @@ function ModuleItem({ module }: { module: Module }) {
 
 
 export default function EditCoursePage({ params }: { params: { courseId: string } }) {
-    const [courseId, setCourseId] = useState<string | null>(null);
+    const { courseId } = params;
     const [course, setCourse] = useState<Course | null>(null);
     const [modules, setModules] = useState<Module[]>([]);
     const [loading, setLoading] = useState(true);
     const [loadingModules, setLoadingModules] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    useEffect(() => {
-        if (params.courseId) {
-            setCourseId(params.courseId);
-        }
-    }, [params]);
-
-    const fetchCourseAndModules = async () => {
-        if (!courseId) return;
-        setLoading(true);
-        setError(null);
-        try {
-            const courseRef = doc(db, "courses", courseId);
-            const courseSnap = await getDoc(courseRef);
-
-            if (courseSnap.exists()) {
-                const data = courseSnap.data();
-                setCourse({
-                    id: courseSnap.id,
-                    title: data.title || "",
-                    description: data.description || "",
-                    status: data.status || "Rascunho",
-                    imageId: data.imageId || "course-react",
-                });
-            } else {
-                setError("Curso não encontrado.");
-            }
-        } catch (err) {
-            console.error("Error fetching course:", err);
-            setError("Falha ao buscar dados do curso.");
-        } finally {
-            setLoading(false);
-            fetchModules();
-        }
-    };
-    
     const fetchModules = async () => {
          if (!courseId) return;
          setLoadingModules(true);
@@ -185,18 +150,44 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
             setModules(modulesList);
          } catch (err) {
             console.error("Error fetching modules:", err);
-            // Non-critical error, so we don't set the main error state
          } finally {
             setLoadingModules(false);
          }
     };
 
-
     useEffect(() => {
-        if (courseId) {
-            fetchCourseAndModules();
-        }
+        const fetchCourseAndModules = async () => {
+            if (!courseId) return;
+            setLoading(true);
+            setError(null);
+            try {
+                const courseRef = doc(db, "courses", courseId);
+                const courseSnap = await getDoc(courseRef);
+
+                if (courseSnap.exists()) {
+                    const data = courseSnap.data();
+                    setCourse({
+                        id: courseSnap.id,
+                        title: data.title || "",
+                        description: data.description || "",
+                        status: data.status || "Rascunho",
+                        imageId: data.imageId || "course-react",
+                    });
+                } else {
+                    setError("Curso não encontrado.");
+                }
+            } catch (err) {
+                console.error("Error fetching course:", err);
+                setError("Falha ao buscar dados do curso.");
+            } finally {
+                setLoading(false);
+                fetchModules();
+            }
+        };
+        
+        fetchCourseAndModules();
     }, [courseId]);
+
 
     if (loading) {
         return (
@@ -334,3 +325,5 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
         </div>
     );
 }
+
+    
