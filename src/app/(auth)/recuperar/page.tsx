@@ -14,14 +14,39 @@ import { Label } from "@/components/ui/label";
 import { Icons } from "@/components/icons";
 import Link from "next/link";
 import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
+import { auth } from "@/lib/firebase";
+import { sendPasswordResetEmail } from "firebase/auth";
 
 export default function RecoverPage() {
     const [submitted, setSubmitted] = useState(false);
+    const [isSending, setIsSending] = useState(false);
+    const { toast } = useToast();
 
-    const handleRecover = (e: React.FormEvent) => {
+    const handleRecover = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        // TODO: Implement actual password recovery logic with Firebase
-        setSubmitted(true);
+        setIsSending(true);
+
+        const formData = new FormData(e.currentTarget);
+        const email = formData.get("email") as string;
+
+        try {
+            await sendPasswordResetEmail(auth, email);
+            setSubmitted(true);
+        } catch (error: any) {
+            console.error("Error sending password reset email:", error);
+            let description = "Ocorreu um erro. Tente novamente.";
+            if (error.code === "auth/user-not-found") {
+                description = "Nenhum usuário encontrado com este endereço de e-mail.";
+            }
+            toast({
+                variant: "destructive",
+                title: "Erro ao enviar e-mail",
+                description: description,
+            });
+        } finally {
+            setIsSending(false);
+        }
     };
 
   return (
@@ -38,10 +63,10 @@ export default function RecoverPage() {
             <form onSubmit={handleRecover} className="space-y-4">
                 <div className="space-y-2">
                     <Label htmlFor="email">Email</Label>
-                    <Input id="email" type="email" placeholder="m@exemplo.com" required />
+                    <Input id="email" name="email" type="email" placeholder="m@exemplo.com" required disabled={isSending} />
                 </div>
-                <Button type="submit" className="w-full">
-                    Enviar Link de Redefinição
+                <Button type="submit" className="w-full" disabled={isSending}>
+                    {isSending ? "Enviando..." : "Enviar Link de Redefinição"}
                 </Button>
             </form>
         ) : (
