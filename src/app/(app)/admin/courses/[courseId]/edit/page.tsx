@@ -132,14 +132,13 @@ function ModuleItem({ module }: { module: Module }) {
 
 
 export default function EditCoursePage({ params }: { params: { courseId: string } }) {
-    const { courseId } = params;
     const [course, setCourse] = useState<Course | null>(null);
     const [modules, setModules] = useState<Module[]>([]);
     const [loading, setLoading] = useState(true);
     const [loadingModules, setLoadingModules] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    const fetchModules = async () => {
+    const fetchModules = async (courseId: string) => {
          if (!courseId) return;
          setLoadingModules(true);
          try {
@@ -157,7 +156,9 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
 
     useEffect(() => {
         const fetchCourseAndModules = async () => {
+            const courseId = params.courseId;
             if (!courseId) return;
+
             setLoading(true);
             setError(null);
             try {
@@ -181,12 +182,12 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
                 setError("Falha ao buscar dados do curso.");
             } finally {
                 setLoading(false);
-                fetchModules();
+                fetchModules(courseId);
             }
         };
         
         fetchCourseAndModules();
-    }, [courseId]);
+    }, [params.courseId]);
 
 
     if (loading) {
@@ -235,7 +236,7 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
         return <div className="text-destructive">{error}</div>;
     }
 
-    if (!course || !courseId) {
+    if (!course) {
         return null;
     }
 
@@ -271,7 +272,7 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
                                 <CardTitle>Módulos do Curso</CardTitle>
                                 <CardDescription>Organize o conteúdo do seu curso em módulos.</CardDescription>
                             </div>
-                           <AddModuleDialog courseId={courseId} onModuleAdded={fetchModules} />
+                           <AddModuleDialog courseId={params.courseId} onModuleAdded={() => fetchModules(params.courseId)} />
                         </CardHeader>
                         <CardContent className="pt-6">
                            {loadingModules ? (
@@ -325,5 +326,3 @@ export default function EditCoursePage({ params }: { params: { courseId: string 
         </div>
     );
 }
-
-    
