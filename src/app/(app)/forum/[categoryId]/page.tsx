@@ -81,7 +81,7 @@ export default function ForumCategoryPage({ params }: { params: Promise<{ catego
             }
             setCategory({ id: categorySnap.id, name: categorySnap.data().name });
 
-            // Fetch threads in this category
+            // Fetch threads in this category, ordered by the most recent reply
             const threadsCollection = collection(db, "forum_threads");
             const q = query(
                 threadsCollection, 
@@ -107,13 +107,14 @@ export default function ForumCategoryPage({ params }: { params: Promise<{ catego
         } catch (err) {
             console.error(`Error fetching category ${categoryId}:`, err);
              if (err instanceof Error && 'code' in err && (err as any).code === 'failed-precondition') {
-                 // Firestore requires an index. Let's create a more user-friendly message.
+                 setError("Ocorreu um erro ao ordenar os tópicos. Um índice composto é necessário no Firestore. Por favor, crie-o no console do Firebase para que a ordenação por atividade funcione corretamente.");
                  toast({
                      variant: "destructive",
                      title: "Índice do Banco de Dados Necessário",
-                     description: "Ocorreu um erro ao ordenar os tópicos. Um índice composto é necessário no Firestore. Por favor, crie-o no console do Firebase.",
+                     description: "A ordenação por atividade recente falhou. Carregando tópicos por data de criação.",
+                     duration: 10000,
                  });
-                 // Attempt to fetch without sorting as a fallback
+                 // Attempt to fetch without sorting by lastReply as a fallback
                  await fetchThreadsUnsorted();
             } else {
                 setError("Ocorreu um erro ao buscar os tópicos.");
@@ -123,16 +124,17 @@ export default function ForumCategoryPage({ params }: { params: Promise<{ catego
         }
     }
     
+    // This is a fallback if the query with orderBy('lastReply.createdAt') fails due to a missing index.
     const fetchThreadsUnsorted = async () => {
-         // This is a fallback if the query with orderBy fails due to a missing index.
-        const threadsCollection = collection(db, "forum_threads");
-        const q = query(
-            threadsCollection, 
-            where("categoryId", "==", categoryId),
-             orderBy("createdAt", "desc")
-        );
-        const threadsSnapshot = await getDocs(q);
-        const threadsList = threadsSnapshot.docs.map(doc => {
+        try {
+            const threadsCollection = collection(db, "forum_threads");
+            const q = query(
+                threadsCollection, 
+                where("categoryId", "==", categoryId),
+                orderBy("createdAt", "desc") // Fallback sort
+            );
+            const threadsSnapshot = await getDocs(q);
+            const threadsList = threadsSnapshot.docs.map(doc => {
                 const data = doc.data();
                 return {
                     id: doc.id,
@@ -144,14 +146,19 @@ export default function ForumCategoryPage({ params }: { params: Promise<{ catego
                     categoryId: data.categoryId,
                 } as Thread;
             });
-        setThreads(threadsList);
+            setThreads(threadsList);
+        } catch (fallbackError) {
+            console.error("Fallback thread fetch failed:", fallbackError);
+            setError("Ocorreu um erro crítico ao buscar os tópicos.");
+        }
     }
 
     useEffect(() => {
         fetchThreads();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [categoryId]);
 
-     if (error) {
+     if (error && threads.length === 0) {
         return <div className="text-center py-16 text-destructive">{error}</div>;
     }
 
@@ -180,12 +187,14 @@ export default function ForumCategoryPage({ params }: { params: Promise<{ catego
                     <p className="text-muted-foreground mt-2">Veja os tópicos mais recentes nesta categoria.</p>
                 </div>
                  <Button asChild>
-                   <Link href={categoryId ? `/forum/novo-topico?category=${categoryId}` : '/forum/novo-topico'}>
+                   <Link href={`/forum/novo-topico?category=${categoryId}`}>
                      <PlusCircle className="mr-2 h-4 w-4" />
                      Criar Novo Tópico
                    </Link>
                 </Button>
             </div>
+            
+            {error && <p className="mb-4 text-sm text-destructive">{error}</p>}
 
             <Card>
                 <CardContent className="p-0">
@@ -211,7 +220,7 @@ export default function ForumCategoryPage({ params }: { params: Promise<{ catego
                                             <div>
                                                 <Link href={`/forum/${thread.categoryId}/${thread.id}`} className="font-semibold text-lg hover:underline">{thread.title}</Link>
                                                 <p className="text-sm text-muted-foreground">
-                                                    por <span className="font-medium text-primary">{thread.author.name}</span>, {formattedDate}
+                                                    por <Link href={`/perfil/${thread.author.uid}`} className="font-medium text-primary hover:underline">{thread.author.name}</Link>, {formattedDate}
                                                 </p>
                                             </div>
                                         </div>
@@ -220,14 +229,14 @@ export default function ForumCategoryPage({ params }: { params: Promise<{ catego
                                                 <MessageSquare className="h-4 w-4" />
                                                 <span>{thread.replyCount} Respostas</span>
                                             </div>
-                                             <div className="hidden md:block text-right">
+                                             <div className="hidden md:block text-right min-w-[150px]">
                                                 {thread.lastReply ? (
                                                     <>
-                                                        <p>Última resposta por <span className="font-medium text-primary">{thread.lastReply.authorName}</span></p>
+                                                        <p>Última por <span className="font-medium text-primary">{thread.lastReply.authorName}</span></p>
                                                         <p>{thread.lastReply.createdAt?.toDate ? formatDistanceToNow(thread.lastReply.createdAt.toDate(), { addSuffix: true, locale: ptBR }) : ''}</p>
                                                     </>
                                                 ) : (
-                                                    <p>Nenhuma resposta ainda</p>
+                                                    <p>Nenhuma resposta</p>
                                                 )}
                                             </div>
                                         </div>
@@ -246,5 +255,3 @@ export default function ForumCategoryPage({ params }: { params: Promise<{ catego
         </div>
     );
 }
-
-    

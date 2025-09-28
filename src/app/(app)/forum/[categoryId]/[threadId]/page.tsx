@@ -80,7 +80,7 @@ function PostCard({ post }: { post: Post }) {
     );
 }
 
-function ReplyComposer({ threadId, categoryId, onReplyAdded }: { threadId: string, categoryId: string, onReplyAdded: () => void }) {
+function ReplyComposer({ threadId, onReplyAdded }: { threadId: string, onReplyAdded: () => void }) {
     const [content, setContent] = useState("");
     const [isPosting, setIsPosting] = useState(false);
     const [userData, setUserData] = useState<UserData | null>(null);
@@ -113,6 +113,7 @@ function ReplyComposer({ threadId, categoryId, onReplyAdded }: { threadId: strin
         try {
             const threadRef = doc(db, "forum_threads", threadId);
             const postsCollection = collection(db, "forum_posts");
+            const newPostRef = doc(postsCollection);
 
             await runTransaction(db, async (transaction) => {
                 const threadDoc = await transaction.get(threadRef);
@@ -120,8 +121,8 @@ function ReplyComposer({ threadId, categoryId, onReplyAdded }: { threadId: strin
                     throw "Tópico não encontrado!";
                 }
 
-                // Add the new post
-                transaction.set(doc(postsCollection), {
+                // 1. Add the new post
+                transaction.set(newPostRef, {
                     threadId: threadId,
                     content: content.trim(),
                     author: {
@@ -133,7 +134,7 @@ function ReplyComposer({ threadId, categoryId, onReplyAdded }: { threadId: strin
                     createdAt: serverTimestamp(),
                 });
 
-                // Update thread metadata
+                // 2. Update thread metadata
                 const newReplyCount = (threadDoc.data().replyCount || 0) + 1;
                 transaction.update(threadRef, { 
                     replyCount: newReplyCount,
@@ -196,7 +197,8 @@ export default function ThreadPage({ params }: { params: Promise<{ categoryId: s
 
     const fetchData = async () => {
         if (!threadId || !categoryId) return;
-        setLoading(true);
+        // Don't set loading to true on refetch, to avoid flicker
+        if (posts.length === 0) setLoading(true); 
         setError(null);
         try {
             // Fetch thread
@@ -242,26 +244,11 @@ export default function ThreadPage({ params }: { params: Promise<{ categoryId: s
     
     useEffect(() => {
         fetchData();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [categoryId, threadId]);
 
     const handleReplyAdded = () => {
-        // Refetch only the posts, not the whole thread
-        const fetchNewPosts = async () => {
-             const postsCollection = collection(db, "forum_posts");
-             const q = query(postsCollection, where("threadId", "==", threadId), orderBy("createdAt", "asc"));
-             const postsSnapshot = await getDocs(q);
-             const postsList = postsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Post));
-             if(thread) {
-                 const mainPost: Post = { 
-                    id: thread.id, 
-                    author: thread.author, 
-                    content: thread.content, 
-                    createdAt: thread.createdAt 
-                };
-                setPosts([mainPost, ...postsList]);
-             }
-        }
-        fetchNewPosts();
+        fetchData(); // Refetch all data to get new comment and update counts
     };
 
     if (loading) {
@@ -333,10 +320,9 @@ export default function ThreadPage({ params }: { params: Promise<{ categoryId: s
                     <PostCard key={post.id} post={post} />
                 ))}
 
-                <ReplyComposer threadId={thread.id} categoryId={categoryId} onReplyAdded={handleReplyAdded} />
+                <ReplyComposer threadId={thread.id} onReplyAdded={handleReplyAdded} />
             </div>
         </div>
     );
 }
 
-    

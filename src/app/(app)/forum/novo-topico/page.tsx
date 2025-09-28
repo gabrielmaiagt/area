@@ -15,7 +15,6 @@ import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator, BreadcrumbPage } from "@/components/ui/breadcrumb";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { User } from "firebase/auth";
 
 // TODO: Replace with actual authenticated user ID
 const currentUserId = "12345-placeholder"; 
@@ -56,9 +55,12 @@ export default function NewThreadPage() {
                     avatarId: data.avatarId || "user-avatar-40",
                     avatarUrl: data.avatarUrl,
                 });
+            } else {
+                 toast({ variant: "destructive", title: "Erro", description: "Dados do usuário não encontrados." });
             }
         };
         fetchUserData();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     useEffect(() => {
@@ -74,7 +76,6 @@ export default function NewThreadPage() {
                 }));
                 setCategories(categoriesList);
 
-                // Set default category from URL param if available
                 const categoryFromUrl = searchParams.get("category");
                 if (categoryFromUrl && categoriesList.some(c => c.id === categoryFromUrl)) {
                     setSelectedCategory(categoryFromUrl);
@@ -100,17 +101,16 @@ export default function NewThreadPage() {
         setIsPosting(true);
         try {
             const categoryRef = doc(db, "forum_categories", selectedCategory);
-
-            // Use a transaction to create the thread and update the category's thread count
-            const newThreadRef = await runTransaction(db, async (transaction) => {
+            const newThreadRef = doc(collection(db, "forum_threads"));
+            
+            await runTransaction(db, async (transaction) => {
                 const categoryDoc = await transaction.get(categoryRef);
                 if (!categoryDoc.exists()) {
                     throw "Categoria não encontrada!";
                 }
 
-                // First, create the new thread document to get its ID
-                const newDocRef = doc(collection(db, "forum_threads"));
-                
+                // 1. Create the new thread document
+                const now = serverTimestamp();
                 const threadData = {
                     title: title.trim(),
                     content: content.trim(),
@@ -121,23 +121,20 @@ export default function NewThreadPage() {
                         avatarId: userData.avatarId,
                         avatarUrl: userData.avatarUrl || null,
                     },
-                    createdAt: serverTimestamp(),
+                    createdAt: now,
                     replyCount: 0,
-                    lastReply: { // Initialize with the author's own post
+                    // Initialize lastReply for sorting purposes
+                    lastReply: { 
                        authorName: userData.name,
-                       createdAt: serverTimestamp()
+                       createdAt: now,
                     }
                 };
+                transaction.set(newThreadRef, threadData);
                 
-                transaction.set(newDocRef, threadData);
-                
-                // Now, update the category thread count
+                // 2. Update the category's thread count
                 const newThreadCount = (categoryDoc.data().threadCount || 0) + 1;
                 transaction.update(categoryRef, { threadCount: newThreadCount });
-
-                return newDocRef;
             });
-
 
             toast({ title: "Tópico criado!", description: "Seu tópico foi publicado com sucesso." });
             router.push(`/forum/${selectedCategory}/${newThreadRef.id}`);
@@ -180,7 +177,7 @@ export default function NewThreadPage() {
                             {loadingCategories ? (
                                 <Skeleton className="h-10 w-full" />
                             ) : (
-                                <Select value={selectedCategory} onValueChange={setSelectedCategory} required>
+                                <Select value={selectedCategory} onValueChange={setSelectedCategory} required disabled={isPosting}>
                                     <SelectTrigger id="category">
                                         <SelectValue placeholder="Selecione uma categoria" />
                                     </SelectTrigger>
@@ -203,6 +200,7 @@ export default function NewThreadPage() {
                                 placeholder="Ex: Como centralizar uma div?"
                                 required
                                 maxLength={150}
+                                disabled={isPosting}
                             />
                         </div>
                         <div className="space-y-2">
@@ -214,13 +212,14 @@ export default function NewThreadPage() {
                                 placeholder="Descreva seu problema ou sua ideia em detalhes aqui..."
                                 required
                                 rows={10}
+                                disabled={isPosting}
                             />
                         </div>
                         <div className="flex justify-end gap-2">
                             <Button type="button" variant="outline" asChild>
-                               <Link href="/forum">Cancelar</Link>
+                               <Link href={selectedCategory ? `/forum/${selectedCategory}` : '/forum'}>Cancelar</Link>
                             </Button>
-                            <Button type="submit" disabled={isPosting || !userData}>
+                            <Button type="submit" disabled={isPosting || !userData || loadingCategories}>
                                 {isPosting ? "Publicando..." : "Publicar Tópico"}
                             </Button>
                         </div>
@@ -230,5 +229,3 @@ export default function NewThreadPage() {
         </div>
     );
 }
-
-    
