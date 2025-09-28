@@ -13,7 +13,6 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Bell, Search, Settings, User, LogOut, Shield, BookOpen, BellRing, MessageSquare, Home, Users } from "lucide-react";
 import Link from "next/link";
-import { Input } from "../ui/input";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Icons } from "../icons";
 import { MainNav } from "./main-nav";
@@ -274,7 +273,7 @@ export function Header() {
             {/* Left Section (Mobile) */}
             <div className="flex items-center">
                 <Link href="/inicio" className="flex items-center">
-                    <BookOpen className="w-6 h-6 text-primary" />
+                    <Icons.logo className="h-8 w-8" />
                 </Link>
             </div>
 
