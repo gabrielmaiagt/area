@@ -81,7 +81,7 @@ function PostComposer() {
     };
 
     return (
-        <Card className="mb-8 rounded-2xl shadow-md">
+        <Card className="mb-8 rounded-2xl bg-card/70 backdrop-blur-xl border-border/20">
             <CardContent className="p-4">
                 <div className="flex gap-4">
                     <Avatar>
@@ -118,7 +118,7 @@ function PostCard({ post }: { post: Post }) {
   const postImage = post.image ? PlaceHolderImages.find(img => img.id === post.image) : null;
 
   return (
-    <Card className="mb-6 rounded-2xl shadow-md overflow-hidden">
+    <Card className="mb-6 rounded-2xl overflow-hidden bg-card/70 backdrop-blur-xl border-border/20">
       <div className="p-4 sm:p-5">
         <div className="flex items-center gap-3">
           <Avatar>
@@ -165,7 +165,7 @@ function PostCard({ post }: { post: Post }) {
 
 function PostSkeleton() {
     return (
-        <Card className="mb-6 rounded-2xl shadow-md overflow-hidden">
+        <Card className="mb-6 rounded-2xl overflow-hidden bg-card/70 backdrop-blur-xl border-border/20">
             <div className="p-4 sm:p-5">
                 <div className="flex items-center gap-3">
                     <Skeleton className="h-10 w-10 rounded-full" />
@@ -265,7 +265,7 @@ export default function FeedPage() {
                       <PostCard key={post.id} post={post} />
                   ))
               ) : (
-                <Card className="rounded-2xl shadow-md">
+                <Card className="rounded-2xl bg-card/70 backdrop-blur-xl border-border/20">
                     <CardContent className="p-8 text-center text-muted-foreground">
                         <p>Nenhuma publicação ainda.</p>
                         <p className="text-sm">Seja o primeiro a compartilhar algo!</p>
