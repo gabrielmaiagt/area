@@ -19,6 +19,7 @@ export async function POST(req: NextRequest) {
 
   try {
     // 3. Create user in Firebase Authentication
+    // This handles the login credentials (email/password)
     const defaultPassword = '123456';
     const userRecord = await authAdmin.createUser({
       email,
@@ -27,7 +28,8 @@ export async function POST(req: NextRequest) {
       displayName: name || email.split('@')[0], // Use provided name or generate one from email
     });
 
-    // 4. Create user document in Firestore
+    // 4. Create user document in Firestore, linked by the UID from Authentication
+    // This handles all other application-specific data (profile, courses, etc.)
     const userRef = firestoreAdmin.collection('users').doc(userRecord.uid);
     await userRef.set({
       uid: userRecord.uid,
@@ -42,15 +44,15 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json({
-      message: 'User created successfully',
+      message: 'User created successfully in Authentication and Firestore',
       uid: userRecord.uid,
     }, { status: 201 });
 
   } catch (error: any) {
     console.error('Error creating user:', error);
-    // Check if user already exists
+    // Check if user already exists in Firebase Authentication
     if (error.code === 'auth/email-already-exists') {
-      return NextResponse.json({ message: 'User already exists' }, { status: 409 });
+      return NextResponse.json({ message: 'User with this email already exists in Authentication.' }, { status: 409 });
     }
     return NextResponse.json({ message: 'Internal Server Error', error: error.message }, { status: 500 });
   }
