@@ -10,12 +10,15 @@ async function getAdminDashboardData() {
   try {
     const usersCollection = collection(db, "users");
     const coursesCollection = collection(db, "courses");
+    const postsCollection = collection(db, "posts");
 
     const usersSnapshot = await getCountFromServer(usersCollection);
     const coursesSnapshot = await getCountFromServer(coursesCollection);
+    const postsSnapshot = await getCountFromServer(postsCollection);
     
     const totalUsers = usersSnapshot.data().count;
     const totalCourses = coursesSnapshot.data().count;
+    const totalPosts = postsSnapshot.data().count;
 
     const recentUsersQuery = query(usersCollection, orderBy("createdAt", "desc"), limit(3));
     const recentUsersSnapshot = await getDocs(recentUsersQuery);
@@ -30,23 +33,24 @@ async function getAdminDashboardData() {
         };
     });
 
-    return { totalUsers, totalCourses, recentUsers, error: null };
+    return { totalUsers, totalCourses, totalPosts, recentUsers, error: null };
   } catch (error) {
     console.error("Error fetching admin dashboard data:", error);
     if (error instanceof Error && 'code' in error && (error as any).code === 'permission-denied') {
         return { 
             totalUsers: 0, 
-            totalCourses: 0, 
+            totalCourses: 0,
+            totalPosts: 0,
             recentUsers: [],
             error: "Permission denied. Check your Firestore security rules." 
         };
     }
-    return { totalUsers: 0, totalCourses: 0, recentUsers: [], error: "Failed to fetch data." };
+    return { totalUsers: 0, totalCourses: 0, totalPosts: 0, recentUsers: [], error: "Failed to fetch data." };
   }
 }
 
 export default async function AdminDashboardPage() {
-  const { totalUsers, totalCourses, recentUsers, error } = await getAdminDashboardData();
+  const { totalUsers, totalCourses, totalPosts, recentUsers, error } = await getAdminDashboardData();
 
   if (error) {
     return (
@@ -59,7 +63,7 @@ export default async function AdminDashboardPage() {
                 <CardContent>
                     <p className="text-destructive">{error}</p>
                     <p className="text-muted-foreground mt-2 text-sm">
-                        Por favor, verifique se as regras de segurança do seu Firestore permitem a leitura das coleções 'users' e 'courses'.
+                        Por favor, verifique se as regras de segurança do seu Firestore permitem a leitura das coleções 'users', 'courses' e 'posts'.
                     </p>
                 </CardContent>
             </Card>
@@ -107,9 +111,9 @@ export default async function AdminDashboardPage() {
             <MessageSquare className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">1,572</div>
+            <div className="text-2xl font-bold">{totalPosts}</div>
             <p className="text-xs text-muted-foreground">
-              +150 novas postagens esta semana
+              Postagens criadas na comunidade.
             </p>
           </CardContent>
         </Card>
