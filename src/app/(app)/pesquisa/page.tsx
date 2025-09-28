@@ -3,7 +3,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { collection, query, where, getDocs, orderBy } from "firebase/firestore";
+import { collection, query, where, getDocs, orderBy, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Card, CardContent } from "@/components/ui/card";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
@@ -120,26 +120,26 @@ function SearchResults() {
         
         // In a real app, this would be a single call to a dedicated search service (e.g., Algolia, Typesense).
         // Here, we simulate it with multiple Firestore queries. This approach is not scalable or efficient for production.
-        // It also doesn't support full-text search, only prefix matching.
-
-        // Search Courses
+        // Firestore doesn't support full-text search natively, so we are doing a basic "starts-with" query.
+        
         const coursesQuery = query(
             collection(db, "courses"), 
             where("status", "==", "Publicado"),
+            orderBy("title"),
             where("title", ">=", searchQuery),
             where("title", "<=", searchQuery + '\uf8ff')
         );
         
-        // Search Users
         const usersQuery = query(
             collection(db, "users"),
+            orderBy("name"),
             where("name", ">=", searchQuery),
             where("name", "<=", searchQuery + '\uf8ff')
         );
         
-        // Search Threads
         const threadsQuery = query(
             collection(db, "forum_threads"),
+            orderBy("title"),
             where("title", ">=", searchQuery),
             where("title", "<=", searchQuery + '\uf8ff')
         );
@@ -265,5 +265,3 @@ export default function SearchPage() {
         </Suspense>
     )
 }
-
-    

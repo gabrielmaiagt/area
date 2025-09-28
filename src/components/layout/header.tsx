@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Bell, Search, Settings, User, LogOut, Shield, BookOpen, BellRing } from "lucide-react";
+import { Bell, Search, Settings, User, LogOut, Shield, BookOpen, BellRing, MessageSquare, Home, Users } from "lucide-react";
 import Link from "next/link";
 import { Input } from "../ui/input";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
@@ -19,11 +19,12 @@ import { Icons } from "../icons";
 import { MainNav } from "./main-nav";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { doc, getDoc, onSnapshot, collection, query, orderBy, limit } from "firebase/firestore";
+import { doc, getDoc, onSnapshot, collection, query, orderBy, limit, getDocs, where } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+import { CommandItem, SearchModal } from "../ui/search-modal";
 
 type UserData = {
     name: string;
@@ -48,7 +49,8 @@ export function Header() {
   const [userData, setUserData] = useState<UserData | null>(null);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [hasUnread, setHasUnread] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchData, setSearchData] = useState<CommandItem[]>([]);
+
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -99,6 +101,53 @@ export function Header() {
     return () => unsubscribe();
   }, [currentUserId]);
 
+   useEffect(() => {
+    const fetchSearchData = async () => {
+      const coursesQuery = query(collection(db, "courses"), where("status", "==", "Publicado"));
+      const threadsQuery = query(collection(db, "forum_threads"), orderBy("createdAt", "desc"), limit(10));
+      const usersQuery = query(collection(db, "users"), limit(10));
+
+      const [coursesSnapshot, threadsSnapshot, usersSnapshot] = await Promise.all([
+        getDocs(coursesQuery),
+        getDocs(threadsQuery),
+        getDocs(usersQuery),
+      ]);
+      
+      const coursesData: CommandItem[] = coursesSnapshot.docs.map(doc => ({
+          id: `/curso/${doc.id}`,
+          title: doc.data().title,
+          description: "Navegar para a página do curso",
+          category: 'Cursos',
+          icon: BookOpen,
+      }));
+
+      const threadsData: CommandItem[] = threadsSnapshot.docs.map(doc => ({
+          id: `/forum/${doc.data().categoryId}/${doc.id}`,
+          title: doc.data().title,
+          description: "Navegar para o tópico no fórum",
+          category: 'Fórum',
+          icon: MessageSquare,
+      }));
+      
+      const usersData: CommandItem[] = usersSnapshot.docs.map(doc => ({
+          id: `/perfil/${doc.id}`,
+          title: doc.data().name,
+          description: "Navegar para o perfil do usuário",
+          category: 'Usuários',
+          icon: Users,
+      }));
+
+      setSearchData([
+          { id: '/inicio', title: 'Início', description: 'Navegar para a página inicial', category: 'Navegação', icon: Home },
+          ...coursesData, 
+          ...threadsData, 
+          ...usersData,
+      ]);
+    }
+
+    fetchSearchData();
+  }, []);
+
 
   const userAvatar = userData?.avatarUrl ? { imageUrl: userData.avatarUrl, description: "User Avatar" } : PlaceHolderImages.find(img => img.id === (userData?.avatarId || 'user-avatar-32'));
 
@@ -107,13 +156,6 @@ export function Header() {
     router.push('/entrar');
   };
   
-  const handleSearch = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && searchQuery.trim() !== '') {
-      router.push(`/pesquisa?q=${encodeURIComponent(searchQuery.trim())}`);
-    }
-  };
-
-
   return (
     <header className="fixed top-0 z-40 w-full border-b bg-background/95 backdrop-blur-sm">
       <div className="container flex h-16 items-center px-4 sm:px-6">
@@ -135,17 +177,19 @@ export function Header() {
           
           {/* Right Section (Desktop) */}
           <div className="flex items-center justify-end gap-1 sm:gap-2">
-              <div className="relative">
-                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input
-                      type="search"
-                      placeholder="Pesquisar cursos..."
-                      className="w-full rounded-md border bg-transparent pl-8 md:w-[200px] lg:w-[250px] focus-visible:ring-primary focus-visible:ring-2 focus-visible:ring-offset-2"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      onKeyDown={handleSearch}
-                  />
-              </div>
+             <SearchModal data={searchData}>
+                <Button
+                  variant="outline"
+                  className="relative h-9 w-full justify-start rounded-md text-sm text-muted-foreground sm:pr-12 md:w-40 lg:w-64"
+                >
+                  <Search className="h-4 w-4 mr-2" />
+                  <span className="hidden lg:inline-flex">Pesquisar...</span>
+                  <span className="inline-flex lg:hidden">Pesquisar...</span>
+                  <kbd className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 hidden h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 sm:flex">
+                    <span className="text-xs">⌘</span>K
+                  </kbd>
+                </Button>
+              </SearchModal>
 
               <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -236,17 +280,15 @@ export function Header() {
 
             {/* Center Section (Mobile) */}
             <div className="flex-1">
-                 <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input
-                        type="search"
-                        placeholder="Pesquisar..."
-                        className="w-full rounded-md border bg-transparent pl-9 h-10 focus-visible:ring-primary focus-visible:ring-2 focus-visible:ring-offset-2"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        onKeyDown={handleSearch}
-                    />
-                </div>
+                <SearchModal data={searchData}>
+                  <Button variant="outline" className="relative h-10 w-full justify-start rounded-md text-sm text-muted-foreground">
+                    <Search className="h-4 w-4 mr-2" />
+                    <span>Pesquisar...</span>
+                    <kbd className="pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2 hidden h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 sm:flex">
+                      <span className="text-xs">⌘</span>K
+                    </kbd>
+                  </Button>
+                </SearchModal>
             </div>
             
             {/* Right Section (Mobile) */}
@@ -332,5 +374,3 @@ export function Header() {
     </header>
   );
 }
-
-    
