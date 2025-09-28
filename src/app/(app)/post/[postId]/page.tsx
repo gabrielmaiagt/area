@@ -65,7 +65,7 @@ function CommentCard({ comment }: { comment: Comment }) {
             <div className="flex-1">
                 <div className="bg-muted rounded-xl px-4 py-3">
                     <div className="flex items-center justify-between">
-                         <Link href={`/@${comment.author.username}`} className="font-semibold hover:underline text-sm">{comment.author.name}</Link>
+                         <Link href={`/${comment.author.username}`} className="font-semibold hover:underline text-sm">{comment.author.name}</Link>
                          <p className="text-xs text-muted-foreground">{formattedDate}</p>
                     </div>
                     <p className="text-sm text-foreground/90 whitespace-pre-wrap mt-1">{comment.content}</p>

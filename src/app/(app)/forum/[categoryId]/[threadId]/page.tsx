@@ -1,4 +1,5 @@
 
+
 "use client"
 
 import { use, useEffect, useState } from "react";
@@ -67,7 +68,7 @@ function PostCard({ post }: { post: Post }) {
                     <AvatarFallback>{post.author.name.charAt(0)}</AvatarFallback>
                 </Avatar>
                 <div>
-                    <Link href={`/@${post.author.username}`} className="font-semibold hover:underline">{post.author.name}</Link>
+                    <Link href={`/${post.author.username}`} className="font-semibold hover:underline">{post.author.name}</Link>
                     <p className="text-sm text-muted-foreground">{formattedDate}</p>
                 </div>
             </CardHeader>

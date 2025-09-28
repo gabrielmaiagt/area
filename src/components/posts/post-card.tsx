@@ -108,7 +108,7 @@ export function PostCard({ post, currentUserId }: PostCardProps) {
             <AvatarFallback>{post.author.name.charAt(0)}</AvatarFallback>
           </Avatar>
           <div>
-            <Link href={`/@${post.author.username}`} className="font-semibold hover:underline" onClick={(e) => e.stopPropagation()}>{post.author.name}</Link>
+            <Link href={`/${post.author.username}`} className="font-semibold hover:underline" onClick={(e) => e.stopPropagation()}>{post.author.name}</Link>
             <p className="text-sm text-muted-foreground">@{post.author.username}</p>
           </div>
           <p className="text-sm text-muted-foreground ml-auto">{formattedDate}</p>

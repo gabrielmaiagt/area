@@ -1,4 +1,5 @@
 
+
 "use client"
 
 import { Suspense, useEffect, useState } from "react";
@@ -93,7 +94,7 @@ function CourseCard({ course }: { course: Course }) {
 
 function UserCard({ user }: { user: UserResult }) {
     return (
-        <Link href={`/@${user.username}`} className="block group">
+        <Link href={`/${user.username}`} className="block group">
             <Card className="p-4 flex items-center gap-4 hover:bg-accent/50 transition-colors">
                 <Avatar className="h-12 w-12">
                     <AvatarImage src={user.avatarUrl} />

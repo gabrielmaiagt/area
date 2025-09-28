@@ -130,7 +130,7 @@ export function Header() {
       }));
       
       const usersData: CommandItem[] = usersSnapshot.docs.map(doc => ({
-          id: `/@${doc.data().username}`,
+          id: `/${doc.data().username}`,
           title: doc.data().name,
           description: "Navegar para o perfil do usuário",
           category: 'Usuários',
@@ -153,7 +153,7 @@ export function Header() {
     router.push('/entrar');
   };
   
-  const profileLink = userData?.username ? `/@${userData.username}` : '#';
+  const profileLink = userData?.username ? `/${userData.username}` : '#';
 
   if (!currentUserId) {
       return (
