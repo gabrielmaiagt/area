@@ -64,7 +64,7 @@ export default function ProfilePage({ params }: { params: { uid: string } }) {
     const [user, setUser] = useState<UserProfile | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const { uid } = params;
+    const uid = params.uid;
 
     // This is a placeholder for the current authenticated user's ID
     const currentUserId = '12345-placeholder';
