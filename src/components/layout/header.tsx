@@ -68,7 +68,7 @@ export function Header() {
           {/* Left Section (Desktop) */}
           <div className="flex items-center gap-2.5 justify-start">
               <Link href="/inicio" className="flex items-center gap-2.5">
-                  <Icons.logo className="w-7 h-7 text-primary hidden sm:block" />
+                  <Icons.logo className="w-8 h-8 hidden sm:block" />
                   <span className="text-xl font-bold tracking-tight hidden sm:inline-block">Fluxo de Páginas</span>
               </Link>
           </div>
