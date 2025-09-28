@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
-import { collection, doc, getDoc, addDoc, query, orderBy, getDocs, serverTimestamp } from "firebase/firestore";
+import { collection, doc, getDoc, addDoc, query, orderBy, getDocs, serverTimestamp, limit } from "firebase/firestore";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
@@ -56,7 +56,7 @@ function AddModuleDialog({ courseId, onModuleAdded }: { courseId: string, onModu
         setIsSaving(true);
         try {
             const modulesCollection = collection(db, "courses", courseId, "modules");
-            const q = query(modulesCollection, orderBy("order", "desc"), 1);
+            const q = query(modulesCollection, orderBy("order", "desc"), limit(1));
             const lastModuleSnap = await getDocs(q);
             const lastOrder = lastModuleSnap.empty ? 0 : lastModuleSnap.docs[0].data().order;
 
