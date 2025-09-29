@@ -126,6 +126,7 @@ export default function ForumCategoryPage({ params }: { params: Promise<{ catego
     
     // This is a fallback if the query with orderBy('lastReply.createdAt') fails due to a missing index.
     const fetchThreadsUnsorted = async () => {
+        if(!categoryId) return;
         try {
             const threadsCollection = collection(db, "forum_threads");
             const q = query(

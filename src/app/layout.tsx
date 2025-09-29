@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import type { Metadata } from 'next';
@@ -30,7 +31,14 @@ export default function RootLayout({
   }, []);
 
   const noShellRoutes = ['/entrar', '/cadastrar', '/recuperar'];
-  const showShell = !noShellRoutes.some(route => pathname.startsWith(route));
+  const isAdminRoute = pathname.startsWith('/admin');
+  
+  // A rota / é gerenciada pelo grupo (app), então o shell deve ser mostrado.
+  // Rotas de autenticação como /entrar são gerenciadas por (auth) e não devem mostrar o shell.
+  const isAuthRoute = noShellRoutes.some(route => pathname.startsWith(route));
+
+  const showShell = !isAuthRoute && !isAdminRoute;
+
 
   return (
     <html lang="pt-BR" className="dark" suppressHydrationWarning>

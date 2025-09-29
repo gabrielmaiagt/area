@@ -181,7 +181,7 @@ export default async function AdminDashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2">
+        <Card className="lg:col-span-2 rounded-2xl">
           <CardHeader>
             <CardTitle>Novos Usuários</CardTitle>
             <CardDescription>Gráfico de novos usuários nos últimos 6 meses.</CardDescription>
@@ -191,7 +191,7 @@ export default async function AdminDashboardPage() {
           </CardContent>
         </Card>
         
-        <Card className="lg:col-span-1">
+        <Card className="lg:col-span-1 rounded-2xl">
           <CardHeader>
             <CardTitle>Inscrições Recentes</CardTitle>
             <CardDescription>
