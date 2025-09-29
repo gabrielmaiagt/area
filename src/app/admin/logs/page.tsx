@@ -123,7 +123,7 @@ export default function AdminLogsPage() {
                         Visualize logs e erros registrados em toda a aplicação.
                     </p>
                 </div>
-                <div className="flex items-center gap-2">
+                 <div className="flex items-center gap-2">
                      <Badge variant="outline">{logs.length} Registros</Badge>
                      <AlertDialog>
                         <AlertDialogTrigger asChild>
@@ -160,13 +160,13 @@ export default function AdminLogsPage() {
             )}
 
             <Card>
-                <Table>
+                <Table className="table-fixed">
                     <TableHeader>
                         <TableRow>
                             <TableHead className="w-[120px]">Nível</TableHead>
                             <TableHead>Mensagem</TableHead>
-                            <TableHead className="hidden md:table-cell w-[150px]">Origem</TableHead>
-                            <TableHead className="text-right w-[200px]">Data</TableHead>
+                            <TableHead className="hidden md:table-cell w-[180px]">Origem</TableHead>
+                            <TableHead className="text-right w-[180px]">Data</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -181,6 +181,7 @@ export default function AdminLogsPage() {
                                             <Badge
                                                 variant={log.level === 'error' ? 'destructive' : 'secondary'}
                                                 className={cn(
+                                                    'whitespace-nowrap',
                                                     log.level === 'log' && 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300',
                                                     log.level === 'warn' && 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'
                                                 )}
@@ -188,7 +189,7 @@ export default function AdminLogsPage() {
                                                 {log.level.toUpperCase()}
                                             </Badge>
                                         </TableCell>
-                                        <TableCell>
+                                        <TableCell className="break-words">
                                             <p className="font-mono text-sm">{log.message}</p>
                                              {log.data && (
                                                 <pre className="mt-2 text-xs text-muted-foreground bg-muted/50 p-2 rounded-md overflow-x-auto">
@@ -197,7 +198,7 @@ export default function AdminLogsPage() {
                                             )}
                                         </TableCell>
                                         <TableCell className="hidden md:table-cell font-mono text-xs">{log.source || 'Não especificado'}</TableCell>
-                                        <TableCell className="text-right text-muted-foreground text-xs">{formattedDate}</TableCell>
+                                        <TableCell className="text-right text-muted-foreground text-xs whitespace-nowrap">{formattedDate}</TableCell>
                                     </TableRow>
                                 )
                             })
