@@ -133,13 +133,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [checkingAuth, setCheckingAuth] = useState(true);
 
   useEffect(() => {
-    // Wait for auth to finish loading
+    // Wait for auth to finish loading before checking role
     if (authLoading) {
       return;
     }
 
     const checkAdminRole = async () => {
         if (!currentUserId) {
+            // No user logged in, redirect to login
             router.push('/entrar');
             return;
         }
