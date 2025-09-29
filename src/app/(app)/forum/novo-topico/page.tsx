@@ -16,9 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator, BreadcrumbPage } from "@/components/ui/breadcrumb";
 import { Skeleton } from "@/components/ui/skeleton";
-
-// TODO: Replace with actual authenticated user ID
-const currentUserId = "12345-placeholder"; 
+import { useAuth } from "@/hooks/use-auth";
 
 type Category = {
     id: string;
@@ -27,6 +25,7 @@ type Category = {
 
 type UserData = {
     name: string;
+    username: string;
     avatarUrl?: string;
 };
 
@@ -34,6 +33,7 @@ export default function NewThreadPage() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const { toast } = useToast();
+    const { currentUserId } = useAuth();
 
     const [title, setTitle] = useState("");
     const [content, setContent] = useState("");
@@ -52,6 +52,7 @@ export default function NewThreadPage() {
                 const data = userSnap.data();
                 setUserData({
                     name: data.name || "Usuário",
+                    username: data.username || "semusuario",
                     avatarUrl: data.avatarUrl,
                 });
             } else {
@@ -59,8 +60,7 @@ export default function NewThreadPage() {
             }
         };
         fetchUserData();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [currentUserId, toast]);
 
     useEffect(() => {
         const fetchCategories = async () => {
@@ -92,7 +92,7 @@ export default function NewThreadPage() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!title.trim() || !content.trim() || !selectedCategory || !userData) {
+        if (!title.trim() || !content.trim() || !selectedCategory || !userData || !currentUserId) {
             toast({ variant: "destructive", title: "Campos obrigatórios", description: "Por favor, preencha o título, o conteúdo e selecione uma categoria." });
             return;
         }
@@ -117,6 +117,7 @@ export default function NewThreadPage() {
                     author: {
                         uid: currentUserId,
                         name: userData.name,
+                        username: userData.username,
                         avatarUrl: userData.avatarUrl || null,
                     },
                     createdAt: now,
@@ -217,7 +218,7 @@ export default function NewThreadPage() {
                             <Button type="button" variant="outline" asChild>
                                <Link href={selectedCategory ? `/forum/${selectedCategory}` : '/forum'}>Cancelar</Link>
                             </Button>
-                            <Button type="submit" disabled={isPosting || !userData || loadingCategories}>
+                            <Button type="submit" disabled={isPosting || !currentUserId || loadingCategories}>
                                 {isPosting ? "Publicando..." : "Publicar Tópico"}
                             </Button>
                         </div>

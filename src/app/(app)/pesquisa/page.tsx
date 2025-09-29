@@ -16,9 +16,7 @@ import { User, Book, MessageSquare, FileText } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { PostCard } from "@/components/posts/post-card";
-
-// TODO: Replace with actual authenticated user ID
-const currentUserId = "12345-placeholder"; 
+import { useAuth } from "@/hooks/use-auth";
 
 type Course = {
     id: string;
@@ -131,6 +129,7 @@ function ResultSkeleton() {
 function SearchResults() {
   const searchParams = useSearchParams();
   const searchQuery = searchParams.get('q');
+  const { currentUserId } = useAuth();
   
   const [courses, setCourses] = useState<Course[]>([]);
   const [users, setUsers] = useState<UserResult[]>([]);
@@ -229,7 +228,6 @@ function SearchResults() {
                 currentUserData = userSnap.data();
             }
         }
-        const userLikedPosts = currentUserData?.likedPosts || [];
         const userSavedPosts = currentUserData?.savedPosts || [];
 
         const postsList = postsSnapshot.docs.map(doc => {
@@ -239,7 +237,7 @@ function SearchResults() {
                 id: doc.id,
                 ...data,
                 likes: likes,
-                currentUserHasLiked: likes.includes(currentUserId),
+                currentUserHasLiked: currentUserId ? likes.includes(currentUserId) : false,
                 currentUserHasBookmarked: userSavedPosts.includes(doc.id),
             } as Post;
         });
@@ -256,7 +254,7 @@ function SearchResults() {
       }
     };
     performSearch();
-  }, [searchQuery]);
+  }, [searchQuery, currentUserId]);
 
   const noResults = !loading && courses.length === 0 && users.length === 0 && threads.length === 0 && posts.length === 0;
 

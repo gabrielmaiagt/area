@@ -17,6 +17,7 @@ import { PostSkeleton } from "@/components/posts/post-skeleton";
 import { ThreadCard, ThreadSkeleton } from "@/components/profile/thread-card";
 import { CourseProfileCard, CourseProfileSkeleton } from "@/components/profile/course-card";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 
 type UserProfile = {
     id: string;
@@ -113,6 +114,7 @@ function ProfileSkeleton() {
 export default function ProfilePage({ params }: { params: Promise<{ uid: string }> }) {
     const { uid } = use(params);
     const { toast } = useToast();
+    const { currentUserId } = useAuth();
     const [user, setUser] = useState<UserProfile | null>(null);
     const [posts, setPosts] = useState<Post[]>([]);
     const [threads, setThreads] = useState<Thread[]>([]);
@@ -124,7 +126,6 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
     const [isUploading, setIsUploading] = useState(false);
     
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const currentUserId = '12345-placeholder';
     const isOwnProfile = uid === currentUserId;
     
     const fetchInitialData = async () => {
@@ -200,7 +201,7 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
                     const postSnapshot = await getDocs(q);
 
                     // Fetch current user's data for likes/bookmarks
-                    const currentUserRef = doc(db, "users", currentUserId);
+                    const currentUserRef = doc(db, "users", currentUserId!);
                     const currentUserSnap = await getDoc(currentUserRef);
                     const currentUserData = currentUserSnap.exists() ? currentUserSnap.data() : { savedPosts: [] };
 
