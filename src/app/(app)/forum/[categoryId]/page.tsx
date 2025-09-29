@@ -57,8 +57,8 @@ function ThreadSkeleton() {
     )
 }
 
-export default function ForumCategoryPage({ params }: { params: Promise<{ categoryId: string }> }) {
-    const { categoryId } = use(params);
+export default function ForumCategoryPage({ params }: { params: { categoryId: string } }) {
+    const { categoryId } = params;
     const [category, setCategory] = useState<Category | null>(null);
     const [threads, setThreads] = useState<Thread[]>([]);
     const [loading, setLoading] = useState(true);
@@ -255,3 +255,5 @@ export default function ForumCategoryPage({ params }: { params: Promise<{ catego
         </div>
     );
 }
+
+    

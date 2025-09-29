@@ -16,9 +16,7 @@ import { Send, MessageSquare } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator, BreadcrumbPage } from "@/components/ui/breadcrumb";
-
-// TODO: Replace with actual authenticated user ID
-const currentUserId = "12345-placeholder"; 
+import { useAuth } from "@/hooks/use-auth";
 
 type Thread = {
     id: string;
@@ -80,6 +78,7 @@ function PostCard({ post }: { post: Post }) {
 }
 
 function ReplyComposer({ threadId, onReplyAdded }: { threadId: string, onReplyAdded: () => void }) {
+    const { currentUserId } = useAuth();
     const [content, setContent] = useState("");
     const [isPosting, setIsPosting] = useState(false);
     const [userData, setUserData] = useState<UserData | null>(null);
@@ -100,10 +99,10 @@ function ReplyComposer({ threadId, onReplyAdded }: { threadId: string, onReplyAd
             }
         };
         fetchUserData();
-    }, []);
+    }, [currentUserId]);
 
     const handleReply = async () => {
-        if (!content.trim() || !userData) {
+        if (!content.trim() || !userData || !currentUserId) {
             toast({ variant: "destructive", title: "A resposta não pode estar vazia." });
             return;
         }
@@ -156,6 +155,8 @@ function ReplyComposer({ threadId, onReplyAdded }: { threadId: string, onReplyAd
         }
     };
 
+    if (!currentUserId) return null;
+
     return (
         <Card className="mt-6">
             <CardContent className="p-4">
@@ -184,8 +185,8 @@ function ReplyComposer({ threadId, onReplyAdded }: { threadId: string, onReplyAd
     );
 }
 
-export default function ThreadPage({ params }: { params: Promise<{ categoryId: string, threadId: string }> }) {
-    const { categoryId, threadId } = use(params);
+export default function ThreadPage({ params }: { params: { categoryId: string, threadId: string } }) {
+    const { categoryId, threadId } = params;
     const [thread, setThread] = useState<Thread | null>(null);
     const [posts, setPosts] = useState<Post[]>([]);
     const [category, setCategory] = useState<Category | null>(null);
@@ -322,3 +323,5 @@ export default function ThreadPage({ params }: { params: Promise<{ categoryId: s
         </div>
     );
 }
+
+    
