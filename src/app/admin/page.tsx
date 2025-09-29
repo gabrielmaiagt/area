@@ -66,12 +66,14 @@ async function getAdminDashboardData() {
     const monthlyCounts: { [key: string]: number } = {};
 
     allUsers.forEach(user => {
+      if(user.createdAt && !isNaN(user.createdAt.getTime())) {
         const monthKey = format(user.createdAt, 'yyyy-MM');
         if (monthlyCounts[monthKey]) {
             monthlyCounts[monthKey]++;
         } else {
             monthlyCounts[monthKey] = 1;
         }
+      }
     });
 
     chartData.forEach(data => {
