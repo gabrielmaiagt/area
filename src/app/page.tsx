@@ -19,6 +19,7 @@ import { PostSkeleton } from "@/components/posts/post-skeleton";
 import { useAuth } from "@/hooks/use-auth";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RankingCard } from "@/components/ranking/ranking-card";
+import { SocialsCard } from "@/components/socials/socials-card";
 
 
 type PromoBanner = {
@@ -375,6 +376,7 @@ export default function FeedPage() {
         </div>
         <aside className="hidden lg:block sticky top-20 space-y-6">
           <RankingCard />
+          <SocialsCard />
         </aside>
       </div>
     </div>
