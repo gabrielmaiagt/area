@@ -64,6 +64,11 @@ export default function NewThreadPage() {
 
     useEffect(() => {
         const fetchCategories = async () => {
+            if (!currentUserId) {
+                setLoadingCategories(false);
+                return;
+            };
+
             setLoadingCategories(true);
             try {
                 const categoriesCollection = collection(db, "forum_categories");
@@ -88,7 +93,7 @@ export default function NewThreadPage() {
             }
         };
         fetchCategories();
-    }, [searchParams, toast]);
+    }, [searchParams, toast, currentUserId]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
