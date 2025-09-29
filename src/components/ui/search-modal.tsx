@@ -80,8 +80,8 @@ export function SearchModal({ children, data }: SearchModalProps) {
 					<CommandList>
 						<CommandEmpty className="flex min-h-[280px] flex-col items-center justify-center p-6">
 							<SearchIcon className="text-muted-foreground mb-4 size-8" />
-							<p className="text-muted-foreground text-center">
-								Nenhum resultado encontrado para "{query}"
+                            <p className="text-muted-foreground text-center">
+								Pressione Enter para buscar por "{query}"
 							</p>
 						</CommandEmpty>
                         <CommandGroup heading="Sugestões">
