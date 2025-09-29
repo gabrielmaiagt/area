@@ -69,7 +69,7 @@ type Course = {
 
 export function ProfileClientPage({ initialUser }: { initialUser: UserProfile }) {
     const { toast } = useToast();
-    const { currentUserId } = useAuth();
+    const { currentUserId, loading: authLoading } = useAuth();
 
     const [user, setUser] = useState<UserProfile>(initialUser);
     const [posts, setPosts] = useState<Post[]>([]);
@@ -80,16 +80,22 @@ export function ProfileClientPage({ initialUser }: { initialUser: UserProfile })
     const [isUploading, setIsUploading] = useState(false);
     
     const [isFollowing, setIsFollowing] = useState(false);
-    const [followersCount, setFollowersCount] = useState(0);
+    const [followersCount, setFollowersCount] = useState(initialUser.followers.length);
     const [isFollowLoading, setIsFollowLoading] = useState(false);
+    const [isClient, setIsClient] = useState(false);
 
     const fileInputRef = useRef<HTMLInputElement>(null);
     const isOwnProfile = user.id === currentUserId;
 
     useEffect(() => {
-        setIsFollowing(currentUserId ? user.followers.includes(currentUserId) : false);
-        setFollowersCount(user.followers.length);
-    }, [currentUserId, user.followers]);
+        // This ensures that any logic depending on `currentUserId` runs only on the client
+        // after the component has mounted, preventing hydration mismatches.
+        setIsClient(true);
+        if (currentUserId) {
+            setIsFollowing(initialUser.followers.includes(currentUserId));
+        }
+    }, [currentUserId, initialUser.followers]);
+
     
     useEffect(() => {
         const fetchTabData = async () => {
@@ -224,8 +230,10 @@ export function ProfileClientPage({ initialUser }: { initialUser: UserProfile })
             }
         };
 
-        fetchTabData();
-    }, [user, activeTab, isOwnProfile, currentUserId]);
+        if (isClient) {
+            fetchTabData();
+        }
+    }, [user, activeTab, isOwnProfile, currentUserId, isClient]);
     
      const handleAvatarChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
@@ -242,7 +250,7 @@ export function ProfileClientPage({ initialUser }: { initialUser: UserProfile })
                 const userRef = doc(db, "users", user.id);
                 await updateDoc(userRef, { avatarUrl });
 
-                setUser(prev => prev ? { ...prev, avatarUrl } : null);
+                setUser(prev => ({ ...prev, avatarUrl }));
                 toast({ title: "Foto de perfil atualizada!" });
             } catch (error) {
                 console.error("Error uploading avatar:", error);
@@ -361,7 +369,7 @@ export function ProfileClientPage({ initialUser }: { initialUser: UserProfile })
                             </Button>
                         ) : (
                             <>
-                                <Button variant={isFollowing ? "secondary" : "default"} className="flex-1 sm:flex-none" onClick={handleFollow} disabled={isFollowLoading || !currentUserId}>
+                                <Button variant={isFollowing ? "secondary" : "default"} className="flex-1 sm:flex-none" onClick={handleFollow} disabled={!isClient || isFollowLoading || authLoading}>
                                     {isFollowing ? <UserCheck className="mr-2 h-4 w-4"/> : <UserPlus className="mr-2 h-4 w-4"/>}
                                     {isFollowLoading ? "Processando..." : (isFollowing ? "Seguindo" : "Seguir")}
                                 </Button>
