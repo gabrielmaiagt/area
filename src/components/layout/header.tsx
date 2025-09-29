@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { CommandItem, SearchModal } from "../ui/search-modal";
 import { MainNav } from "@/components/layout/main-nav";
 import { useAuth } from "@/hooks/use-auth";
+import { Skeleton } from "../ui/skeleton";
 
 type UserData = {
     name: string;
@@ -40,9 +41,23 @@ type Notification = {
     readBy: string[];
 }
 
+function HeaderSkeleton() {
+    return (
+        <header className="fixed top-0 z-40 w-full border-b bg-background/95 backdrop-blur-sm">
+            <div className="container flex h-16 items-center justify-between px-4 sm:px-6">
+                <Skeleton className="h-8 w-32" />
+                <div className="flex items-center gap-2">
+                    <Skeleton className="h-8 w-8 rounded-full" />
+                    <Skeleton className="h-8 w-8 rounded-full" />
+                </div>
+            </div>
+        </header>
+    );
+}
+
 export function Header() {
   const router = useRouter();
-  const { currentUserId, logout } = useAuth();
+  const { currentUserId, logout, loading: authLoading } = useAuth();
   const [userData, setUserData] = useState<UserData | null>(null);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [hasUnread, setHasUnread] = useState(false);
@@ -154,6 +169,10 @@ export function Header() {
   };
   
   const profileLink = userData?.username ? `/${userData.username}` : '#';
+  
+  if (authLoading) {
+      return <HeaderSkeleton />;
+  }
 
   if (!currentUserId) {
       return (
