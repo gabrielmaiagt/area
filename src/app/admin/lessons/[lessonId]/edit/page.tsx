@@ -282,13 +282,12 @@ function EditLessonForm({ lessonId }: { lessonId: string}) {
   );
 }
 
-export default function EditLessonPage({ params }: { params: { lessonId: string } }) {
+export default function EditLessonPage({ params }: { params: Promise<{ lessonId: string }> }) {
+    const { lessonId } = use(params);
   // A Suspense boundary is needed to use useSearchParams
   return (
     <Suspense fallback={<EditLessonPageSkeleton />}>
-        <EditLessonForm lessonId={params.lessonId}/>
+        <EditLessonForm lessonId={lessonId}/>
     </Suspense>
   )
 }
-
-    

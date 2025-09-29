@@ -174,8 +174,8 @@ function CommentComposer({ postId, onCommentAdded }: { postId: string, onComment
     );
 }
 
-export default function PostPage({ params }: { params: { postId: string } }) {
-    const { postId } = params;
+export default function PostPage({ params }: { params: Promise<{ postId: string }> }) {
+    const { postId } = use(params);
     const { currentUserId } = useAuth();
     const [post, setPost] = useState<Post | null>(null);
     const [comments, setComments] = useState<Comment[]>([]);
@@ -286,5 +286,3 @@ export default function PostPage({ params }: { params: { postId: string } }) {
         </div>
     );
 }
-
-    

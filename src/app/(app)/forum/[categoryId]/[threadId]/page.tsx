@@ -185,8 +185,8 @@ function ReplyComposer({ threadId, onReplyAdded }: { threadId: string, onReplyAd
     );
 }
 
-export default function ThreadPage({ params }: { params: { categoryId: string, threadId: string } }) {
-    const { categoryId, threadId } = params;
+export default function ThreadPage({ params }: { params: Promise<{ categoryId: string, threadId: string }> }) {
+    const { categoryId, threadId } = use(params);
     const [thread, setThread] = useState<Thread | null>(null);
     const [posts, setPosts] = useState<Post[]>([]);
     const [category, setCategory] = useState<Category | null>(null);
@@ -323,5 +323,3 @@ export default function ThreadPage({ params }: { params: { categoryId: string, t
         </div>
     );
 }
-
-    

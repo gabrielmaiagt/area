@@ -85,10 +85,10 @@ function EditLessonPageSkeleton() {
     )
 }
 
-function EditLessonForm({ lessonId }: { lessonId: string}) {
+function EditLessonForm({ courseId: courseIdParam, lessonId }: { courseId: string, lessonId: string}) {
     const router = useRouter();
     const params = useSearchParams();
-    const courseId = params.get('courseId');
+    const courseId = params.get('courseId') || courseIdParam;
     const moduleId = params.get('moduleId');
     const { toast } = useToast();
 
@@ -143,7 +143,7 @@ function EditLessonForm({ lessonId }: { lessonId: string}) {
                 title: "Aula salva!",
                 description: "As alterações foram salvas com sucesso.",
             });
-            router.push(`/admin/courses/${courseId}/edit`);
+            router.push(`/admin/courses/${courseId}`);
         } catch (error) {
             console.error("Error saving lesson: ", error);
             toast({
@@ -172,7 +172,7 @@ function EditLessonForm({ lessonId }: { lessonId: string}) {
     <div className="space-y-6">
        <div className="flex items-center gap-4">
             <Button variant="outline" size="icon" asChild>
-                <Link href={courseId ? `/admin/courses/${courseId}/edit` : '/admin/courses'}>
+                <Link href={courseId ? `/admin/courses/${courseId}` : '/admin/courses'}>
                     <ArrowLeft className="h-4 w-4" />
                     <span className="sr-only">Voltar</span>
                 </Link>
@@ -188,7 +188,7 @@ function EditLessonForm({ lessonId }: { lessonId: string}) {
                         <BreadcrumbSeparator />
                         <BreadcrumbItem>
                         <BreadcrumbLink asChild>
-                            <Link href={courseId ? `/admin/courses/${courseId}/edit` : '/admin/courses'}>Editar Curso</Link>
+                            <Link href={courseId ? `/admin/courses/${courseId}` : '/admin/courses'}>Editar Curso</Link>
                         </BreadcrumbLink>
                         </BreadcrumbItem>
                         <BreadcrumbSeparator />
@@ -282,15 +282,12 @@ function EditLessonForm({ lessonId }: { lessonId: string}) {
   );
 }
 
-export default function EditLessonPage({ params }: { params: { lessonId: string } }) {
+export default function EditLessonPage({ params }: { params: Promise<{ courseId: string; lessonId: string }> }) {
+    const { courseId, lessonId } = use(params);
   // A Suspense boundary is needed to use useSearchParams
   return (
     <Suspense fallback={<EditLessonPageSkeleton />}>
-        <EditLessonForm lessonId={params.lessonId}/>
+        <EditLessonForm courseId={courseId} lessonId={lessonId}/>
     </Suspense>
   )
 }
-
-    
-
-    

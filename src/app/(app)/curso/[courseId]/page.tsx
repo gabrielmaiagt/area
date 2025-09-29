@@ -143,9 +143,9 @@ function CourseSidebar({
 export default function CoursePage({
   params,
 }: {
-  params: { courseId: string };
+  params: Promise<{ courseId: string }>;
 }) {
-  const { courseId } = params;
+  const { courseId } = use(params);
   const { toast } = useToast();
   const { currentUserId } = useAuth();
 
@@ -393,5 +393,3 @@ export default function CoursePage({
     </div>
   )
 }
-
-    

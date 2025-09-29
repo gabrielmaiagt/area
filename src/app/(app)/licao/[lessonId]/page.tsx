@@ -335,10 +335,11 @@ function LessonContent({ lessonId }: { lessonId: string }) {
 }
 
 
-export default function LessonPage({ params }: { params: { lessonId: string } }) {
+export default function LessonPage({ params }: { params: Promise<{ lessonId: string }> }) {
+    const { lessonId } = use(params);
   return (
     <Suspense fallback={<LessonContentSkeleton />}>
-      <LessonContent lessonId={params.lessonId} />
+      <LessonContent lessonId={lessonId} />
     </Suspense>
   );
 }
@@ -364,5 +365,3 @@ function LessonContentSkeleton() {
       </div>
     )
 }
-
-    
