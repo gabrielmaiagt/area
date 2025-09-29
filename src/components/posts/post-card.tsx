@@ -134,23 +134,20 @@ export function PostCard({ post, currentUserId, currentUserRole, onPostDeleted }
           </div>
           <div className="flex items-center gap-1">
             <p className="text-sm text-muted-foreground">{formattedDate}</p>
-            {currentUserRole === 'Admin' && (
+             {currentUserRole === 'Admin' && (
                  <AlertDialog>
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button aria-haspopup="true" size="icon" variant="ghost" className="h-7 w-7" onClick={e => e.stopPropagation()}>
-                                <MoreHorizontal className="h-4 w-4" />
-                                <span className="sr-only">Opções do post</span>
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                            <AlertDialogTrigger asChild>
-                                <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive" onSelect={e => e.preventDefault()}>
-                                    <Trash2 className="mr-2 h-4 w-4" />Excluir
-                                </DropdownMenuItem>
-                            </AlertDialogTrigger>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
+                    <AlertDialogTrigger asChild>
+                        <Button
+                            aria-haspopup="true"
+                            size="icon"
+                            variant="ghost"
+                            className="h-7 w-7 text-destructive/70 hover:text-destructive hover:bg-destructive/10"
+                            onClick={e => e.stopPropagation()}
+                        >
+                            <Trash2 className="h-4 w-4" />
+                            <span className="sr-only">Excluir post</span>
+                        </Button>
+                    </AlertDialogTrigger>
                     <AlertDialogContent onClick={e => e.stopPropagation()}>
                         <AlertDialogHeader>
                             <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
