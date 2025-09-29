@@ -1,4 +1,5 @@
 
+
 import React from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -55,17 +56,27 @@ export function SearchModal({ children, data }: SearchModalProps) {
         setOpen(false);
     }
 
+    const handleSearchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        if (query.trim()) {
+            router.push(`/pesquisa?q=${encodeURIComponent(query.trim())}`);
+            setOpen(false);
+        }
+    }
+
 	return (
 		<Modal open={open} onOpenChange={setOpen}>
 			<ModalTrigger asChild>{children}</ModalTrigger>
 			<ModalContent className="p-0 max-w-2xl shadow-lg">
-				<Command className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground">
+				<Command shouldFilter={false} className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground">
 					<ModalTitle className="sr-only">Pesquisar no site</ModalTitle>
-					<CommandInput
-						placeholder="Pesquisar..."
-						value={query}
-						onValueChange={setQuery}
-					/>
+                    <form onSubmit={handleSearchSubmit}>
+					    <CommandInput
+						    placeholder="Pesquisar..."
+						    value={query}
+						    onValueChange={setQuery}
+					    />
+                    </form>
 					<CommandList>
 						<CommandEmpty className="flex min-h-[280px] flex-col items-center justify-center p-6">
 							<SearchIcon className="text-muted-foreground mb-4 size-8" />
@@ -74,7 +85,7 @@ export function SearchModal({ children, data }: SearchModalProps) {
 							</p>
 						</CommandEmpty>
                         <CommandGroup heading="Sugestões">
-							{data.map((item, i) => {
+							{data.map((item) => {
                                 const Icon = item.icon;
 								return (
 									<CommandItem
