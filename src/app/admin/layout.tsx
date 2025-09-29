@@ -1,4 +1,5 @@
 
+
 "use client"
 
 import Link from "next/link";
@@ -127,14 +128,18 @@ function AdminLayoutSkeleton() {
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { toast } = useToast();
-  const { currentUserId } = useAuth();
+  const { currentUserId, loading: authLoading } = useAuth();
   const [isAuthorized, setIsAuthorized] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [checkingAuth, setCheckingAuth] = useState(true);
 
   useEffect(() => {
+    // Wait for auth to finish loading
+    if (authLoading) {
+      return;
+    }
+
     const checkAdminRole = async () => {
         if (!currentUserId) {
-            // No user logged in, should be handled by auth guard, but as a fallback:
             router.push('/entrar');
             return;
         }
@@ -164,15 +169,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             });
             router.push('/');
         } finally {
-            setLoading(false);
+            setCheckingAuth(false);
         }
     };
     
     checkAdminRole();
-  }, [router, toast, currentUserId]);
+  }, [router, toast, currentUserId, authLoading]);
 
 
-  if (loading) {
+  if (authLoading || checkingAuth) {
     return <AdminLayoutSkeleton />;
   }
   

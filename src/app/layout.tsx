@@ -29,9 +29,9 @@ export default function RootLayout({
     setupLogging();
   }, []);
 
-  const noShellRoutes = ['/entrar', '/cadastrar', '/recuperar'];
+  const authRoutes = ['/entrar', '/cadastrar', '/recuperar'];
   const isAdminRoute = pathname.startsWith('/admin');
-  const isAuthRoute = noShellRoutes.some(route => pathname.startsWith(route));
+  const isAuthRoute = authRoutes.some(route => pathname.startsWith(route));
 
   const showShell = !isAuthRoute && !isAdminRoute;
 
