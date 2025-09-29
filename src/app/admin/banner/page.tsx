@@ -12,7 +12,7 @@ import { db, storage } from "@/lib/firebase";
 import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
 import NextImage from "next/image";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Upload } from "lucide-react";
+import { Upload, Image as ImageIcon } from "lucide-react";
 
 export default function AdminBannerPage() {
     const [imageUrl, setImageUrl] = useState<string | null>(null);
