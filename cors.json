@@ -1,0 +1,22 @@
+
+[
+  {
+    "origin": [
+      "https://*.cloudworkstations.dev",
+      "https://*.firebaseapp.com",
+      "http://localhost:9002"
+    ],
+    "method": [
+      "GET",
+      "HEAD",
+      "PUT",
+      "POST",
+      "DELETE"
+    ],
+    "responseHeader": [
+      "Content-Type",
+      "Access-Control-Allow-Origin"
+    ],
+    "maxAgeSeconds": 3600
+  }
+]
