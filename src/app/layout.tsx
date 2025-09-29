@@ -7,6 +7,7 @@ import { AuthProvider } from '@/hooks/use-auth';
 import { usePathname } from 'next/navigation';
 import { Suspense, useEffect } from 'react';
 import { setupLogging } from '@/lib/logger';
+import { AppShell } from '@/components/layout/app-shell';
 
 export default function RootLayout({
   children,
@@ -19,6 +20,8 @@ export default function RootLayout({
     setupLogging();
   }, []);
 
+  const isAuthRoute = pathname === '/entrar' || pathname === '/cadastrar' || pathname === '/recuperar';
+
   return (
     <html lang="pt-BR" className="dark" suppressHydrationWarning>
       <head>
@@ -30,7 +33,13 @@ export default function RootLayout({
       <body className="font-body antialiased">
         <AuthProvider>
           <Suspense>
-            {children}
+            {isAuthRoute ? (
+              <div className="min-h-screen flex items-center justify-center p-4 bg-muted/20">
+                  {children}
+              </div>
+            ) : (
+                <AppShell>{children}</AppShell>
+            )}
           </Suspense>
           <Toaster />
         </AuthProvider>
