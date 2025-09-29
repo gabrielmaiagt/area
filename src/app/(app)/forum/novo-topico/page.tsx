@@ -1,5 +1,4 @@
 
-
 "use client"
 
 import { useState, useEffect } from "react";
@@ -17,6 +16,8 @@ import Link from "next/link";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator, BreadcrumbPage } from "@/components/ui/breadcrumb";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { AlertTriangle } from "lucide-react";
 
 type Category = {
     id: string;
@@ -40,6 +41,7 @@ export default function NewThreadPage() {
     const [selectedCategory, setSelectedCategory] = useState("");
     const [categories, setCategories] = useState<Category[]>([]);
     const [loadingCategories, setLoadingCategories] = useState(true);
+    const [categoriesError, setCategoriesError] = useState<string | null>(null);
     const [isPosting, setIsPosting] = useState(false);
     const [userData, setUserData] = useState<UserData | null>(null);
 
@@ -70,6 +72,7 @@ export default function NewThreadPage() {
             };
 
             setLoadingCategories(true);
+            setCategoriesError(null);
             try {
                 const categoriesCollection = collection(db, "forum_categories");
                 const q = query(categoriesCollection, orderBy("name"));
@@ -80,13 +83,22 @@ export default function NewThreadPage() {
                 }));
                 setCategories(categoriesList);
 
+                if (categoriesList.length === 0) {
+                    setCategoriesError("Nenhuma categoria do fórum foi encontrada. Um administrador precisa criá-las.");
+                }
+
                 const categoryFromUrl = searchParams.get("category");
                 if (categoryFromUrl && categoriesList.some(c => c.id === categoryFromUrl)) {
                     setSelectedCategory(categoryFromUrl);
                 }
 
-            } catch (err) {
+            } catch (err: any) {
                 console.error("Error fetching categories:", err);
+                 if (err.code === 'permission-denied') {
+                    setCategoriesError("Você não tem permissão para ler as categorias. Verifique as regras de segurança do Firestore.");
+                } else {
+                    setCategoriesError("Não foi possível carregar as categorias. Tente novamente mais tarde.");
+                }
                 toast({ variant: "destructive", title: "Erro", description: "Não foi possível carregar as categorias." });
             } finally {
                 setLoadingCategories(false);
@@ -180,6 +192,12 @@ export default function NewThreadPage() {
                             <Label htmlFor="category">Categoria</Label>
                             {loadingCategories ? (
                                 <Skeleton className="h-10 w-full" />
+                            ) : categoriesError ? (
+                                <Alert variant="destructive">
+                                    <AlertTriangle className="h-4 w-4" />
+                                    <AlertTitle>Erro ao carregar categorias</AlertTitle>
+                                    <AlertDescription>{categoriesError}</AlertDescription>
+                                </Alert>
                             ) : (
                                 <Select value={selectedCategory} onValueChange={setSelectedCategory} required disabled={isPosting}>
                                     <SelectTrigger id="category">
@@ -223,7 +241,7 @@ export default function NewThreadPage() {
                             <Button type="button" variant="outline" asChild>
                                <Link href={selectedCategory ? `/forum/${selectedCategory}` : '/forum'}>Cancelar</Link>
                             </Button>
-                            <Button type="submit" disabled={isPosting || !currentUserId || loadingCategories}>
+                            <Button type="submit" disabled={isPosting || !currentUserId || loadingCategories || !!categoriesError}>
                                 {isPosting ? "Publicando..." : "Publicar Tópico"}
                             </Button>
                         </div>
@@ -233,3 +251,5 @@ export default function NewThreadPage() {
         </div>
     );
 }
+
+    

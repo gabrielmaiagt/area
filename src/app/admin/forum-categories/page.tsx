@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { MoreHorizontal, PlusCircle, Trash2, Edit } from "lucide-react";
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
-import { collection, getDocs, orderBy, query, addDoc, deleteDoc, doc, updateDoc } from "firebase/firestore";
+import { collection, getDocs, orderBy, query, addDoc, deleteDoc, doc, updateDoc, writeBatch } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -55,6 +55,25 @@ type Category = {
     description: string;
     threadCount: number;
 }
+
+async function seedDefaultCategories() {
+    const defaultCategories = [
+        { name: "Geral", description: "Discussões gerais sobre qualquer tópico.", threadCount: 0 },
+        { name: "React", description: "Tudo sobre a biblioteca React, hooks, e ecossistema.", threadCount: 0 },
+        { name: "Desenvolvimento Web", description: "Frontend, backend, APIs, e tudo mais.", threadCount: 0 },
+    ];
+    
+    const batch = writeBatch(db);
+    const categoriesCollection = collection(db, "forum_categories");
+    
+    defaultCategories.forEach(category => {
+        const docRef = doc(categoriesCollection);
+        batch.set(docRef, category);
+    });
+    
+    await batch.commit();
+}
+
 
 function ManageCategoryDialog({ category, onSaved, isOpen, setIsOpen }: { category?: Category | null, onSaved: () => void, isOpen: boolean, setIsOpen: (isOpen: boolean) => void }) {
     const [name, setName] = useState("");
@@ -212,23 +231,34 @@ export default function AdminForumCategoriesPage() {
     const [isAddOpen, setIsAddOpen] = useState(false);
     const { toast } = useToast();
 
-    const fetchCategories = async () => {
+    const fetchCategories = async (isInitialFetch = false) => {
         setLoading(true);
         setError(null);
         try {
             const categoriesCollection = collection(db, "forum_categories");
             const q = query(categoriesCollection, orderBy("name"));
             const snapshot = await getDocs(q);
-            const list = snapshot.docs.map(doc => {
-                const data = doc.data();
-                return {
-                    id: doc.id,
-                    name: data.name,
-                    description: data.description,
-                    threadCount: data.threadCount || 0,
-                } as Category;
-            });
-            setCategories(list);
+
+            if (isInitialFetch && snapshot.empty) {
+                toast({ title: "Nenhuma categoria encontrada", description: "Criando categorias padrão..." });
+                await seedDefaultCategories();
+                // Refetch after seeding
+                const newSnapshot = await getDocs(q);
+                const list = newSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Category));
+                setCategories(list);
+            } else {
+                 const list = snapshot.docs.map(doc => {
+                    const data = doc.data();
+                    return {
+                        id: doc.id,
+                        name: data.name,
+                        description: data.description,
+                        threadCount: data.threadCount || 0,
+                    } as Category;
+                });
+                setCategories(list);
+            }
+
         } catch (err) {
             console.error("Error fetching categories:", err);
             setError("Falha ao buscar categorias do fórum.");
@@ -238,7 +268,7 @@ export default function AdminForumCategoriesPage() {
     };
 
     useEffect(() => {
-        fetchCategories();
+        fetchCategories(true);
     }, []);
 
     const handleDelete = async (id: string) => {
@@ -295,7 +325,7 @@ export default function AdminForumCategoriesPage() {
                                     key={category.id} 
                                     category={category} 
                                     onCategoryDeleted={handleDelete}
-                                    onCategoryUpdated={fetchCategories}
+                                    onCategoryUpdated={() => fetchCategories()}
                                 />
                             ))
                         )}
@@ -312,3 +342,5 @@ export default function AdminForumCategoriesPage() {
         </div>
     );
 }
+
+    
