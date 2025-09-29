@@ -65,6 +65,39 @@ export default function ForumCategoryPage({ params }: { params: Promise<{ catego
     const [error, setError] = useState<string | null>(null);
     const { toast } = useToast();
 
+    // This is a fallback if the query with orderBy('lastReply.createdAt') fails due to a missing index.
+    const fetchThreadsUnsorted = async () => {
+        if(!categoryId) return;
+        try {
+            const threadsCollection = collection(db, "forum_threads");
+            const q = query(
+                threadsCollection, 
+                where("categoryId", "==", categoryId),
+                orderBy("createdAt", "desc") // Fallback sort
+            );
+            const threadsSnapshot = await getDocs(q);
+            const threadsList = threadsSnapshot.docs.map(doc => {
+                const data = doc.data();
+                return {
+                    id: doc.id,
+                    title: data.title,
+                    author: data.author,
+                    createdAt: data.createdAt,
+                    replyCount: data.replyCount || 0,
+                    lastReply: data.lastReply,
+                    categoryId: data.categoryId,
+                } as Thread;
+            });
+            setThreads(threadsList);
+        } catch (fallbackError) {
+            console.error("Fallback thread fetch failed:", fallbackError);
+            setError("Ocorreu um erro crítico ao buscar os tópicos.");
+        } finally {
+            setLoading(false);
+        }
+    }
+
+
     const fetchThreads = async () => {
         if (!categoryId) return;
         setLoading(true);
@@ -103,56 +136,27 @@ export default function ForumCategoryPage({ params }: { params: Promise<{ catego
                 } as Thread;
             });
             setThreads(threadsList);
+            setLoading(false);
 
-        } catch (err) {
+        } catch (err: any) {
             console.error(`Error fetching category ${categoryId}:`, err);
-             if (err instanceof Error && 'code' in err && (err as any).code === 'failed-precondition') {
-                 setError("Ocorreu um erro ao ordenar os tópicos. Um índice composto é necessário no Firestore. Por favor, crie-o no console do Firebase para que a ordenação por atividade funcione corretamente.");
+             if (err.code === 'failed-precondition') {
+                 setError("A ordenação por atividade recente está indisponível. Verifique se o índice do Firestore foi criado e está ativo.");
                  toast({
                      variant: "destructive",
-                     title: "Índice do Banco de Dados Necessário",
-                     description: "A ordenação por atividade recente falhou. Carregando tópicos por data de criação.",
+                     title: "Índice do Banco de Dados Necessário ou em Construção",
+                     description: "Carregando tópicos por data de criação como alternativa.",
                      duration: 10000,
                  });
                  // Attempt to fetch without sorting by lastReply as a fallback
                  await fetchThreadsUnsorted();
             } else {
                 setError("Ocorreu um erro ao buscar os tópicos.");
+                setLoading(false);
             }
-        } finally {
-            setLoading(false);
         }
     }
     
-    // This is a fallback if the query with orderBy('lastReply.createdAt') fails due to a missing index.
-    const fetchThreadsUnsorted = async () => {
-        if(!categoryId) return;
-        try {
-            const threadsCollection = collection(db, "forum_threads");
-            const q = query(
-                threadsCollection, 
-                where("categoryId", "==", categoryId),
-                orderBy("createdAt", "desc") // Fallback sort
-            );
-            const threadsSnapshot = await getDocs(q);
-            const threadsList = threadsSnapshot.docs.map(doc => {
-                const data = doc.data();
-                return {
-                    id: doc.id,
-                    title: data.title,
-                    author: data.author,
-                    createdAt: data.createdAt,
-                    replyCount: data.replyCount || 0,
-                    lastReply: data.lastReply,
-                    categoryId: data.categoryId,
-                } as Thread;
-            });
-            setThreads(threadsList);
-        } catch (fallbackError) {
-            console.error("Fallback thread fetch failed:", fallbackError);
-            setError("Ocorreu um erro crítico ao buscar os tópicos.");
-        }
-    }
 
     useEffect(() => {
         fetchThreads();
