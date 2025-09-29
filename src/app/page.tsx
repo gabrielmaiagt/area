@@ -10,7 +10,7 @@ import NextImage from "next/image";
 import Link from "next/link";
 import { useEffect, useState, useRef } from "react";
 import { db, storage } from "@/lib/firebase";
-import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
 import { collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, DocumentData, Timestamp, doc, getDoc, updateDoc, setDoc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
@@ -117,7 +117,7 @@ function PostComposer() {
             // 2. Upload images if they exist, using the stable post ID in the path
             if (images.length > 0) {
                 const uploadPromises = images.map(async (imageFile) => {
-                    const imageRef = ref(storage, `posts/${postId}/${imageFile.name}`);
+                    const imageRef = storageRef(storage, `posts/${postId}/${imageFile.name}`);
                     await uploadBytes(imageRef, imageFile);
                     return getDownloadURL(imageRef);
                 });
