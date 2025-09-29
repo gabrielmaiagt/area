@@ -121,7 +121,7 @@ export function PostCard({ post, currentUserId, currentUserRole, onPostDeleted }
   }
 
   return (
-    <Card className="mb-6 rounded-2xl overflow-hidden bg-card/70 backdrop-blur-xl border-border/20">
+    <Card className="mb-6 rounded-2xl overflow-hidden bg-card/70 backdrop-blur-xl border-border/20 transition-colors hover:border-primary">
       <div className="p-4 sm:p-5">
         <div className="flex items-start gap-3">
           <Avatar className="cursor-pointer" onClick={(e) => { e.stopPropagation(); router.push(`/${post.author.username}`); }}>
