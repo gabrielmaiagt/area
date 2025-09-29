@@ -17,13 +17,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { PostCard } from "@/components/posts/post-card";
 import { PostSkeleton } from "@/components/posts/post-skeleton";
 import { useAuth } from "@/hooks/use-auth";
+import { Skeleton } from "@/components/ui/skeleton";
 
-const promoBanner = {
-      "id": "promo-banner",
-      "description": "Banner for fashion product introduction",
-      "imageUrl": "https://i.postimg.cc/dV9YDmhs/Black-Red-Minimalist-Fashion-Product-Introduction-Landscape-Banner.png",
-      "imageHint": "fashion product"
-    };
+
+type PromoBanner = {
+  imageUrl: string;
+  linkUrl: string;
+};
 
 type Post = {
   id: string;
@@ -235,7 +235,27 @@ export default function FeedPage() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentUserData, setCurrentUserData] = useState<UserData | null>(null);
+  const [promoBanner, setPromoBanner] = useState<PromoBanner | null>(null);
+  const [loadingBanner, setLoadingBanner] = useState(true);
 
+  useEffect(() => {
+    const fetchBanner = async () => {
+      setLoadingBanner(true);
+      try {
+        const bannerRef = doc(db, "settings", "promoBanner");
+        const docSnap = await getDoc(bannerRef);
+        if (docSnap.exists()) {
+          setPromoBanner(docSnap.data() as PromoBanner);
+        }
+      } catch (error) {
+        console.error("Failed to fetch promo banner:", error);
+      } finally {
+        setLoadingBanner(false);
+      }
+    };
+    fetchBanner();
+  }, []);
+  
   useEffect(() => {
     if (currentUserId) {
         const userRef = doc(db, "users", currentUserId);
@@ -307,21 +327,22 @@ export default function FeedPage() {
 
   return (
     <div>
-      {promoBanner && (
-        <div className="-mx-4 sm:-mx-6 lg:-mx-8 -mt-4 sm:-mt-6 lg:-mt-8 mb-6">
-          <Link href="/cursos" className="block w-full shadow-lg hover:shadow-xl transition-shadow duration-300">
+      <div className="-mx-4 sm:-mx-6 lg:-mx-8 -mt-4 sm:-mt-6 lg:-mt-8 mb-6">
+        {loadingBanner ? (
+          <Skeleton className="w-full aspect-[1920/512]" />
+        ) : promoBanner?.imageUrl ? (
+          <Link href={promoBanner.linkUrl || '#'} className="block w-full shadow-lg hover:shadow-xl transition-shadow duration-300">
             <NextImage
                 src={promoBanner.imageUrl}
-                alt={promoBanner.description}
+                alt="Banner promocional"
                 width={1920}
                 height={512}
                 className="w-full h-auto"
-                data-ai-hint={promoBanner.imageHint}
                 priority
             />
           </Link>
-        </div>
-      )}
+        ) : null}
+      </div>
       <div className="max-w-2xl mx-auto">
           <PostComposer />
           <div>
