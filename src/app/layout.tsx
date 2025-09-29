@@ -8,7 +8,6 @@ import { AppShell } from '@/components/layout/app-shell';
 import { usePathname } from 'next/navigation';
 import { Suspense, useEffect } from 'react';
 import { setupLogging } from '@/lib/logger';
-import AdminLayout from './admin/layout';
 
 export default function RootLayout({
   children,
@@ -21,18 +20,19 @@ export default function RootLayout({
     setupLogging();
   }, []);
 
-  const authRoutes = ['/entrar', '/cadastrar', '/recuperar'];
   const isAdminRoute = pathname.startsWith('/admin');
-  const isAuthRoute = authRoutes.includes(pathname);
-
+  const isAuthRoute = ['/entrar', '/cadastrar', '/recuperar'].includes(pathname);
+  
   let content;
 
   if (isAdminRoute) {
-    content = <AdminLayout>{children}</AdminLayout>;
+    // The admin layout is now handled by src/app/(admin)/layout.tsx
+    // So we just render the children directly.
+    content = children;
   } else if (isAuthRoute) {
     content = <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">{children}</div>;
   } else {
-    // Default to main app shell
+    // Default to main app shell for all other routes
     content = <AppShell>{children}</AppShell>;
   }
 
