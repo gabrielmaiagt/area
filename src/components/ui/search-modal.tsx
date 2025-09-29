@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -59,6 +60,7 @@ export function SearchModal({ children, data }: SearchModalProps) {
 			<ModalTrigger asChild>{children}</ModalTrigger>
 			<ModalContent className="p-0 max-w-2xl shadow-lg">
 				<Command className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground">
+					<ModalTitle className="sr-only">Pesquisar no site</ModalTitle>
 					<CommandInput
 						placeholder="Pesquisar..."
 						value={query}
