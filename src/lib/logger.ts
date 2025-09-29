@@ -42,8 +42,7 @@ export const setupLogging = () => {
 
   console.log = (...args: any[]) => {
     originalConsoleLog.apply(console, args);
-    const message = args.map(arg => (typeof arg === 'object' ? JSON.stringify(arg) : arg)).join(' ');
-    logToFirestore('log', message, 'console.log');
+    // We are no longer logging standard console.log to Firestore.
   };
 
   console.warn = (...args: any[]) => {

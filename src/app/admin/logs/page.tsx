@@ -13,11 +13,26 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { collection, getDocs, orderBy, query } from "firebase/firestore";
+import { collection, getDocs, orderBy, query, writeBatch } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Trash2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+import { useToast } from "@/hooks/use-toast";
+
 
 type Log = {
     id: string;
@@ -43,6 +58,7 @@ export default function AdminLogsPage() {
     const [logs, setLogs] = useState<Log[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const { toast } = useToast();
 
     const fetchLogs = async () => {
         setLoading(true);
@@ -68,6 +84,36 @@ export default function AdminLogsPage() {
         fetchLogs();
     }, []);
 
+    const handleClearLogs = async () => {
+        try {
+            const logsCollection = collection(db, "app_logs");
+            const snapshot = await getDocs(logsCollection);
+            
+            if (snapshot.empty) {
+                toast({ title: "Nenhum log para limpar." });
+                return;
+            }
+
+            const batch = writeBatch(db);
+            snapshot.docs.forEach(doc => {
+                batch.delete(doc.ref);
+            });
+
+            await batch.commit();
+
+            toast({ title: "Logs limpos!", description: "Todos os registros de log foram excluídos." });
+            setLogs([]); // Clear logs from state immediately
+
+        } catch (error) {
+            console.error("Error clearing logs: ", error);
+            toast({
+                variant: "destructive",
+                title: "Erro ao limpar logs",
+                description: "Não foi possível excluir os registros."
+            });
+        }
+    };
+
     return (
         <div className="space-y-6">
             <div className="flex justify-between items-center">
@@ -77,7 +123,29 @@ export default function AdminLogsPage() {
                         Visualize logs e erros registrados em toda a aplicação.
                     </p>
                 </div>
-                 <Badge variant="outline">{logs.length} Registros</Badge>
+                <div className="flex items-center gap-2">
+                     <Badge variant="outline">{logs.length} Registros</Badge>
+                     <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                            <Button variant="destructive" size="icon" disabled={logs.length === 0}>
+                                <Trash2 className="h-4 w-4" />
+                                <span className="sr-only">Limpar Logs</span>
+                            </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                            <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                Esta ação não pode ser desfeita. Isso excluirá permanentemente todos os {logs.length} registros de log.
+                            </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                            <AlertDialogAction onClick={handleClearLogs} className="bg-destructive hover:bg-destructive/90">Sim, Limpar Tudo</AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
+                </div>
             </div>
 
             {error && (
