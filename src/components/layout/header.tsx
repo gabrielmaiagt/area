@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -47,8 +46,8 @@ function HeaderSkeleton() {
             <div className="container flex h-16 items-center justify-between px-4 sm:px-6">
                 <Skeleton className="h-8 w-32" />
                 <div className="flex items-center gap-2">
-                    <Skeleton className="h-8 w-8 rounded-full" />
-                    <Skeleton className="h-8 w-8 rounded-full" />
+                    <Skeleton className="h-10 w-24" />
+                    <Skeleton className="h-10 w-24" />
                 </div>
             </div>
         </header>
@@ -62,7 +61,11 @@ export function Header() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [hasUnread, setHasUnread] = useState(false);
   const [searchData, setSearchData] = useState<CommandItem[]>([]);
+  const [isClient, setIsClient] = useState(false);
 
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
 
   useEffect(() => {
     const fetchUserData = async () => {
@@ -170,7 +173,7 @@ export function Header() {
   
   const profileLink = userData?.username ? `/${userData.username}` : '#';
   
-  if (authLoading) {
+  if (!isClient || authLoading) {
       return <HeaderSkeleton />;
   }
 
