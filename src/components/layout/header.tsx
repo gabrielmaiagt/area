@@ -147,13 +147,15 @@ export function Header() {
           icon: MessageSquare,
       }));
       
-      const usersData: CommandItem[] = usersSnapshot.docs.map(doc => ({
-          id: `/${doc.data().username}`,
-          title: doc.data().name,
-          description: "Navegar para o perfil do usuário",
-          category: 'Usuários',
-          icon: Users,
-      }));
+      const usersData: CommandItem[] = usersSnapshot.docs
+        .filter(doc => doc.data().username) // Ensure username exists
+        .map(doc => ({
+            id: `/${doc.data().username}`,
+            title: doc.data().name,
+            description: "Navegar para o perfil do usuário",
+            category: 'Usuários',
+            icon: Users,
+        }));
 
       setSearchData([
           { id: '/', title: 'Início', description: 'Navegar para a página inicial', category: 'Navegação', icon: Home },
@@ -410,3 +412,5 @@ export function Header() {
     </header>
   );
 }
+
+    
