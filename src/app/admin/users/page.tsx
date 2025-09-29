@@ -51,6 +51,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import Link from "next/link";
 
 type User = {
     id: string;
@@ -267,16 +268,16 @@ function UserRow({ user, onUserDeleted, onUserUpdated }: { user: User, onUserDel
         <>
             <TableRow>
                 <TableCell>
-                    <div className="flex items-center gap-3">
+                    <Link href={`/${user.username}`} className="flex items-center gap-3 group" target="_blank">
                         <Avatar>
                             <AvatarImage src={user.avatarUrl} />
                             <AvatarFallback>{user.name ? user.name.charAt(0) : 'U'}</AvatarFallback>
                         </Avatar>
                         <div>
-                            <p className="font-medium">{user.name}</p>
+                            <p className="font-medium group-hover:underline">{user.name}</p>
                             <p className="text-xs text-muted-foreground">@{user.username}</p>
                         </div>
-                    </div>
+                    </Link>
                 </TableCell>
                 <TableCell className="hidden md:table-cell">{user.email}</TableCell>
                 <TableCell>
@@ -480,5 +481,7 @@ export default function AdminUsersPage() {
 
     
 }
+
+    
 
     
