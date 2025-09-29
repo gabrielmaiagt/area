@@ -11,7 +11,7 @@ import Link from "next/link";
 import { useEffect, useState, useRef } from "react";
 import { db, storage } from "@/lib/firebase";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
-import { collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, DocumentData, Timestamp, doc, getDoc, updateDoc } from "firebase/firestore";
+import { collection, addDoc, serverTimestamp, query, orderBy, onSnapshot, DocumentData, Timestamp, doc, getDoc, updateDoc, setDoc } from "firebase/firestore";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { PostCard } from "@/components/posts/post-card";
@@ -108,18 +108,23 @@ function PostComposer() {
         setIsPosting(true);
         try {
             let imageUrls: string[] = [];
+            
+            // 1. Create a new post document reference to get a stable ID
+            const postRef = doc(collection(db, "posts"));
+            const postId = postRef.id;
 
+            // 2. Upload images if they exist, using the stable post ID in the path
             if (images.length > 0) {
                 const uploadPromises = images.map(async (imageFile) => {
-                    const tempPostId = doc(collection(db, "posts")).id;
-                    const imageRef = ref(storage, `posts/${tempPostId}/${imageFile.name}`);
+                    const imageRef = ref(storage, `posts/${postId}/${imageFile.name}`);
                     await uploadBytes(imageRef, imageFile);
                     return getDownloadURL(imageRef);
                 });
                 imageUrls = await Promise.all(uploadPromises);
             }
 
-            await addDoc(collection(db, "posts"), {
+            // 3. Set the post data in Firestore with the generated ID
+            await setDoc(postRef, {
                 author: {
                     uid: currentUserId,
                     name: userData.name,
@@ -348,5 +353,3 @@ export default function FeedPage() {
     </div>
   );
 }
-
-    

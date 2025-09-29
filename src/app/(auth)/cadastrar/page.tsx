@@ -16,7 +16,7 @@ import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { db, storage } from "@/lib/firebase";
-import { collection, addDoc, query, where, getDocs, serverTimestamp, doc, updateDoc } from "firebase/firestore";
+import { collection, addDoc, query, where, getDocs, serverTimestamp, doc, updateDoc, setDoc } from "firebase/firestore";
 import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useRef } from "react";
@@ -69,7 +69,7 @@ export default function RegisterPage() {
       try {
         const usersRef = collection(db, "users");
 
-        // Verificar se o email já existe
+        // Check if email already exists
         const emailQuery = query(usersRef, where("email", "==", email));
         const emailSnapshot = await getDocs(emailQuery);
 
@@ -83,7 +83,7 @@ export default function RegisterPage() {
             return;
         }
 
-        // Verificar se o nome de usuário já existe
+        // Check if username already exists
         const usernameQuery = query(usersRef, where("username", "==", username));
         const usernameSnapshot = await getDocs(usernameQuery);
 
@@ -97,35 +97,36 @@ export default function RegisterPage() {
             return;
         }
 
-        // Criar novo usuário no Firestore 
-        const newUserDoc = await addDoc(usersRef, {
+        // 1. Create user document reference to get a stable ID
+        const newUserRef = doc(usersRef);
+        const newUserId = newUserRef.id;
+        
+        let avatarUrl = null;
+        // 2. Upload avatar if a file was selected
+        if (avatarFile) {
+            const filePath = `avatars/${newUserId}/${avatarFile.name}`;
+            const fileRef = storageRef(storage, filePath);
+            const snapshot = await uploadBytes(fileRef, avatarFile);
+            avatarUrl = await getDownloadURL(snapshot.ref);
+        }
+
+        // 3. Create new user document in Firestore with all data
+        await setDoc(newUserRef, {
             name: name.trim(),
             username: username.trim(),
             email: email.trim(),
-            password: password, // AVISO: Armazenando senha em texto simples
+            password: password, // WARNING: Storing password in plain text
             role: "Usuário",
             status: "Ativo",
             createdAt: serverTimestamp(),
             bio: "Bem-vindo(a) ao meu perfil!",
-            avatarUrl: null,
+            avatarUrl: avatarUrl,
             likedPosts: [],
             savedPosts: [],
             enrolledCourses: [],
         });
         
-        // Fazer upload do avatar se um arquivo foi selecionado
-        if (avatarFile) {
-            const filePath = `avatars/${newUserDoc.id}/${avatarFile.name}`;
-            const fileRef = storageRef(storage, filePath);
-            const snapshot = await uploadBytes(fileRef, avatarFile);
-            const avatarUrl = await getDownloadURL(snapshot.ref);
-
-            // Atualizar o documento do usuário com a URL do avatar
-            await updateDoc(doc(db, "users", newUserDoc.id), { avatarUrl });
-        }
-
-
-        login(newUserDoc.id);
+        login(newUserId);
         
         toast({
             title: "Bem-vindo(a)!",

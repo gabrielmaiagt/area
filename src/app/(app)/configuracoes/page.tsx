@@ -88,44 +88,43 @@ export default function SettingsPage() {
   
   const handleAvatarChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) {
-      if (!userId) return;
-      setIsUploading(true);
+    if (!file || !userId) return;
 
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setAvatarPreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+    setIsUploading(true);
 
-      try {
-        const filePath = `avatars/${userId}/${file.name}`;
-        const fileRef = storageRef(storage, filePath);
-        
-        const snapshot = await uploadBytes(fileRef, file);
-        const avatarUrl = await getDownloadURL(snapshot.ref);
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setAvatarPreview(reader.result as string);
+    };
+    reader.readAsDataURL(file);
 
-        const userRef = doc(db, "users", userId);
-        await updateDoc(userRef, { avatarUrl });
+    try {
+      const filePath = `avatars/${userId}/${file.name}`;
+      const fileRef = storageRef(storage, filePath);
+      
+      const snapshot = await uploadBytes(fileRef, file);
+      const avatarUrl = await getDownloadURL(snapshot.ref);
 
-        setAvatarPreview(avatarUrl);
-        toast({
-          title: "Foto de perfil atualizada!",
-          description: "Sua nova foto já foi salva.",
-        });
+      const userRef = doc(db, "users", userId);
+      await updateDoc(userRef, { avatarUrl });
 
-      } catch (error) {
-         console.error("Error uploading avatar:", error);
-         toast({
-            variant: "destructive",
-            title: "Erro no Upload",
-            description: "Não foi possível salvar sua nova foto. Tente novamente.",
-         });
-         // Revert preview if upload fails
-         fetchUserData(); // Refetch to get the old avatar
-      } finally {
-        setIsUploading(false);
-      }
+      setAvatarPreview(avatarUrl);
+      toast({
+        title: "Foto de perfil atualizada!",
+        description: "Sua nova foto já foi salva.",
+      });
+
+    } catch (error) {
+       console.error("Error uploading avatar:", error);
+       toast({
+          variant: "destructive",
+          title: "Erro no Upload",
+          description: "Não foi possível salvar sua nova foto. Tente novamente.",
+       });
+       // Revert preview if upload fails
+       fetchUserData(); // Refetch to get the old avatar
+    } finally {
+      setIsUploading(false);
     }
   };
 
