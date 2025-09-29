@@ -233,8 +233,8 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
 
                      const categoriesCache: Record<string, string> = {};
 
-                     const threadsData = await Promise.all(threadsSnapshot.docs.map(async (doc: DocumentData) => {
-                         const data = doc.data();
+                     const threadsData = await Promise.all(threadsSnapshot.docs.map(async (threadDoc) => {
+                         const data = threadDoc.data();
                          let categoryName = "Categoria";
 
                          if (data.categoryId) {
@@ -252,7 +252,7 @@ export default function ProfilePage({ params }: { params: Promise<{ uid: string 
                          }
 
                          return {
-                             id: doc.id,
+                             id: threadDoc.id,
                              title: data.title,
                              createdAt: data.createdAt,
                              categoryId: data.categoryId,
