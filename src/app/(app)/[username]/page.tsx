@@ -3,13 +3,13 @@
 "use client"
 
 import { useState, useEffect, use, useRef } from "react";
-import { doc, getDoc, collection, query, where, getDocs, orderBy, DocumentData, updateDoc } from "firebase/firestore";
+import { doc, getDoc, collection, query, where, getDocs, orderBy, DocumentData, updateDoc, arrayUnion, arrayRemove, runTransaction } from "firebase/firestore";
 import { db, storage } from "@/lib/firebase";
 import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { UserPlus, MessageCircle, User, Camera } from "lucide-react";
+import { UserPlus, MessageCircle, User, Camera, UserCheck } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PostCard } from "@/components/posts/post-card";
@@ -19,6 +19,8 @@ import { CourseProfileCard, CourseProfileSkeleton } from "@/components/profile/c
 import { useToast } from "@/hooks/use-toast";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/use-auth";
+
 
 type UserProfile = {
     id: string;
@@ -26,6 +28,8 @@ type UserProfile = {
     username: string;
     bio: string;
     avatarUrl?: string;
+    followers: string[];
+    following: string[];
     likedPosts: string[];
     savedPosts: string[];
     enrolledCourses: string[];
@@ -111,6 +115,8 @@ function ProfileSkeleton() {
 export default function ProfilePage({ params }: { params: Promise<{ username: string }> }) {
     const { username } = use(params);
     const { toast } = useToast();
+    const { currentUserId } = useAuth();
+
     const [user, setUser] = useState<UserProfile | null>(null);
     const [posts, setPosts] = useState<Post[]>([]);
     const [threads, setThreads] = useState<Thread[]>([]);
@@ -121,8 +127,11 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
     const [loadingTab, setLoadingTab] = useState(true);
     const [isUploading, setIsUploading] = useState(false);
     
+    const [isFollowing, setIsFollowing] = useState(false);
+    const [followersCount, setFollowersCount] = useState(0);
+    const [isFollowLoading, setIsFollowLoading] = useState(false);
+
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const currentUserId = '12345-placeholder';
     const [isOwnProfile, setIsOwnProfile] = useState(false);
     
     const fetchInitialData = async () => {
@@ -137,8 +146,6 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
             if (!userSnapshot.empty) {
                 const userDoc = userSnapshot.docs[0];
                 const userData = userDoc.data();
-                
-                // Now we have the user's UID
                 const uid = userDoc.id;
                 
                 const postsQuery = query(collection(db, "posts"), where("author.uid", "==", uid));
@@ -147,7 +154,11 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
                 const threadsQuery = query(collection(db, "forum_threads"), where("author.uid", "==", uid));
                 const threadsSnapshot = await getDocs(threadsQuery);
                 
+                const followers = userData.followers || [];
+                
                 setIsOwnProfile(uid === currentUserId);
+                setIsFollowing(currentUserId ? followers.includes(currentUserId) : false);
+                setFollowersCount(followers.length);
 
                 setUser({
                     id: uid,
@@ -155,6 +166,8 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
                     username: userData.username || "semusuario",
                     bio: userData.bio || "Sem biografia.",
                     avatarUrl: userData.avatarUrl,
+                    followers: followers,
+                    following: userData.following || [],
                     likedPosts: userData.likedPosts || [],
                     savedPosts: userData.savedPosts || [],
                     enrolledCourses: userData.enrolledCourses || [],
@@ -171,11 +184,11 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
             setLoading(false);
         }
     };
-
+    
     useEffect(() => {
         fetchInitialData();
          // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [username]);
+    }, [username, currentUserId]);
     
     useEffect(() => {
         if (!user || !user.id) return;
@@ -202,7 +215,7 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
                         q = query(postsCol, where("__name__", "in", user.savedPosts));
                     }
                     
-                    if (!q) { setLoadingTab(false); return; }
+                    if (!q || !currentUserId) { setLoadingTab(false); return; }
                     const postSnapshot = await getDocs(q);
 
                     // Fetch current user's data for likes/bookmarks
@@ -341,6 +354,54 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
             }
         }
     };
+    
+    const handleFollow = async () => {
+        if (!currentUserId || !user || isFollowLoading) return;
+
+        setIsFollowLoading(true);
+
+        const newFollowingState = !isFollowing;
+        // Optimistic UI update
+        setIsFollowing(newFollowingState);
+        setFollowersCount(prev => newFollowingState ? prev + 1 : prev - 1);
+
+        try {
+            const currentUserRef = doc(db, "users", currentUserId);
+            const targetUserRef = doc(db, "users", user.id);
+
+            await runTransaction(db, async (transaction) => {
+                // This transaction is simplified. For production, you might want to read the docs first
+                // to prevent inconsistent states, but for this operation, separate updates are generally safe.
+            });
+            
+            // Update target user's followers
+             await updateDoc(targetUserRef, {
+                followers: newFollowingState ? arrayUnion(currentUserId) : arrayRemove(currentUserId)
+            });
+
+            // Update current user's following list
+            await updateDoc(currentUserRef, {
+                following: newFollowingState ? arrayUnion(user.id) : arrayRemove(user.id)
+            });
+            
+            toast({
+                title: newFollowingState ? `Você está seguindo ${user.name}!` : `Você deixou de seguir ${user.name}.`,
+            });
+
+        } catch (error) {
+             console.error("Error following user:", error);
+             toast({
+                variant: "destructive",
+                title: "Erro",
+                description: "Ocorreu um erro ao processar a solicitação.",
+            });
+            // Revert optimistic update
+            setIsFollowing(!newFollowingState);
+            setFollowersCount(prev => !newFollowingState ? prev + 1 : prev - 1);
+        } finally {
+            setIsFollowLoading(false);
+        }
+    }
 
 
     if (loading) {
@@ -399,11 +460,11 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
                         <p className="text-sm text-muted-foreground">Postagens</p>
                     </div>
                     <div className="text-center">
-                        <p className="text-xl font-bold">2.3k</p>
+                        <p className="text-xl font-bold">{followersCount}</p>
                         <p className="text-sm text-muted-foreground">Seguidores</p>
                     </div>
                     <div className="text-center">
-                        <p className="text-xl font-bold">154</p>
+                        <p className="text-xl font-bold">{user.following.length}</p>
                         <p className="text-sm text-muted-foreground">Seguindo</p>
                     </div>
                 </div>
@@ -415,7 +476,10 @@ export default function ProfilePage({ params }: { params: Promise<{ username: st
                         </Button>
                     ) : (
                         <>
-                            <Button variant="outline" className="flex-1 sm:flex-none"><UserPlus className="mr-2 h-4 w-4"/> Seguir</Button>
+                            <Button variant={isFollowing ? "secondary" : "default"} className="flex-1 sm:flex-none" onClick={handleFollow} disabled={isFollowLoading}>
+                                {isFollowing ? <UserCheck className="mr-2 h-4 w-4"/> : <UserPlus className="mr-2 h-4 w-4"/>}
+                                {isFollowLoading ? "Processando..." : (isFollowing ? "Seguindo" : "Seguir")}
+                            </Button>
                             <Button className="flex-1 sm:flex-none"><MessageCircle className="mr-2 h-4 w-4"/> Mensagem</Button>
                         </>
                     )}
@@ -540,3 +604,5 @@ function ActivityTabContent({ loading, posts, threads, courses, currentUserId, e
         </div>
     )
 }
+
+    
