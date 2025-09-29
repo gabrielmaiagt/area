@@ -1,10 +1,11 @@
 
 "use client"
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { db } from "@/lib/firebase";
-import { collection, getDocs, orderBy, query, addDoc, serverTimestamp, doc, runTransaction, getDoc } from "firebase/firestore";
+import { db, storage } from "@/lib/firebase";
+import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
+import { collection, getDocs, orderBy, query, addDoc, serverTimestamp, doc, runTransaction, getDoc, setDoc } from "firebase/firestore";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,7 +18,9 @@ import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbS
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/use-auth";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Image as ImageIcon, X } from "lucide-react";
+import NextImage from "next/image";
+
 
 type Category = {
     id: string;
@@ -44,6 +47,9 @@ export default function NewThreadPage() {
     const [categoriesError, setCategoriesError] = useState<string | null>(null);
     const [isPosting, setIsPosting] = useState(false);
     const [userData, setUserData] = useState<UserData | null>(null);
+    const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
+    const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
      useEffect(() => {
         const fetchUserData = async () => {
@@ -61,7 +67,9 @@ export default function NewThreadPage() {
                  toast({ variant: "destructive", title: "Erro", description: "Dados do usuário não encontrados." });
             }
         };
-        fetchUserData();
+        if(currentUserId) {
+            fetchUserData();
+        }
     }, [currentUserId, toast]);
 
     useEffect(() => {
@@ -104,8 +112,30 @@ export default function NewThreadPage() {
                 setLoadingCategories(false);
             }
         };
-        fetchCategories();
+        if(currentUserId) {
+            fetchCategories();
+        }
     }, [searchParams, toast, currentUserId]);
+
+    const handleThumbnailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            setThumbnailFile(file);
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setThumbnailPreview(reader.result as string);
+            };
+            reader.readAsDataURL(file);
+        }
+    };
+
+    const removeThumbnail = () => {
+        setThumbnailFile(null);
+        setThumbnailPreview(null);
+        if (fileInputRef.current) {
+            fileInputRef.current.value = "";
+        }
+    };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -118,7 +148,16 @@ export default function NewThreadPage() {
         try {
             const categoryRef = doc(db, "forum_categories", selectedCategory);
             const newThreadRef = doc(collection(db, "forum_threads"));
+            const threadId = newThreadRef.id;
             
+            let thumbnailUrl = null;
+            if (thumbnailFile) {
+                const imagePath = `forum_thumbnails/${threadId}/${thumbnailFile.name}`;
+                const imageFileRef = storageRef(storage, imagePath);
+                await uploadBytes(imageFileRef, thumbnailFile);
+                thumbnailUrl = await getDownloadURL(imageFileRef);
+            }
+
             await runTransaction(db, async (transaction) => {
                 const categoryDoc = await transaction.get(categoryRef);
                 if (!categoryDoc.exists()) {
@@ -131,6 +170,7 @@ export default function NewThreadPage() {
                     title: title.trim(),
                     content: content.trim(),
                     categoryId: selectedCategory,
+                    thumbnailUrl: thumbnailUrl,
                     author: {
                         uid: currentUserId,
                         name: userData.name,
@@ -226,6 +266,46 @@ export default function NewThreadPage() {
                             />
                         </div>
                         <div className="space-y-2">
+                             <Label htmlFor="thumbnail">Imagem de Capa (Opcional)</Label>
+                             <div className="flex items-center gap-4">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    onClick={() => fileInputRef.current?.click()}
+                                    disabled={isPosting}
+                                >
+                                    <ImageIcon className="mr-2 h-4 w-4"/>
+                                    Carregar Imagem
+                                </Button>
+                                {thumbnailPreview && (
+                                     <div className="relative w-32 h-20">
+                                         <NextImage 
+                                             src={thumbnailPreview} 
+                                             alt="Pré-visualização da capa" 
+                                             fill 
+                                             className="object-cover rounded-md"
+                                         />
+                                         <Button 
+                                             type="button" 
+                                             size="icon" 
+                                             variant="destructive"
+                                             className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
+                                             onClick={removeThumbnail}
+                                         >
+                                             <X className="h-4 w-4" />
+                                         </Button>
+                                     </div>
+                                )}
+                             </div>
+                             <input 
+                                 type="file" 
+                                 ref={fileInputRef} 
+                                 onChange={handleThumbnailChange}
+                                 className="hidden" 
+                                 accept="image/png, image/jpeg, image/webp"
+                             />
+                        </div>
+                        <div className="space-y-2">
                             <Label htmlFor="content">Conteúdo</Label>
                             <Textarea
                                 id="content"
@@ -251,5 +331,3 @@ export default function NewThreadPage() {
         </div>
     );
 }
-
-    
