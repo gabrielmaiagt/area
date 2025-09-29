@@ -18,6 +18,7 @@ import { PostCard } from "@/components/posts/post-card";
 import { PostSkeleton } from "@/components/posts/post-skeleton";
 import { useAuth } from "@/hooks/use-auth";
 import { Skeleton } from "@/components/ui/skeleton";
+import { RankingCard } from "@/components/ranking/ranking-card";
 
 
 type PromoBanner = {
@@ -343,33 +344,38 @@ export default function FeedPage() {
           </Link>
         ) : null}
       </div>
-      <div className="max-w-2xl mx-auto">
-          <PostComposer />
-          <div>
-              {loading ? (
-                  <>
-                    <PostSkeleton />
-                    <PostSkeleton />
-                  </>
-              ) : posts.length > 0 ? (
-                  posts.map((post) => (
-                      <PostCard 
-                        key={post.id} 
-                        post={post} 
-                        currentUserId={currentUserId}
-                        currentUserRole={currentUserData?.role}
-                        onPostDeleted={handlePostDeleted}
-                       />
-                  ))
-              ) : (
-                <Card className="rounded-2xl bg-card/70 backdrop-blur-xl border-border/20">
-                    <CardContent className="p-8 text-center text-muted-foreground">
-                        <p>Nenhuma publicação ainda.</p>
-                        <p className="text-sm">Seja o primeiro a compartilhar algo!</p>
-                    </CardContent>
-                </Card>
-              )}
-          </div>
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr,320px] gap-8 items-start">
+        <div className="max-w-2xl mx-auto w-full">
+            <PostComposer />
+            <div>
+                {loading ? (
+                    <>
+                      <PostSkeleton />
+                      <PostSkeleton />
+                    </>
+                ) : posts.length > 0 ? (
+                    posts.map((post) => (
+                        <PostCard 
+                          key={post.id} 
+                          post={post} 
+                          currentUserId={currentUserId}
+                          currentUserRole={currentUserData?.role}
+                          onPostDeleted={handlePostDeleted}
+                         />
+                    ))
+                ) : (
+                  <Card className="rounded-2xl bg-card/70 backdrop-blur-xl border-border/20">
+                      <CardContent className="p-8 text-center text-muted-foreground">
+                          <p>Nenhuma publicação ainda.</p>
+                          <p className="text-sm">Seja o primeiro a compartilhar algo!</p>
+                      </CardContent>
+                  </Card>
+                )}
+            </div>
+        </div>
+        <aside className="hidden lg:block sticky top-20 space-y-6">
+          <RankingCard />
+        </aside>
       </div>
     </div>
   );
