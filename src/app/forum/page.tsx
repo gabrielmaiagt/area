@@ -33,11 +33,16 @@ function CategorySkeleton() {
 }
 
 export default function ForumPage() {
-    const { currentUserId } = useAuth();
+    const { currentUserId, loading: authLoading } = useAuth();
     const [categories, setCategories] = useState<Category[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [isAddCategoryOpen, setIsAddCategoryOpen] = useState(false);
+    const [isClient, setIsClient] = useState(false);
+
+    useEffect(() => {
+        setIsClient(true);
+    }, []);
 
     const fetchCategories = async () => {
         // Don't set loading to true on refetch to avoid flickering
@@ -75,7 +80,7 @@ export default function ForumPage() {
                     <p className="text-muted-foreground mt-2">Navegue por categorias, participe de discussões e compartilhe seu conhecimento.</p>
                 </div>
                 <div className="flex items-center gap-2 self-end sm:self-center">
-                    {currentUserId && (
+                    {isClient && !authLoading && currentUserId && (
                          <ManageCategoryDialog 
                             onSaved={fetchCategories} 
                             isOpen={isAddCategoryOpen} 
