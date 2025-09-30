@@ -65,33 +65,41 @@ function AddStudentDialog({ courseId, enrolledStudentIds, onStudentManaged }: { 
     const { toast } = useToast();
     const [isOpen, setIsOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
-    const [searchResults, setSearchResults] = useState<Student[]>([]);
-    const [isSearching, setIsSearching] = useState(false);
+    const [allUsers, setAllUsers] = useState<Student[]>([]);
+    const [isLoadingUsers, setIsLoadingUsers] = useState(false);
     
-    const handleSearch = async () => {
-        if (searchQuery.trim().length < 3) {
-            setSearchResults([]);
-            return;
-        }
-        setIsSearching(true);
-        try {
-            const usersRef = collection(db, "users");
-            // This is a simplified search. A more robust solution would use a search service like Algolia.
-            const q = query(usersRef, where("name", ">=", searchQuery), where("name", "<=", searchQuery + '\uf8ff'));
-            const querySnapshot = await getDocs(q);
+    useEffect(() => {
+        if (!isOpen) return;
 
-            const users = querySnapshot.docs
-                .map(doc => ({ id: doc.id, ...doc.data() } as Student))
-                .filter(user => !enrolledStudentIds.includes(user.id)); // Exclude already enrolled students
-                
-            setSearchResults(users);
-        } catch (error) {
-            console.error("Error searching for users:", error);
-            toast({ variant: "destructive", title: "Erro na busca", description: "Não foi possível buscar por usuários." });
-        } finally {
-            setIsSearching(false);
+        const fetchAllUsers = async () => {
+            setIsLoadingUsers(true);
+            try {
+                const usersRef = collection(db, "users");
+                const querySnapshot = await getDocs(usersRef);
+                const users = querySnapshot.docs
+                    .map(doc => ({ id: doc.id, ...doc.data() } as Student))
+                    .filter(user => !enrolledStudentIds.includes(user.id));
+                setAllUsers(users);
+            } catch (error) {
+                console.error("Error fetching all users:", error);
+                toast({ variant: "destructive", title: "Erro ao carregar usuários", description: "Não foi possível buscar a lista de todos os usuários." });
+            } finally {
+                setIsLoadingUsers(false);
+            }
+        };
+
+        fetchAllUsers();
+    }, [isOpen, enrolledStudentIds, toast]);
+
+    const searchResults = useMemo(() => {
+        if (!searchQuery) {
+            return allUsers;
         }
-    };
+        return allUsers.filter(user => 
+            user.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            user.email.toLowerCase().includes(searchQuery.toLowerCase())
+        );
+    }, [searchQuery, allUsers]);
     
     const handleAddStudent = async (studentId: string) => {
         try {
@@ -103,7 +111,6 @@ function AddStudentDialog({ courseId, enrolledStudentIds, onStudentManaged }: { 
             onStudentManaged(); // Refresh the main list
             setIsOpen(false); // Close the dialog
             setSearchQuery("");
-            setSearchResults([]);
         } catch (error) {
              console.error("Error adding student:", error);
              toast({ variant: "destructive", title: "Erro ao adicionar", description: "Não foi possível inscrever o aluno." });
@@ -124,14 +131,13 @@ function AddStudentDialog({ courseId, enrolledStudentIds, onStudentManaged }: { 
                 </DialogHeader>
                 <div className="flex gap-2">
                     <Input 
-                        placeholder="Buscar por nome..."
+                        placeholder="Buscar por nome ou email..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                     />
-                    <Button onClick={handleSearch} disabled={isSearching}>{isSearching ? "Buscando..." : "Buscar"}</Button>
                 </div>
                 <div className="mt-4 max-h-64 overflow-y-auto space-y-2">
-                    {isSearching ? <Skeleton className="h-16 w-full" /> : searchResults.length > 0 ? (
+                    {isLoadingUsers ? <Skeleton className="h-16 w-full" /> : searchResults.length > 0 ? (
                         searchResults.map(user => (
                             <div key={user.id} className="flex items-center justify-between p-2 rounded-md border">
                                 <div className="flex items-center gap-3">
@@ -149,7 +155,7 @@ function AddStudentDialog({ courseId, enrolledStudentIds, onStudentManaged }: { 
                         ))
                     ) : (
                         <p className="text-center text-sm text-muted-foreground pt-4">
-                            {searchQuery.length > 2 ? "Nenhum usuário encontrado." : "Digite ao menos 3 caracteres para buscar."}
+                           Nenhum usuário encontrado.
                         </p>
                     )}
                 </div>
@@ -374,4 +380,3 @@ export default function CourseStudentsPage({ params }: { params: Promise<{ cours
         </div>
     );
 }
-
