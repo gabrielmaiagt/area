@@ -17,7 +17,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { MoreHorizontal, PlusCircle } from "lucide-react";
+import { MoreHorizontal, PlusCircle, Users } from "lucide-react";
 import NextImage from "next/image";
 import PlaceHolderImages from "@/lib/placeholder-images.json";
 import { useEffect, useState } from "react";
@@ -221,7 +221,9 @@ function CourseRow({ course, onDelete }: { course: Course, onDelete: (id: string
                             <DropdownMenuItem asChild>
                                 <Link href={`/admin/courses/${course.id}/edit`}>Editar</Link>
                             </DropdownMenuItem>
-                            <DropdownMenuItem>Ver Alunos</DropdownMenuItem>
+                            <DropdownMenuItem asChild>
+                                <Link href={`/admin/courses/${course.id}/students`}>Ver Alunos</Link>
+                            </DropdownMenuItem>
                              <AlertDialogTrigger asChild>
                                 <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive">Excluir</DropdownMenuItem>
                             </AlertDialogTrigger>
@@ -344,7 +346,7 @@ export default function AdminCoursesPage() {
                  <Card className="w-full bg-destructive/10 border-destructive/30">
                     <CardHeader>
                         <CardTitle className="text-destructive">Erro de Acesso</CardTitle>
-                        <CardDescription className="text-destructive/90">Não foi possível carregar a lista de cursos.</CardDescription>
+                        <CardDescription className="text-destructive/90">Não foi possível carregar la lista de cursos.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <p className="text-sm text-destructive">{error}</p>
@@ -386,11 +388,3 @@ export default function AdminCoursesPage() {
         </div>
     );
 }
-
-    
-
-    
-
-    
-
-    
