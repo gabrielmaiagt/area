@@ -307,9 +307,9 @@ export function ProfileClientPage({ initialUser }: { initialUser: UserProfile })
 
     const profileBanner = {
         "id": "profile-banner",
-        "description": "Abstract colorful background",
-        "imageUrl": "https://i.postimg.cc/wBS2gn3R/fundo-abstrato-colorido-com-design-elegante-para-sua-empresa-generative-ai.jpg",
-        "imageHint": "abstract colorful background"
+        "description": "Textura de fundo preto",
+        "imageUrl": "https://static.vecteezy.com/ti/vetor-gratis/t2/696278-texturizado-fundo-preto-gratis-vetor.jpg",
+        "imageHint": "black texture"
     };
 
   return (
@@ -324,7 +324,7 @@ export function ProfileClientPage({ initialUser }: { initialUser: UserProfile })
                 />
             )}
         </div>
-        <Card className="rounded-2xl -mt-12 sm:-mt-16 mx-4 sm:mx-8 shadow-lg">
+        <Card className="rounded-2xl -mt-24 sm:-mt-32 mx-4 sm:mx-8 shadow-lg">
             <CardContent className="p-4 sm:p-6">
                 <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start">
                     <div className="flex flex-col sm:flex-row items-center gap-4">
@@ -506,3 +506,5 @@ function ActivityTabContent({ loading, posts, threads, courses, currentUserId, e
         </div>
     )
 }
+
+    
