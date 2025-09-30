@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { BookOpen, LayoutDashboard, Menu, Shield, Users, Bell, LayoutList, FileText } from "lucide-react";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { doc, getDoc } from "firebase/firestore";
@@ -85,6 +85,9 @@ function MobileAdminHeader() {
                 </Button>
             </SheetTrigger>
             <SheetContent side="left" className="flex flex-col p-0">
+                 <SheetHeader className="p-4 border-b">
+                    <SheetTitle className="sr-only">Menu Principal</SheetTitle>
+                 </SheetHeader>
                  <div className="flex h-16 items-center border-b px-6">
                     <Link href="/admin" className="flex items-center gap-2 font-semibold">
                         <Shield className="h-6 w-6 text-primary" />
