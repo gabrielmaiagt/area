@@ -318,6 +318,9 @@ export function Header() {
                                 <DropdownMenuRadioItem value="orange">
                                     Laranja
                                 </DropdownMenuRadioItem>
+                                <DropdownMenuRadioItem value="gray">
+                                    Cinza
+                                </DropdownMenuRadioItem>
                             </DropdownMenuRadioGroup>
                             <DropdownMenuSeparator />
                             <DropdownMenuLabel>Modo de Luz</DropdownMenuLabel>
@@ -460,6 +463,9 @@ export function Header() {
                                 </DropdownMenuRadioItem>
                                 <DropdownMenuRadioItem value="orange">
                                     Laranja
+                                </DropdownMenuRadioItem>
+                                <DropdownMenuRadioItem value="gray">
+                                    Cinza
                                 </DropdownMenuRadioItem>
                             </DropdownMenuRadioGroup>
                             <DropdownMenuSeparator />

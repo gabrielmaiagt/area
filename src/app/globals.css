@@ -65,6 +65,12 @@
     --primary-foreground: 24.6 95% 93.1%;
     --ring: 24.6 95% 53.1%;
   }
+
+  .dark.theme-gray {
+    --primary: 240 4.8% 95.9%;
+    --primary-foreground: 240 5.9% 10%;
+    --ring: 240 4.8% 95.9%;
+  }
 }
 
 @layer base {

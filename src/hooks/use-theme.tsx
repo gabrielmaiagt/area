@@ -4,7 +4,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
 type ThemeMode = "light" | "dark" | "system";
-type ThemeColor = "violet" | "green" | "blue" | "orange";
+type ThemeColor = "violet" | "green" | "blue" | "orange" | "gray";
 
 interface ThemeContextType {
     themeColor: ThemeColor;
@@ -54,7 +54,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     
     useEffect(() => {
         // Handle color theme
-        document.documentElement.classList.remove('theme-violet', 'theme-green', 'theme-blue', 'theme-orange');
+        document.documentElement.classList.remove('theme-violet', 'theme-green', 'theme-blue', 'theme-orange', 'theme-gray');
         if (themeColor !== 'violet') { // 'violet' is the default and doesn't need a class
             document.documentElement.classList.add(`theme-${themeColor}`);
         }
