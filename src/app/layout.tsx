@@ -24,7 +24,7 @@ export default function RootLayout({
   const isAuthRoute = pathname === '/entrar' || pathname === '/cadastrar' || pathname === '/recuperar';
 
   return (
-    <html lang="pt-BR" className="dark" suppressHydrationWarning>
+    <html lang="pt-BR" suppressHydrationWarning>
       <head>
         <title>ConnectEd</title>
         <link rel="preconnect" href="https://fonts.googleapis.com" />

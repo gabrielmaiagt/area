@@ -17,7 +17,7 @@ import {
   DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Bell, Search, Settings, User, LogOut, Shield, BookOpen, BellRing, MessageSquare, Home, Users, Palette } from "lucide-react";
+import { Bell, Search, Settings, User, LogOut, Shield, BookOpen, BellRing, MessageSquare, Home, Users, Palette, Moon, Sun } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -69,7 +69,7 @@ export function Header() {
   const [hasUnread, setHasUnread] = useState(false);
   const [searchData, setSearchData] = useState<CommandItem[]>([]);
   const [isClient, setIsClient] = useState(false);
-  const { theme, setTheme } = useTheme();
+  const { themeColor, setThemeColor, themeMode, setThemeMode } = useTheme();
 
   useEffect(() => {
     setIsClient(true);
@@ -299,11 +299,13 @@ export function Header() {
                    <DropdownMenuSub>
                         <DropdownMenuSubTrigger>
                             <Palette className="mr-2 h-4 w-4" />
-                            <span>Tema</span>
+                            <span>Aparência</span>
                         </DropdownMenuSubTrigger>
                         <DropdownMenuPortal>
                         <DropdownMenuSubContent>
-                           <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
+                           <DropdownMenuLabel>Cor do Tema</DropdownMenuLabel>
+                           <DropdownMenuSeparator />
+                           <DropdownMenuRadioGroup value={themeColor} onValueChange={setThemeColor}>
                                 <DropdownMenuRadioItem value="violet">
                                     Violeta
                                 </DropdownMenuRadioItem>
@@ -315,6 +317,20 @@ export function Header() {
                                 </DropdownMenuRadioItem>
                                 <DropdownMenuRadioItem value="orange">
                                     Laranja
+                                </DropdownMenuRadioItem>
+                            </DropdownMenuRadioGroup>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuLabel>Modo de Luz</DropdownMenuLabel>
+                           <DropdownMenuSeparator />
+                            <DropdownMenuRadioGroup value={themeMode} onValueChange={(value) => setThemeMode(value as any)}>
+                                <DropdownMenuRadioItem value="light">
+                                    Claro
+                                </DropdownMenuRadioItem>
+                                <DropdownMenuRadioItem value="dark">
+                                    Escuro
+                                </DropdownMenuRadioItem>
+                                <DropdownMenuRadioItem value="system">
+                                    Sistema
                                 </DropdownMenuRadioItem>
                             </DropdownMenuRadioGroup>
                         </DropdownMenuSubContent>
@@ -423,14 +439,16 @@ export function Header() {
                     <DropdownMenuItem asChild>
                         <Link href={profileLink}><User className="mr-2 h-4 w-4" />Perfil</Link>
                     </DropdownMenuItem>
-                     <DropdownMenuSub>
+                    <DropdownMenuSub>
                         <DropdownMenuSubTrigger>
                             <Palette className="mr-2 h-4 w-4" />
-                            <span>Tema</span>
+                            <span>Aparência</span>
                         </DropdownMenuSubTrigger>
                         <DropdownMenuPortal>
                         <DropdownMenuSubContent>
-                           <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
+                           <DropdownMenuLabel>Cor do Tema</DropdownMenuLabel>
+                           <DropdownMenuSeparator />
+                           <DropdownMenuRadioGroup value={themeColor} onValueChange={setThemeColor}>
                                 <DropdownMenuRadioItem value="violet">
                                     Violeta
                                 </DropdownMenuRadioItem>
@@ -442,6 +460,20 @@ export function Header() {
                                 </DropdownMenuRadioItem>
                                 <DropdownMenuRadioItem value="orange">
                                     Laranja
+                                </DropdownMenuRadioItem>
+                            </DropdownMenuRadioGroup>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuLabel>Modo de Luz</DropdownMenuLabel>
+                           <DropdownMenuSeparator />
+                            <DropdownMenuRadioGroup value={themeMode} onValueChange={(value) => setThemeMode(value as any)}>
+                                <DropdownMenuRadioItem value="light">
+                                    Claro
+                                </DropdownMenuRadioItem>
+                                <DropdownMenuRadioItem value="dark">
+                                    Escuro
+                                </DropdownMenuRadioItem>
+                                <DropdownMenuRadioItem value="system">
+                                    Sistema
                                 </DropdownMenuRadioItem>
                             </DropdownMenuRadioGroup>
                         </DropdownMenuSubContent>
