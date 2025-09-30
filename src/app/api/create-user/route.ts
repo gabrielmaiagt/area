@@ -38,36 +38,29 @@ export async function POST(request: NextRequest) {
     let webhookPayload;
     try {
         webhookPayload = await request.json();
+        
+        // The payload might be an array with one object, or just the object. Let's normalize it.
+        const eventPayload = Array.isArray(webhookPayload) ? webhookPayload[0] : webhookPayload;
 
-        // Log the entire incoming webhook payload for auditing and debugging
         await logToFirestore(
             'log',
             'Webhook received at /api/create-user',
             'webhook-handler',
-            { payload: webhookPayload }
+            { receivedPayload: eventPayload }
         );
-
-        const webhookData = Array.isArray(webhookPayload) ? webhookPayload[0] : webhookPayload;
         
-        // Basic validation for the expected structure
-        if (!webhookData || !webhookData.body || !webhookData.body.data) {
-             await logToFirestore('error', 'Webhook payload is missing expected structure (body.data).', 'webhook-handler', { payload: webhookPayload });
-             // Return 200 to prevent webhook retries for a malformed request
-             return NextResponse.json({ message: "Malformed webhook payload." }, { status: 200 });
-        }
-
-        const eventData = webhookData.body;
-        const customer = eventData?.data?.customer;
-        const product = eventData?.data?.product;
-
-        // We only care about approved purchases
-        if (eventData?.event !== 'purchase_approved') {
-             await logToFirestore('log', `Webhook event '${eventData?.event}' ignored.`, 'webhook-handler', { event: eventData?.event });
+        // We expect a specific event type.
+        if (eventPayload?.body?.event !== 'purchase_approved') {
+             await logToFirestore('log', `Webhook event '${eventPayload?.body?.event}' ignored.`, 'webhook-handler', { event: eventPayload?.body?.event });
             return NextResponse.json({ message: "Event not processed." }, { status: 200 });
         }
 
+        const eventData = eventPayload.body.data;
+        const customer = eventData?.customer;
+        const product = eventData?.product;
+
         if (!customer?.name || !customer?.email) {
-            await logToFirestore('error', 'Webhook missing customer name or email', 'webhook-handler', { eventData });
+            await logToFirestore('error', 'Webhook missing customer name or email.', 'webhook-handler', { receivedData: eventData });
             return NextResponse.json({ error: "Missing customer name or email." }, { status: 400 });
         }
 
@@ -108,7 +101,7 @@ export async function POST(request: NextRequest) {
         const productName = product?.name;
 
         if (productName) {
-            await logToFirestore('log', `Looking for course with name: "${productName}"`, 'webhook-handler', { product });
+            await logToFirestore('log', `Looking for course with name: "${productName}"`, 'webhook-handler', { productName });
             
             const coursesRef = collection(db, "courses");
             const courseQuery = query(coursesRef, where("title", "==", productName), where("status", "==", "Publicado"));
@@ -128,7 +121,7 @@ export async function POST(request: NextRequest) {
                  await logToFirestore('warn', `Product "${productName}" was purchased, but no matching published course was found.`, 'webhook-handler', { productName });
             }
         } else {
-             await logToFirestore('log', 'No product information found in webhook for course enrollment.', 'webhook-handler');
+             await logToFirestore('log', 'No product information found in webhook for course enrollment.', 'webhook-handler', { product });
         }
         // --- End Course Enrollment Logic ---
 
