@@ -44,7 +44,7 @@ export async function POST(request: NextRequest) {
             'log',
             'Webhook received at /api/create-user',
             'webhook-handler',
-            webhookPayload
+            { payload: webhookPayload }
         );
 
         // The payload seems to be an array with a single object
@@ -53,6 +53,7 @@ export async function POST(request: NextRequest) {
 
         // We only care about approved purchases
         if (eventData?.event !== 'purchase_approved') {
+             await logToFirestore('log', `Webhook event '${eventData?.event}' ignored.`, 'webhook-handler', { event: eventData?.event });
             return NextResponse.json({ message: "Event not processed." }, { status: 200 });
         }
 
@@ -101,9 +102,13 @@ export async function POST(request: NextRequest) {
         }
 
         // --- Course Enrollment Logic ---
-        if (product && product.name) {
-            const productName = product.name;
+        const productName = product?.name;
+
+        if (productName) {
+            await logToFirestore('log', `Looking for course with name: "${productName}"`, 'webhook-handler');
+            
             const coursesRef = collection(db, "courses");
+            // NOTE: Firestore text search is case-sensitive. Ensure product name matches course title exactly.
             const courseQuery = query(coursesRef, where("title", "==", productName), where("status", "==", "Publicado"));
             const courseSnapshot = await getDocs(courseQuery);
 
