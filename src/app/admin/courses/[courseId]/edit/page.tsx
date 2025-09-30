@@ -55,7 +55,7 @@ import {
 } from "@/components/ui/alert-dialog"
 
 import { ArrowLeft, Edit, PlusCircle, Trash2 } from "lucide-react";
-import { collection, doc, getDoc, updateDoc, getDocs, query, orderBy, addDoc, deleteDoc, runTransaction } from "firebase/firestore";
+import { collection, doc, getDoc, updateDoc, getDocs, query, orderBy, addDoc, deleteDoc, runTransaction, limit } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -121,12 +121,11 @@ function EditCoursePageSkeleton() {
     )
 }
 
-function AddItemDialog({ parentId, parentType, onAdded }: { parentId: string, parentType: 'course' | 'module', onAdded: () => void }) {
+function AddModuleDialog({ courseId, onAdded }: { courseId: string, onAdded: () => void }) {
     const [title, setTitle] = useState("");
     const [isOpen, setIsOpen] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const { toast } = useToast();
-    const itemType = parentType === 'course' ? 'Módulo' : 'Aula';
 
     const handleAddItem = async () => {
         if (!title.trim()) {
@@ -135,35 +134,23 @@ function AddItemDialog({ parentId, parentType, onAdded }: { parentId: string, pa
         }
 
         setIsSaving(true);
-        let collectionPath: string;
-        if(parentType === 'course') {
-            collectionPath = `courses/${parentId}/modules`;
-        } else {
-            // This case requires courseId to be known
-            // We'd need to pass it down if we use this for lessons.
-            // For now, let's assume we pass courseId and moduleId for lessons.
-             toast({variant: "destructive", title: "Funcionalidade de aula não totalmente implementada."});
-             setIsSaving(false);
-             return;
-        }
-
         try {
-            const parentCollectionRef = collection(db, collectionPath);
-            const snapshot = await getDocs(query(parentCollectionRef));
+            const modulesCollectionRef = collection(db, `courses/${courseId}/modules`);
+            const snapshot = await getDocs(query(modulesCollectionRef));
             const newOrder = snapshot.size;
 
-            await addDoc(parentCollectionRef, {
+            await addDoc(modulesCollectionRef, {
                 title: title.trim(),
                 order: newOrder
             });
 
-            toast({ title: `${itemType} adicionado com sucesso!` });
+            toast({ title: `Módulo adicionado com sucesso!` });
             onAdded();
             setIsOpen(false);
             setTitle("");
         } catch (error) {
-            console.error(`Error adding ${itemType}:`, error);
-            toast({ variant: "destructive", title: `Erro ao adicionar ${itemType}.` });
+            console.error(`Error adding module:`, error);
+            toast({ variant: "destructive", title: `Erro ao adicionar módulo.` });
         } finally {
             setIsSaving(false);
         }
@@ -172,23 +159,24 @@ function AddItemDialog({ parentId, parentType, onAdded }: { parentId: string, pa
     return (
          <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>
-                <Button variant="outline" size="sm"><PlusCircle className="mr-2 h-4 w-4"/> Adicionar {itemType}</Button>
+                <Button variant="outline" size="sm"><PlusCircle className="mr-2 h-4 w-4"/> Adicionar Módulo</Button>
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Adicionar Novo {itemType}</DialogTitle>
+                    <DialogTitle>Adicionar Novo Módulo</DialogTitle>
                 </DialogHeader>
                 <div className="py-4">
-                     <Label htmlFor="item-title">Título do {itemType}</Label>
+                     <Label htmlFor="item-title">Título do Módulo</Label>
                      <Input id="item-title" value={title} onChange={e => setTitle(e.target.value)} />
                 </div>
                 <DialogFooter>
                     <DialogClose asChild><Button variant="ghost">Cancelar</Button></DialogClose>
                     <Button onClick={handleAddItem} disabled={isSaving}>
-                        {isSaving ? "Salvando..." : `Salvar ${itemType}`}
+                        {isSaving ? "Salvando..." : `Salvar Módulo`}
                     </Button>
                 </DialogFooter>
             </DialogContent>
+        </Dialog>
     )
 }
 
@@ -349,10 +337,10 @@ export default function EditCoursePage({ params }: { params: Promise<{ courseId:
                  itemRef = doc(db, "courses", courseId, "modules", ids.moduleId);
                  // Firestore doesn't support deleting collections from client. This needs a Cloud Function.
                  // We will delete the module doc, but lessons will be orphaned.
-                 toast({variant: "destructive", title:"Módulos com aulas não podem ser excluídos diretamente", description: "Exclua as aulas primeiro."});
                  const lessonsRef = collection(itemRef, "lessons");
                  const lessonsSnap = await getDocs(query(lessonsRef, limit(1)));
                  if (!lessonsSnap.empty) {
+                      toast({variant: "destructive", title:"Módulos com aulas não podem ser excluídos diretamente", description: "Exclua as aulas primeiro."});
                      return;
                  }
 
@@ -429,7 +417,7 @@ export default function EditCoursePage({ params }: { params: Promise<{ courseId:
            <Card>
             <CardHeader className="flex-row flex justify-between items-center">
               <CardTitle>Estrutura do Curso</CardTitle>
-               <AddItemDialog parentId={course.id} parentType="course" onAdded={fetchCourseData} />
+               <AddModuleDialog courseId={course.id} onAdded={fetchCourseData} />
             </CardHeader>
             <CardContent>
                 {modules.length > 0 ? (
@@ -527,5 +515,3 @@ export default function EditCoursePage({ params }: { params: Promise<{ courseId:
     </div>
   );
 }
-
-    
