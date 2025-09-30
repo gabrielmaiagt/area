@@ -8,6 +8,7 @@ import { usePathname } from 'next/navigation';
 import { Suspense, useEffect } from 'react';
 import { setupLogging } from '@/lib/logger';
 import { AppShell } from '@/components/layout/app-shell';
+import { ThemeProvider } from '@/hooks/use-theme';
 
 export default function RootLayout({
   children,
@@ -31,18 +32,20 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body antialiased">
-        <AuthProvider>
-          <Suspense>
-            {isAuthRoute ? (
-              <div className="min-h-screen flex items-center justify-center p-4 bg-muted/20">
-                  {children}
-              </div>
-            ) : (
-                <AppShell>{children}</AppShell>
-            )}
-          </Suspense>
-          <Toaster />
-        </AuthProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            <Suspense>
+              {isAuthRoute ? (
+                <div className="min-h-screen flex items-center justify-center p-4 bg-muted/20">
+                    {children}
+                </div>
+              ) : (
+                  <AppShell>{children}</AppShell>
+              )}
+            </Suspense>
+            <Toaster />
+          </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

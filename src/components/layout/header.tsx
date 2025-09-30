@@ -9,9 +9,15 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuPortal,
+  DropdownMenuSubContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Bell, Search, Settings, User, LogOut, Shield, BookOpen, BellRing, MessageSquare, Home, Users } from "lucide-react";
+import { Bell, Search, Settings, User, LogOut, Shield, BookOpen, BellRing, MessageSquare, Home, Users, Palette, Check } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -24,6 +30,7 @@ import { CommandItem, SearchModal } from "../ui/search-modal";
 import { MainNav } from "@/components/layout/main-nav";
 import { useAuth } from "@/hooks/use-auth";
 import { Skeleton } from "../ui/skeleton";
+import { useTheme } from "@/hooks/use-theme";
 
 type UserData = {
     name: string;
@@ -62,6 +69,7 @@ export function Header() {
   const [hasUnread, setHasUnread] = useState(false);
   const [searchData, setSearchData] = useState<CommandItem[]>([]);
   const [isClient, setIsClient] = useState(false);
+  const { theme, setTheme } = useTheme();
 
   useEffect(() => {
     setIsClient(true);
@@ -288,6 +296,30 @@ export function Header() {
                   <DropdownMenuItem asChild>
                       <Link href={profileLink}><User className="mr-2 h-4 w-4" />Perfil</Link>
                   </DropdownMenuItem>
+                   <DropdownMenuSub>
+                        <DropdownMenuSubTrigger>
+                            <Palette className="mr-2 h-4 w-4" />
+                            <span>Tema</span>
+                        </DropdownMenuSubTrigger>
+                        <DropdownMenuPortal>
+                        <DropdownMenuSubContent>
+                           <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
+                                <DropdownMenuRadioItem value="violet">
+                                    Violeta
+                                </DropdownMenuRadioItem>
+                                <DropdownMenuRadioItem value="green">
+                                    Verde
+                                </DropdownMenuRadioItem>
+                                <DropdownMenuRadioItem value="blue">
+                                    Azul
+                                </DropdownMenuRadioItem>
+                                <DropdownMenuRadioItem value="orange">
+                                    Laranja
+                                </DropdownMenuRadioItem>
+                            </DropdownMenuRadioGroup>
+                        </DropdownMenuSubContent>
+                        </DropdownMenuPortal>
+                    </DropdownMenuSub>
                   <DropdownMenuItem asChild>
                       <Link href="/configuracoes"><Settings className="mr-2 h-4 w-4" />Configurações</Link>
                   </DropdownMenuItem>
@@ -391,6 +423,30 @@ export function Header() {
                     <DropdownMenuItem asChild>
                         <Link href={profileLink}><User className="mr-2 h-4 w-4" />Perfil</Link>
                     </DropdownMenuItem>
+                     <DropdownMenuSub>
+                        <DropdownMenuSubTrigger>
+                            <Palette className="mr-2 h-4 w-4" />
+                            <span>Tema</span>
+                        </DropdownMenuSubTrigger>
+                        <DropdownMenuPortal>
+                        <DropdownMenuSubContent>
+                           <DropdownMenuRadioGroup value={theme} onValueChange={setTheme}>
+                                <DropdownMenuRadioItem value="violet">
+                                    Violeta
+                                </DropdownMenuRadioItem>
+                                <DropdownMenuRadioItem value="green">
+                                    Verde
+                                </DropdownMenuRadioItem>
+                                <DropdownMenuRadioItem value="blue">
+                                    Azul
+                                </DropdownMenuRadioItem>
+                                <DropdownMenuRadioItem value="orange">
+                                    Laranja
+                                </DropdownMenuRadioItem>
+                            </DropdownMenuRadioGroup>
+                        </DropdownMenuSubContent>
+                        </DropdownMenuPortal>
+                    </DropdownMenuSub>
                     <DropdownMenuItem asChild>
                         <Link href="/configuracoes"><Settings className="mr-2 h-4 w-4" />Configurações</Link>
                     </DropdownMenuItem>
@@ -412,5 +468,3 @@ export function Header() {
     </header>
   );
 }
-
-    
