@@ -105,7 +105,7 @@ export async function POST(request: NextRequest) {
         const productName = product?.name;
 
         if (productName) {
-            await logToFirestore('log', `Looking for course with name: "${productName}"`, 'webhook-handler');
+            await logToFirestore('log', `Looking for course with name: "${productName}"`, 'webhook-handler', { product });
             
             const coursesRef = collection(db, "courses");
             // NOTE: Firestore text search is case-sensitive. Ensure product name matches course title exactly.
@@ -135,11 +135,26 @@ export async function POST(request: NextRequest) {
 
     } catch (error) {
         const errorMessage = (error instanceof Error) ? error.message : "An unknown error occurred";
-        console.error("Webhook processing error:", errorMessage, { source: 'webhook-handler-error' });
-        await logToFirestore('error', `Webhook processing failed: ${errorMessage}`, 'webhook-handler-error', {
-             error: String(error),
-             payload: webhookPayload,
-        });
+        // Do not use the custom logger here to avoid infinite loops if logging is the problem.
+        console.log(`Webhook processing error: ${errorMessage}`);
+        
+        // Log to Firestore manually just for this critical failure path
+         try {
+             await addDoc(collection(db, 'app_logs'), {
+                level: 'error',
+                message: `Webhook processing failed: ${errorMessage}`,
+                source: 'webhook-handler-error',
+                timestamp: serverTimestamp(),
+                data: {
+                    payload: webhookPayload,
+                    error: String(error)
+                },
+                userAgent: 'server',
+                url: '/api/create-user',
+             });
+         } catch (logError) {
+             console.log(`Failed to log webhook error to Firestore: ${(logError as Error).message}`);
+         }
 
         // Always return a 200 to the webhook provider to prevent retries for failed logic
         return NextResponse.json({ message: "Webhook received, but internal error occurred." }, { status: 200 });

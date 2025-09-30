@@ -47,8 +47,8 @@ export const setupLogging = () => {
 
   console.warn = (...args: any[]) => {
     originalConsoleWarn.apply(console, args);
-    const message = args.map(arg => (typeof arg === 'object' ? JSON.stringify(arg) : arg)).join(' ');
-    logToFirestore('warn', message, 'console.warn');
+    // const message = args.map(arg => (typeof arg === 'object' ? JSON.stringify(arg) : arg)).join(' ');
+    // logToFirestore('warn', message, 'console.warn');
   };
   
   console.error = (...args: any[]) => {
@@ -66,7 +66,7 @@ export const setupLogging = () => {
         return;
       }
       
-      logToFirestore('error', message, 'console.error');
+      // logToFirestore('error', message, 'console.error');
   };
 
   (window as any).__loggingSetup = true;
