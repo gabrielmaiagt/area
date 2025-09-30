@@ -47,9 +47,18 @@ export async function POST(request: NextRequest) {
             { payload: webhookPayload }
         );
 
-        // The payload seems to be an array with a single object
         const webhookData = Array.isArray(webhookPayload) ? webhookPayload[0] : webhookPayload;
-        const eventData = webhookData?.body;
+        
+        // Basic validation for the expected structure
+        if (!webhookData || !webhookData.body || !webhookData.body.data) {
+             await logToFirestore('error', 'Webhook payload is missing expected structure (body.data).', 'webhook-handler', { payload: webhookPayload });
+             // Return 200 to prevent webhook retries for a malformed request
+             return NextResponse.json({ message: "Malformed webhook payload." }, { status: 200 });
+        }
+
+        const eventData = webhookData.body;
+        const customer = eventData?.data?.customer;
+        const product = eventData?.data?.product;
 
         // We only care about approved purchases
         if (eventData?.event !== 'purchase_approved') {
@@ -57,16 +66,13 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ message: "Event not processed." }, { status: 200 });
         }
 
-        const customer = eventData?.data?.customer;
-        const customerName = customer?.name;
-        const customerEmail = customer?.email;
-        const product = eventData?.data?.product;
-
-        if (!customerName || !customerEmail) {
-            await logToFirestore('warn', 'Webhook missing customer name or email', 'webhook-handler', { eventData });
+        if (!customer?.name || !customer?.email) {
+            await logToFirestore('error', 'Webhook missing customer name or email', 'webhook-handler', { eventData });
             return NextResponse.json({ error: "Missing customer name or email." }, { status: 400 });
         }
 
+        const customerName = customer.name;
+        const customerEmail = customer.email;
         const usersRef = collection(db, "users");
         const q = query(usersRef, where("email", "==", customerEmail));
         const querySnapshot = await getDocs(q);
@@ -75,10 +81,7 @@ export async function POST(request: NextRequest) {
         let isNewUser = false;
 
         if (querySnapshot.empty) {
-             // Generate a unique username
             const uniqueUsername = await generateUniqueUsername(customerName);
-
-            // Create new user in Firestore
             const newUserDoc = await addDoc(usersRef, {
                 name: customerName,
                 email: customerEmail,
@@ -108,7 +111,6 @@ export async function POST(request: NextRequest) {
             await logToFirestore('log', `Looking for course with name: "${productName}"`, 'webhook-handler', { product });
             
             const coursesRef = collection(db, "courses");
-            // NOTE: Firestore text search is case-sensitive. Ensure product name matches course title exactly.
             const courseQuery = query(coursesRef, where("title", "==", productName), where("status", "==", "Publicado"));
             const courseSnapshot = await getDocs(courseQuery);
 
@@ -130,33 +132,22 @@ export async function POST(request: NextRequest) {
         }
         // --- End Course Enrollment Logic ---
 
-
         return NextResponse.json({ message: `User ${isNewUser ? 'created' : 'found'} and processed successfully.` }, { status: isNewUser ? 201 : 200 });
 
     } catch (error) {
         const errorMessage = (error instanceof Error) ? error.message : "An unknown error occurred";
-        // Do not use the custom logger here to avoid infinite loops if logging is the problem.
-        console.log(`Webhook processing error: ${errorMessage}`);
         
-        // Log to Firestore manually just for this critical failure path
-         try {
-             await addDoc(collection(db, 'app_logs'), {
-                level: 'error',
-                message: `Webhook processing failed: ${errorMessage}`,
-                source: 'webhook-handler-error',
-                timestamp: serverTimestamp(),
-                data: {
-                    payload: webhookPayload,
-                    error: String(error)
-                },
-                userAgent: 'server',
-                url: '/api/create-user',
-             });
-         } catch (logError) {
-             console.log(`Failed to log webhook error to Firestore: ${(logError as Error).message}`);
-         }
+         await logToFirestore(
+            'error', 
+            `CRITICAL: Webhook processing failed: ${errorMessage}`, 
+            'webhook-handler-error',
+            { 
+                payload: webhookPayload,
+                error: String(error)
+            }
+        );
 
         // Always return a 200 to the webhook provider to prevent retries for failed logic
-        return NextResponse.json({ message: "Webhook received, but internal error occurred." }, { status: 200 });
+        return NextResponse.json({ message: "Webhook received, but an internal error occurred." }, { status: 200 });
     }
 }

@@ -12,18 +12,23 @@ export const logToFirestore = async (
   data?: object
 ) => {
   try {
-    // Avoid logging during server-side rendering
-    if (typeof window === 'undefined') return;
+    const isServer = typeof window === 'undefined';
 
-    await addDoc(collection(db, 'app_logs'), {
+    const logData: any = {
       level,
       message,
       source: source || 'general',
       timestamp: serverTimestamp(),
       data: data || null,
-      userAgent: window.navigator.userAgent,
-      url: window.location.href,
-    });
+      environment: isServer ? 'server' : 'client',
+    };
+
+    if (!isServer) {
+        logData.userAgent = window.navigator.userAgent;
+        logData.url = window.location.href;
+    }
+
+    await addDoc(collection(db, 'app_logs'), logData);
   } catch (error) {
     // If logging to Firestore fails, log to the original console to avoid an infinite loop
     console.log(`Failed to log to Firestore: ${ (error as Error).message }`);
@@ -42,13 +47,10 @@ export const setupLogging = () => {
 
   console.log = (...args: any[]) => {
     originalConsoleLog.apply(console, args);
-    // We are no longer logging standard console.log to Firestore.
   };
 
   console.warn = (...args: any[]) => {
     originalConsoleWarn.apply(console, args);
-    // const message = args.map(arg => (typeof arg === 'object' ? JSON.stringify(arg) : arg)).join(' ');
-    // logToFirestore('warn', message, 'console.warn');
   };
   
   console.error = (...args: any[]) => {
@@ -60,13 +62,9 @@ export const setupLogging = () => {
         return String(arg);
       }).join(' ');
 
-      // HYDRATION ERROR FIX: Do not log hydration errors to Firestore to prevent loops.
-      // Next.js uses console.error to report these, and our logger was causing another render issue.
       if (message.includes('Hydration failed')) {
         return;
       }
-      
-      // logToFirestore('error', message, 'console.error');
   };
 
   (window as any).__loggingSetup = true;
