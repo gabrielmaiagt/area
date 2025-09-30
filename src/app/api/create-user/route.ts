@@ -39,28 +39,42 @@ export async function POST(request: NextRequest) {
     try {
         webhookPayload = await request.json();
         
+        // Log the entire received payload for debugging
         await logToFirestore(
             'log',
             'Webhook received at /api/create-user',
             'webhook-handler',
             { receivedPayload: webhookPayload }
         );
-        
-        // Use the received payload directly. No more checking for `body`.
-        const eventPayload = webhookPayload;
 
-        if (eventPayload?.event !== 'purchase_approved') {
-             await logToFirestore('log', `Webhook event '${eventPayload?.event}' ignored.`, 'webhook-handler', { event: eventPayload?.event });
+        // --- Security Check: Verify Webhook Secret ---
+        // IMPORTANT: For production, store this secret in an environment variable!
+        const EXPECTED_SECRET = "fb0b3eb7-c82c-4f35-a797-cc0bbf2f0c7f";
+        const receivedSecret = webhookPayload?.secret;
+
+        if (receivedSecret !== EXPECTED_SECRET) {
+             await logToFirestore(
+                'error',
+                'Invalid webhook secret received. Access denied.',
+                'webhook-security',
+                { receivedSecret: receivedSecret || 'Not provided' }
+            );
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
+        
+        // Check for the correct event type
+        if (webhookPayload?.event !== 'purchase_approved') {
+             await logToFirestore('log', `Webhook event '${webhookPayload?.event}' ignored.`, 'webhook-handler', { event: webhookPayload?.event });
             return NextResponse.json({ message: "Event not processed." }, { status: 200 });
         }
 
-        const eventData = eventPayload?.data;
+        const eventData = webhookPayload?.data;
         const customer = eventData?.customer;
         const product = eventData?.product;
 
         if (!customer?.name || !customer?.email) {
             await logToFirestore('error', 'Webhook payload is missing customer name or email.', 'webhook-handler', { receivedData: eventData });
-            // Still return 200 to prevent webhook retries
+            // Still return 200 to prevent webhook retries for non-critical logic errors
             return NextResponse.json({ error: "Missing customer name or email." }, { status: 200 });
         }
 
