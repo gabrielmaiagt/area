@@ -17,7 +17,7 @@ import {
   DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Bell, Search, Settings, User, LogOut, Shield, BookOpen, BellRing, MessageSquare, Home, Users, Palette, Check } from "lucide-react";
+import { Bell, Search, Settings, User, LogOut, Shield, BookOpen, BellRing, MessageSquare, Home, Users, Palette } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
