@@ -32,36 +32,36 @@ async function generateUniqueUsername(name: string): Promise<string> {
 
 /**
  * Handles POST requests for the /api/create-user webhook.
- * Processes incoming webhooks from a payment platform to create new users.
+ * Processes incoming webhooks from a payment platform to create new users and enroll them in courses.
  */
 export async function POST(request: NextRequest) {
     let webhookPayload;
     try {
         webhookPayload = await request.json();
         
-        // The payload might be an array with one object, or just the object. Let's normalize it.
-        const eventPayload = Array.isArray(webhookPayload) ? webhookPayload[0] : webhookPayload;
-
         await logToFirestore(
             'log',
             'Webhook received at /api/create-user',
             'webhook-handler',
-            { receivedPayload: eventPayload }
+            { receivedPayload: webhookPayload }
         );
         
-        // We expect a specific event type.
-        if (eventPayload?.body?.event !== 'purchase_approved') {
-             await logToFirestore('log', `Webhook event '${eventPayload?.body?.event}' ignored.`, 'webhook-handler', { event: eventPayload?.body?.event });
+        // Use the received payload directly. No more checking for `body`.
+        const eventPayload = webhookPayload;
+
+        if (eventPayload?.event !== 'purchase_approved') {
+             await logToFirestore('log', `Webhook event '${eventPayload?.event}' ignored.`, 'webhook-handler', { event: eventPayload?.event });
             return NextResponse.json({ message: "Event not processed." }, { status: 200 });
         }
 
-        const eventData = eventPayload.body.data;
+        const eventData = eventPayload?.data;
         const customer = eventData?.customer;
         const product = eventData?.product;
 
         if (!customer?.name || !customer?.email) {
-            await logToFirestore('error', 'Webhook missing customer name or email.', 'webhook-handler', { receivedData: eventData });
-            return NextResponse.json({ error: "Missing customer name or email." }, { status: 400 });
+            await logToFirestore('error', 'Webhook payload is missing customer name or email.', 'webhook-handler', { receivedData: eventData });
+            // Still return 200 to prevent webhook retries
+            return NextResponse.json({ error: "Missing customer name or email." }, { status: 200 });
         }
 
         const customerName = customer.name;
