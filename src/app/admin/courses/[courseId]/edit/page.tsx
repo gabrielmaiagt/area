@@ -425,46 +425,50 @@ export default function EditCoursePage({ params }: { params: Promise<{ courseId:
                         {modules.map(module => (
                             <AccordionItem key={module.id} value={module.id}>
                                 <AccordionTrigger className="font-semibold text-base hover:no-underline">
-                                    <div className="flex items-center gap-2">
-                                         {module.title}
-                                         <AlertDialog>
-                                            <AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="h-6 w-6"><Trash2 className="h-4 w-4 text-destructive/70" /></Button></AlertDialogTrigger>
-                                            <AlertDialogContent>
-                                                <AlertDialogHeader><AlertDialogTitle>Excluir Módulo?</AlertDialogTitle></AlertDialogHeader>
-                                                <AlertDialogDescription>Isso excluirá o módulo "{module.title}". Esta ação não pode ser desfeita.</AlertDialogDescription>
-                                                <AlertDialogFooter>
-                                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={() => handleDelete('module', {moduleId: module.id})} className="bg-destructive hover:bg-destructive/90">Excluir</AlertDialogAction>
-                                                </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                        </AlertDialog>
-                                    </div>
+                                    {module.title}
                                 </AccordionTrigger>
                                 <AccordionContent>
                                     <div className="space-y-2 pl-4">
-                                        {module.lessons.map(lesson => (
-                                            <div key={lesson.id} className="flex items-center justify-between p-2 rounded-md hover:bg-muted/50">
-                                                <span>{lesson.title}</span>
-                                                <div className="flex items-center gap-1">
-                                                    <Button asChild variant="outline" size="icon" className="h-7 w-7"><Link href={`/admin/lessons/${lesson.id}/edit?courseId=${courseId}&moduleId=${module.id}`}><Edit className="h-4 w-4"/></Link></Button>
-                                                     <AlertDialog>
-                                                        <AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7"><Trash2 className="h-4 w-4 text-destructive/70" /></Button></AlertDialogTrigger>
-                                                        <AlertDialogContent>
-                                                            <AlertDialogHeader><AlertDialogTitle>Excluir Aula?</AlertDialogTitle></AlertDialogHeader>
-                                                            <AlertDialogDescription>Isso excluirá a aula "{lesson.title}".</AlertDialogDescription>
-                                                            <AlertDialogFooter>
-                                                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                                                <AlertDialogAction onClick={() => handleDelete('lesson', {moduleId: module.id, lessonId: lesson.id})} className="bg-destructive hover:bg-destructive/90">Excluir</AlertDialogAction>
-                                                            </AlertDialogFooter>
-                                                        </AlertDialogContent>
-                                                    </AlertDialog>
-                                                </div>
-                                            </div>
-                                        ))}
-                                         {module.lessons.length === 0 && <p className="text-sm text-muted-foreground p-2">Nenhuma aula neste módulo.</p>}
-                                        <div className="pt-2">
-                                             <AddLessonDialog courseId={courseId} moduleId={module.id} onAdded={fetchCourseData} />
+                                        <div className="flex items-center gap-2">
+                                            <AddLessonDialog courseId={courseId} moduleId={module.id} onAdded={fetchCourseData} />
+                                            <AlertDialog>
+                                                <AlertDialogTrigger asChild>
+                                                    <Button variant="outline" size="sm" className="h-8 text-destructive hover:text-destructive hover:bg-destructive/10 border-destructive/30">
+                                                        <Trash2 className="mr-2 h-4 w-4"/> Excluir Módulo
+                                                    </Button>
+                                                </AlertDialogTrigger>
+                                                <AlertDialogContent>
+                                                    <AlertDialogHeader><AlertDialogTitle>Excluir Módulo?</AlertDialogTitle></AlertDialogHeader>
+                                                    <AlertDialogDescription>Isso excluirá o módulo "{module.title}". Esta ação não pode ser desfeita.</AlertDialogDescription>
+                                                    <AlertDialogFooter>
+                                                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                        <AlertDialogAction onClick={() => handleDelete('module', {moduleId: module.id})} className="bg-destructive hover:bg-destructive/90">Excluir</AlertDialogAction>
+                                                    </AlertDialogFooter>
+                                                </AlertDialogContent>
+                                            </AlertDialog>
                                         </div>
+                                        <div className="pt-2 space-y-2">
+                                            {module.lessons.map(lesson => (
+                                                <div key={lesson.id} className="flex items-center justify-between p-2 rounded-md hover:bg-muted/50">
+                                                    <span>{lesson.title}</span>
+                                                    <div className="flex items-center gap-1">
+                                                        <Button asChild variant="outline" size="icon" className="h-7 w-7"><Link href={`/admin/lessons/${lesson.id}/edit?courseId=${courseId}&moduleId=${module.id}`}><Edit className="h-4 w-4"/></Link></Button>
+                                                        <AlertDialog>
+                                                            <AlertDialogTrigger asChild><Button variant="ghost" size="icon" className="h-7 w-7"><Trash2 className="h-4 w-4 text-destructive/70" /></Button></AlertDialogTrigger>
+                                                            <AlertDialogContent>
+                                                                <AlertDialogHeader><AlertDialogTitle>Excluir Aula?</AlertDialogTitle></AlertDialogHeader>
+                                                                <AlertDialogDescription>Isso excluirá a aula "{lesson.title}".</AlertDialogDescription>
+                                                                <AlertDialogFooter>
+                                                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                                                    <AlertDialogAction onClick={() => handleDelete('lesson', {moduleId: module.id, lessonId: lesson.id})} className="bg-destructive hover:bg-destructive/90">Excluir</AlertDialogAction>
+                                                                </AlertDialogFooter>
+                                                            </AlertDialogContent>
+                                                        </AlertDialog>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                         {module.lessons.length === 0 && <p className="text-sm text-muted-foreground p-2">Nenhuma aula neste módulo.</p>}
                                     </div>
                                 </AccordionContent>
                             </AccordionItem>
@@ -515,3 +519,4 @@ export default function EditCoursePage({ params }: { params: Promise<{ courseId:
     </div>
   );
 }
+
