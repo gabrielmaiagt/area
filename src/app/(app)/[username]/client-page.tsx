@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect, useRef } from "react";
@@ -313,7 +314,7 @@ export function ProfileClientPage({ initialUser }: { initialUser: UserProfile })
 
   return (
     <div className="max-w-5xl mx-auto">
-         <div className="w-full h-40 md:h-64 rounded-2xl bg-muted overflow-hidden">
+         <div className="w-full h-48 md:h-72 rounded-2xl bg-muted overflow-hidden">
             {profileBanner && (
                 <img 
                     src={profileBanner.imageUrl} 
@@ -323,7 +324,7 @@ export function ProfileClientPage({ initialUser }: { initialUser: UserProfile })
                 />
             )}
         </div>
-        <Card className="rounded-2xl -mt-16 sm:-mt-20 mx-4 sm:mx-8 shadow-lg">
+        <Card className="rounded-2xl -mt-12 sm:-mt-16 mx-4 sm:mx-8 shadow-lg">
             <CardContent className="p-4 sm:p-6">
                 <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start">
                     <div className="flex flex-col sm:flex-row items-center gap-4">
