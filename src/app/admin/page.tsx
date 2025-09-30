@@ -1,5 +1,4 @@
 
-
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { BookOpen, MessageSquare, Users } from "lucide-react";
@@ -17,7 +16,7 @@ async function getAdminDashboardData() {
     const postsCollection = collection(db, "posts");
 
     const usersCountSnapshot = await getCountFromServer(usersCollection);
-    const coursesCountSnapshot = await getCountFromServer(coursesCollection);
+    const coursesCountSnapshot = await getCountFromServer(query(coursesCollection, where("status", "==", "Publicado")));
     const postsCountSnapshot = await getCountFromServer(postsCollection);
     
     const totalUsers = usersCountSnapshot.data().count;
@@ -157,7 +156,7 @@ export default async function AdminDashboardPage() {
         <Card className="rounded-2xl">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">
-              Total de Cursos
+              Cursos Publicados
             </CardTitle>
             <BookOpen className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
@@ -235,3 +234,5 @@ export default async function AdminDashboardPage() {
     </div>
   );
 }
+
+    

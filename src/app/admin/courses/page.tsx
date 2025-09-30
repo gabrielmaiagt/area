@@ -22,7 +22,7 @@ import NextImage from "next/image";
 import PlaceHolderImages from "@/lib/placeholder-images.json";
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
-import { collection, getDocs, orderBy, query, addDoc, deleteDoc, doc, writeBatch } from "firebase/firestore";
+import { collection, getDocs, orderBy, query, addDoc, deleteDoc, doc, writeBatch, where, getCountFromServer } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
@@ -115,7 +115,6 @@ function AddCourseDialog({ onCourseAdded }: { onCourseAdded: () => void }) {
                 title,
                 description: "Adicione uma descrição detalhada para o seu curso.",
                 status: "Rascunho",
-                students: 0,
                 createdAt: new Date().toISOString(),
                 imageId: "course-react"
             });
@@ -279,19 +278,29 @@ export default function AdminCoursesPage() {
             const coursesCollection = collection(db, "courses");
             const q = query(coursesCollection, orderBy("createdAt", "desc"));
             const coursesSnapshot = await getDocs(q);
-            const coursesList = coursesSnapshot.docs.map(doc => {
-                const data = doc.data();
+
+            const coursesListPromises = coursesSnapshot.docs.map(async (courseDoc) => {
+                const data = courseDoc.data();
                 const date = data.createdAt?.toDate ? data.createdAt.toDate() : new Date(data.createdAt);
+                
+                // Get student count for each course
+                const usersRef = collection(db, "users");
+                const studentsQuery = query(usersRef, where("enrolledCourses", "array-contains", courseDoc.id));
+                const studentsSnapshot = await getCountFromServer(studentsQuery);
+                const studentCount = studentsSnapshot.data().count;
+
                 return {
-                    id: doc.id,
+                    id: courseDoc.id,
                     title: data.title,
                     description: data.description,
                     status: data.status || "Rascunho",
-                    students: data.students || 0,
+                    students: studentCount,
                     createdAt: date.toLocaleDateString('pt-BR'),
                     imageId: data.imageId || "course-react",
                 } as Course;
             });
+            
+            const coursesList = await Promise.all(coursesListPromises);
             setCourses(coursesList);
         } catch (err) {
              console.error("Error fetching courses:", err);
@@ -388,3 +397,5 @@ export default function AdminCoursesPage() {
         </div>
     );
 }
+
+    
