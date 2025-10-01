@@ -8,11 +8,10 @@ import { Instagram, Users } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 
 export function SocialsCard() {
-    // Links de placeholder, você pode alterá-los para os seus links reais
     const socialLinks = {
-        instagram: "https://instagram.com",
-        discord: "https://discord.gg",
-        whatsapp: "https://chat.whatsapp.com"
+        instagram: "https://www.instagram.com/gabrielmaiagt/",
+        discord: "https://discord.gg/K2UH8VBpsz",
+        whatsapp: "https://chat.whatsapp.com/Khh4Ulvu9elLgZvHjGWItX"
     }
 
     return (
