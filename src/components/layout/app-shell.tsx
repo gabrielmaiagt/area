@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Header } from "@/components/layout/header";
@@ -11,11 +12,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-      <main className="flex-1 mt-16 sm:mb-0 mb-20">
-          <div className="container max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+      <div className="flex-1">
+          <main className="container max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 mt-16 pb-20 sm:pb-8">
             {children}
-          </div>
-      </main>
+          </main>
+      </div>
       {/* Mobile nav bar at the bottom */}
       <div className="sm:hidden">
         <MainNav />
