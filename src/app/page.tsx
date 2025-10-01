@@ -109,24 +109,8 @@ function PostComposer() {
         
         setIsPosting(true);
         try {
-            let imageUrls: string[] = [];
-            
-            // 1. Create a new post document reference to get a stable ID
-            const postRef = doc(collection(db, "posts"));
-            const postId = postRef.id;
-
-            // 2. Upload images if they exist, using the stable post ID in the path
-            if (images.length > 0) {
-                const uploadPromises = images.map(async (imageFile) => {
-                    const imageRef = storageRef(storage, `posts/${postId}/${imageFile.name}`);
-                    await uploadBytes(imageRef, imageFile);
-                    return getDownloadURL(imageRef);
-                });
-                imageUrls = await Promise.all(uploadPromises);
-            }
-
-            // 3. Set the post data in Firestore with the generated ID
-            await setDoc(postRef, {
+            // 1. Add post document without images first to get an ID
+            const postDocRef = await addDoc(collection(db, "posts"), {
                 author: {
                     uid: currentUserId,
                     name: userData.name,
@@ -137,9 +121,28 @@ function PostComposer() {
                 createdAt: serverTimestamp(),
                 likes: [],
                 commentsCount: 0,
-                images: imageUrls,
+                images: [], // Initialize with empty array
             });
+            
+            const postId = postDocRef.id;
+            let imageUrls: string[] = [];
 
+            // 2. Upload images if they exist, using the new post ID
+            if (images.length > 0) {
+                const uploadPromises = images.map(async (imageFile) => {
+                    const imageRef = storageRef(storage, `posts/${postId}/${imageFile.name}`);
+                    await uploadBytes(imageRef, imageFile);
+                    return getDownloadURL(imageRef);
+                });
+                imageUrls = await Promise.all(uploadPromises);
+            }
+
+            // 3. Update the post document with the image URLs
+            if (imageUrls.length > 0) {
+                await updateDoc(postDocRef, {
+                    images: imageUrls,
+                });
+            }
 
             setContent("");
             setImages([]);
@@ -153,7 +156,7 @@ function PostComposer() {
             toast({
                 variant: "destructive",
                 title: "Erro ao postar",
-                description: "Não foi possível criar sua publicação. Tente novamente.",
+                description: "Não foi possível criar sua publicação. Verifique as regras de segurança do Firebase Storage.",
             });
         } finally {
             setIsPosting(false);
