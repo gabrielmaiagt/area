@@ -110,6 +110,14 @@ function CommentComposer({ postId, onCommentAdded }: { postId: string, onComment
             const postRef = doc(db, "posts", postId);
             const commentsCollection = collection(db, "post_comments");
 
+            // Fetch the latest user data just before posting
+            const userRef = doc(db, "users", currentUserId);
+            const userSnap = await getDoc(userRef);
+            if (!userSnap.exists()) {
+                throw new Error("Usuário não encontrado.");
+            }
+            const latestUserData = userSnap.data();
+
             await runTransaction(db, async (transaction) => {
                 const postDoc = await transaction.get(postRef);
                 if (!postDoc.exists()) {
@@ -121,9 +129,9 @@ function CommentComposer({ postId, onCommentAdded }: { postId: string, onComment
                     content: content.trim(),
                     author: {
                         uid: currentUserId,
-                        name: userData.name,
-                        username: userData.username,
-                        avatarUrl: userData.avatarUrl || null,
+                        name: latestUserData.name || "Usuário",
+                        username: latestUserData.username || "semusuario",
+                        avatarUrl: latestUserData.avatarUrl || null,
                     },
                     createdAt: serverTimestamp(),
                 });

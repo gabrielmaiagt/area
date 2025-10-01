@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { doc, getDoc, updateDoc } from "firebase/firestore";
+import { doc, getDoc, updateDoc, collection, query, where, getDocs, writeBatch } from "firebase/firestore";
 import { db, storage } from "@/lib/firebase";
 import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -37,6 +37,8 @@ export default function SettingsPage() {
   const [isUploading, setIsUploading] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  const [initialUserData, setInitialUserData] = useState<{name: string, username: string, avatarUrl?: string} | null>(null);
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
@@ -59,6 +61,12 @@ export default function SettingsPage() {
             bio: userData.bio || "",
           });
           
+          setInitialUserData({
+            name: userData.name || "",
+            username: userData.username || "",
+            avatarUrl: userData.avatarUrl || undefined
+          });
+
           if (userData.avatarUrl) {
             setAvatarPreview(userData.avatarUrl);
           }
@@ -109,9 +117,13 @@ export default function SettingsPage() {
       await updateDoc(userRef, { avatarUrl });
 
       setAvatarPreview(avatarUrl);
+      
+      // Trigger cascading update of denormalized data
+      await updateDenormalizedUserData(userId, { avatarUrl });
+
       toast({
         title: "Foto de perfil atualizada!",
-        description: "Sua nova foto já foi salva.",
+        description: "Sua nova foto já foi salva e está sendo atualizada em suas postagens.",
       });
 
     } catch (error) {
@@ -128,15 +140,79 @@ export default function SettingsPage() {
     }
   };
 
+  const updateDenormalizedUserData = async (uid: string, updatedData: Partial<{ name: string; username: string; avatarUrl: string; }>) => {
+      if (!initialUserData) return;
+
+      const newData = {
+          name: updatedData.name || initialUserData.name,
+          username: updatedData.username || initialUserData.username,
+          avatarUrl: updatedData.avatarUrl !== undefined ? updatedData.avatarUrl : initialUserData.avatarUrl,
+      };
+
+      const authorPayload = {
+          uid: uid,
+          ...newData,
+      };
+
+      try {
+        const batch = writeBatch(db);
+
+        // Update Posts
+        const postsQuery = query(collection(db, "posts"), where("author.uid", "==", uid));
+        const postsSnapshot = await getDocs(postsQuery);
+        postsSnapshot.forEach(doc => {
+            batch.update(doc.ref, { author: authorPayload });
+        });
+
+        // Update Post Comments
+        const commentsQuery = query(collection(db, "post_comments"), where("author.uid", "==", uid));
+        const commentsSnapshot = await getDocs(commentsQuery);
+        commentsSnapshot.forEach(doc => {
+            batch.update(doc.ref, { author: authorPayload });
+        });
+
+        // Update Forum Threads
+        const threadsQuery = query(collection(db, "forum_threads"), where("author.uid", "==", uid));
+        const threadsSnapshot = await getDocs(threadsQuery);
+        threadsSnapshot.forEach(doc => {
+            batch.update(doc.ref, { author: authorPayload });
+        });
+
+         // Update Forum Posts (replies)
+        const forumPostsQuery = query(collection(db, "forum_posts"), where("author.uid", "==", uid));
+        const forumPostsSnapshot = await getDocs(forumPostsQuery);
+        forumPostsSnapshot.forEach(doc => {
+            batch.update(doc.ref, { author: authorPayload });
+        });
+
+        await batch.commit();
+
+        console.log("Denormalized user data updated successfully across all content.");
+
+      } catch (error) {
+        console.error("Error updating denormalized user data:", error);
+        // We don't show a toast here to not overwhelm the user if this silent operation fails.
+        // It should be logged for developers.
+      }
+  }
+
+
   const onSubmit: SubmitHandler<ProfileFormValues> = async (data) => {
     if (!userId) return;
     setIsSaving(true);
     try {
       const userRef = doc(db, "users", userId);
-      await updateDoc(userRef, {
+      const updatePayload = {
         name: data.name,
         bio: data.bio,
-      });
+      };
+      await updateDoc(userRef, updatePayload);
+
+      // Trigger update for denormalized data if name changed
+      if (initialUserData && data.name !== initialUserData.name) {
+          await updateDenormalizedUserData(userId, { name: data.name });
+      }
+
       toast({
         title: "Perfil atualizado!",
         description: "Suas informações foram salvas com sucesso.",
