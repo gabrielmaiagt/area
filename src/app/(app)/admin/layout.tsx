@@ -88,7 +88,7 @@ function MobileAdminHeader() {
                  <div className="flex h-16 items-center border-b px-6">
                     <Link href="/admin" className="flex items-center gap-2 font-semibold">
                         <Shield className="h-6 w-6 text-primary" />
-                        <span className="">Painel Admin</span>
+                        <span className="">Fluxo de Páginas</span>
                     </Link>
                 </div>
                 <div className="flex-1 overflow-auto p-4">
@@ -200,5 +200,3 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     </div>
   );
 }
-
-    
