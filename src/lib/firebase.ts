@@ -10,7 +10,7 @@ const firebaseConfig: FirebaseOptions = {
   "apiKey": "AIzaSyDf458xi83-IQMskiIJcmsy-HrLYrItRA4",
   "authDomain": "studio-5790951349-d2e87.firebaseapp.com",
   "messagingSenderId": "150108774051",
-  "storageBucket": "studio-5790951349-d2e87.appspot.com"
+  "storageBucket": "studio-5790951349-d2e87.firebasestorage.app"
 };
 
 // Inicialize o Firebase
