@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 
 type ThemeMode = "light" | "dark" | "system";
 type ThemeColor = "violet" | "green" | "blue" | "orange" | "gray";
@@ -18,8 +18,10 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 export function ThemeProvider({ children }: { children: ReactNode }) {
     const [themeColor, setThemeColorState] = useState<ThemeColor>('violet');
     const [themeMode, setThemeModeState] = useState<ThemeMode>('dark');
+    const [isMounted, setIsMounted] = useState(false);
 
     useEffect(() => {
+        setIsMounted(true);
         try {
             const storedColor = localStorage.getItem('app-theme-color') as ThemeColor | null;
             if (storedColor) {
@@ -34,33 +36,35 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         }
     }, []);
 
-    const setThemeColor = (newTheme: ThemeColor) => {
+    const setThemeColor = useCallback((newTheme: ThemeColor) => {
         try {
             localStorage.setItem('app-theme-color', newTheme);
             setThemeColorState(newTheme);
         } catch (error) {
             console.error("Could not access localStorage:", error);
         }
-    };
+    }, []);
 
-    const setThemeMode = (newMode: ThemeMode) => {
+    const setThemeMode = useCallback((newMode: ThemeMode) => {
         try {
             localStorage.setItem('app-theme-mode', newMode);
             setThemeModeState(newMode);
         } catch (error) {
             console.error("Could not access localStorage:", error);
         }
-    };
+    }, []);
     
     useEffect(() => {
+        if (!isMounted) return;
         // Handle color theme
         document.documentElement.classList.remove('theme-violet', 'theme-green', 'theme-blue', 'theme-orange', 'theme-gray');
         if (themeColor !== 'violet') { // 'violet' is the default and doesn't need a class
             document.documentElement.classList.add(`theme-${themeColor}`);
         }
-    }, [themeColor]);
+    }, [themeColor, isMounted]);
 
     useEffect(() => {
+        if (!isMounted) return;
         // Handle light/dark mode
         const root = window.document.documentElement;
         root.classList.remove("light", "dark");
@@ -72,10 +76,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         }
 
         root.classList.add(themeMode);
-    }, [themeMode]);
-
+    }, [themeMode, isMounted]);
 
     const value = { themeColor, setThemeColor, themeMode, setThemeMode };
+    
+    // Add a data attribute to the body for initial render flicker prevention
+    useEffect(() => {
+      document.body.dataset.themeReady = isMounted ? 'true' : 'false';
+    }, [isMounted]);
 
     return (
         <ThemeContext.Provider value={value}>
