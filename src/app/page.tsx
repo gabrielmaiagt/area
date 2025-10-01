@@ -296,7 +296,9 @@ export default function FeedPage() {
             }
         }
 
-        const postsData: Post[] = querySnapshot.docs.map((doc: DocumentData) => {
+        const postsData: Post[] = querySnapshot.docs
+        .filter(doc => doc.data().author && doc.data().author.username) // Ensure author and username exist
+        .map((doc: DocumentData) => {
             const data = doc.data();
             const likes = Array.isArray(data.likes) ? data.likes : [];
             return {
