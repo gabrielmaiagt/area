@@ -56,7 +56,7 @@ export function SearchModal({ children, data }: SearchModalProps) {
         setOpen(false);
     }
 
-    const handleSearchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    const handleSearchSubmit = (e: React.FormEvent | React.KeyboardEvent) => {
         e.preventDefault();
         if (query.trim()) {
             router.push(`/pesquisa?q=${encodeURIComponent(query.trim())}`);
@@ -75,6 +75,12 @@ export function SearchModal({ children, data }: SearchModalProps) {
 						    placeholder="Pesquisar..."
 						    value={query}
 						    onValueChange={setQuery}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    handleSearchSubmit(e);
+                                }
+                            }}
 					    />
                     </form>
 					<CommandList>
