@@ -41,7 +41,7 @@ export function MainSidebar() {
       <SidebarHeader>
         <Link href="/" className="flex items-center gap-2.5">
             <Icons.logo className="w-7 h-7 text-primary" />
-            <span className="text-xl font-bold tracking-tight">ConnectEd</span>
+            <span className="text-xl font-bold tracking-tight">Fluxo de Páginas</span>
         </Link>
       </SidebarHeader>
       <SidebarContent className="p-2">

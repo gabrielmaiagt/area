@@ -193,8 +193,8 @@ export function Header() {
           <div className="container flex h-16 items-center justify-between px-4 sm:px-6">
               <Link href="/" className="flex items-center gap-2.5">
                   { /* eslint-disable-next-line @next/next/no-img-element */ }
-                  <img src="https://i.postimg.cc/qRMw2F8T/logo-escura.png" alt="Fluxo de Pagina Logo" className="w-8 h-8" />
-                  <span className="text-xl font-bold tracking-tight hidden sm:inline-block">Fluxo de Pagina</span>
+                  <img src="https://i.postimg.cc/qRMw2F8T/logo-escura.png" alt="Fluxo de Páginas Logo" className="w-8 h-8" />
+                  <span className="text-xl font-bold tracking-tight hidden sm:inline-block">Fluxo de Páginas</span>
               </Link>
                <Button asChild>
                   <Link href="/entrar">Entrar</Link>
@@ -214,8 +214,8 @@ export function Header() {
           <div className="flex items-center gap-2.5 justify-start">
               <Link href="/" className="flex items-center gap-2.5">
                   { /* eslint-disable-next-line @next/next/no-img-element */ }
-                  <img src="https://i.postimg.cc/qRMw2F8T/logo-escura.png" alt="Fluxo de Pagina Logo" className="w-8 h-8 hidden sm:block" />
-                  <span className="text-xl font-bold tracking-tight hidden sm:inline-block">Fluxo de Pagina</span>
+                  <img src="https://i.postimg.cc/qRMw2F8T/logo-escura.png" alt="Fluxo de Páginas Logo" className="w-8 h-8 hidden sm:block" />
+                  <span className="text-xl font-bold tracking-tight hidden sm:inline-block">Fluxo de Páginas</span>
               </Link>
           </div>
 
@@ -363,7 +363,7 @@ export function Header() {
             <div className="flex items-center">
                 <Link href="/" className="flex items-center">
                      { /* eslint-disable-next-line @next/next/no-img-element */ }
-                    <img src="https://i.postimg.cc/qRMw2F8T/logo-escura.png" alt="Fluxo de Pagina Logo" className="h-8 w-8" />
+                    <img src="https://i.postimg.cc/qRMw2F8T/logo-escura.png" alt="Fluxo de Páginas Logo" className="h-8 w-8" />
                 </Link>
             </div>
 

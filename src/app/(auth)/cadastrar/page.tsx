@@ -151,10 +151,10 @@ export default function RegisterPage() {
     <Card className="w-full max-w-sm rounded-2xl">
       <CardHeader className="text-center space-y-2">
         { /* eslint-disable-next-line @next/next/no-img-element */ }
-        <img src="https://i.postimg.cc/qRMw2F8T/logo-escura.png" alt="Fluxo de Pagina Logo" className="w-12 h-12 mx-auto text-primary" />
+        <img src="https://i.postimg.cc/qRMw2F8T/logo-escura.png" alt="Fluxo de Páginas Logo" className="w-12 h-12 mx-auto text-primary" />
         <CardTitle className="text-2xl font-bold">Crie sua Conta</CardTitle>
         <CardDescription>
-          Junte-se à comunidade Fluxo de Pagina hoje mesmo.
+          Junte-se à comunidade Fluxo de Páginas hoje mesmo.
         </CardDescription>
       </CardHeader>
       <CardContent>
