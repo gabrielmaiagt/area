@@ -4,7 +4,8 @@
     "origin": [
       "https://*.cloudworkstations.dev",
       "https://*.firebaseapp.com",
-      "http://localhost:9002"
+      "http://localhost:9002",
+      "https://area.fluxodeoferta.site"
     ],
     "method": [
       "GET",
