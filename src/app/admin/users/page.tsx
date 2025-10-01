@@ -1,4 +1,5 @@
 
+
 "use client"
 
 import {
@@ -21,7 +22,7 @@ import { Button } from "@/components/ui/button";
 import { MoreHorizontal, PlusCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
-import { collection, getDocs, orderBy, query, addDoc, deleteDoc, doc, updateDoc } from "firebase/firestore";
+import { collection, getDocs, orderBy, query, addDoc, deleteDoc, doc, updateDoc, where, writeBatch } from "firebase/firestore";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -314,8 +315,7 @@ function UserRow({ user, onUserDeleted, onUserUpdated }: { user: User, onUserDel
                             <AlertDialogHeader>
                             <AlertDialogTitle>Você tem certeza?</AlertDialogTitle>
                             <AlertDialogDescription>
-                                Essa ação não pode ser desfeita. Isso excluirá permanentemente o usuário
-                                e removerá seus dados de nossos servidores.
+                                Essa ação não pode ser desfeita. Isso excluirá permanentemente o usuário e todos os seus posts, comentários e outras contribuições.
                             </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
@@ -382,18 +382,51 @@ export default function AdminUsersPage() {
 
     const handleDeleteUser = async (userId: string) => {
         try {
-            await deleteDoc(doc(db, "users", userId));
+            const batch = writeBatch(db);
+
+            // 1. Get and delete user's posts
+            const postsQuery = query(collection(db, "posts"), where("author.uid", "==", userId));
+            const postsSnapshot = await getDocs(postsQuery);
+            postsSnapshot.forEach(doc => batch.delete(doc.ref));
+
+            // 2. Get and delete user's post comments
+            const commentsQuery = query(collection(db, "post_comments"), where("author.uid", "==", userId));
+            const commentsSnapshot = await getDocs(commentsQuery);
+            commentsSnapshot.forEach(doc => batch.delete(doc.ref));
+
+            // 3. Get and delete user's forum threads
+            const threadsQuery = query(collection(db, "forum_threads"), where("author.uid", "==", userId));
+            const threadsSnapshot = await getDocs(threadsQuery);
+            threadsSnapshot.forEach(doc => batch.delete(doc.ref));
+
+            // 4. Get and delete user's forum posts/replies
+            const forumPostsQuery = query(collection(db, "forum_posts"), where("author.uid", "==", userId));
+            const forumPostsSnapshot = await getDocs(forumPostsQuery);
+            forumPostsSnapshot.forEach(doc => batch.delete(doc.ref));
+            
+            // 5. Get and delete user's completed lessons
+            const completedLessonsQuery = query(collection(db, "users", userId, "completedLessons"));
+            const completedLessonsSnapshot = await getDocs(completedLessonsQuery);
+            completedLessonsSnapshot.forEach(doc => batch.delete(doc.ref));
+
+            // 6. Delete the user document itself
+            const userRef = doc(db, "users", userId);
+            batch.delete(userRef);
+
+            // Commit the batch
+            await batch.commit();
+
             toast({
-                title: "Usuário excluído!",
-                description: "O usuário foi removido com sucesso.",
+                title: "Usuário e dados excluídos!",
+                description: "O usuário e todas as suas contribuições foram removidos com sucesso.",
             });
             fetchUsers(); // Refresh the list
         } catch (error) {
-            console.error("Error deleting user:", error);
+            console.error("Error deleting user and their data:", error);
             toast({
                 variant: "destructive",
                 title: "Erro ao excluir",
-                description: "Não foi possível remover o usuário. Tente novamente.",
+                description: "Não foi possível remover o usuário e seus dados. Tente novamente.",
             });
         }
     };
