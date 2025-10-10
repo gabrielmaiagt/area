@@ -33,14 +33,17 @@ async function generateUniqueUsername(name: string): Promise<string> {
 
 async function sendWelcomeEmail({ name, email, password }: { name: string; email: string; password?: string }) {
     if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-        await logToFirestore('warn', 'EMAIL_USER ou EMAIL_PASS não estão configurados. O envio de e-mail foi ignorado.', 'email-service');
-        return;
+        const warning = 'EMAIL_USER ou EMAIL_PASS não estão configurados. O envio de e-mail foi ignorado.';
+        console.warn(warning);
+        await logToFirestore('warn', warning, 'email-service');
+        // We throw here so the API response indicates the configuration issue
+        throw new Error(warning);
     }
 
     const transporter = nodemailer.createTransport({
         host: process.env.EMAIL_HOST || 'smtp.gmail.com',
         port: Number(process.env.EMAIL_PORT || 587),
-        secure: (process.env.EMAIL_PORT || '587') === '465',
+        secure: false, // Use 'true' for port 465, 'false' for all other ports
         auth: {
             user: process.env.EMAIL_USER,
             pass: process.env.EMAIL_PASS,
@@ -67,7 +70,7 @@ async function sendWelcomeEmail({ name, email, password }: { name: string; email
     `;
 
     const mailOptions = {
-        from: `"Fluxo de Páginas" <${process.env.EMAIL_FROM || 'noreply@example.com'}>`,
+        from: `"Fluxo de Páginas" <${process.env.EMAIL_FROM || process.env.EMAIL_USER}>`,
         to: email,
         subject: "Bem-vindo(a) ao Fluxo de Páginas - Seus Dados de Acesso",
         html: emailHtml,
@@ -77,8 +80,13 @@ async function sendWelcomeEmail({ name, email, password }: { name: string; email
         await transporter.sendMail(mailOptions);
         await logToFirestore('log', `Welcome email sent to ${email}.`, 'email-service');
     } catch (error) {
-        const errorMessage = (error instanceof Error) ? error.message : "An unknown error occurred";
+        // Log the detailed error to the console for immediate debugging
+        console.error("Nodemailer error:", error);
+        
+        const errorMessage = (error instanceof Error) ? error.message : "An unknown error occurred during email sending";
         await logToFirestore('error', `Failed to send email to ${email}: ${errorMessage}`, 'email-service', { error: String(error) });
+        // Re-throw the error to be caught by the main handler
+        throw new Error(`Email sending failed: ${errorMessage}`);
     }
 }
 
@@ -202,7 +210,9 @@ export async function POST(request: NextRequest) {
     } catch (error) {
         const errorMessage = (error instanceof Error) ? error.message : "An unknown error occurred";
         
-         await logToFirestore(
+        console.error("Webhook processing failed:", error);
+
+        await logToFirestore(
             'error', 
             `CRITICAL: Webhook processing failed: ${errorMessage}`, 
             'webhook-handler-error',
@@ -212,7 +222,13 @@ export async function POST(request: NextRequest) {
             }
         );
 
-        // Always return a 200 to the webhook provider to prevent retries for failed logic
-        return NextResponse.json({ message: "Webhook received, but an internal error occurred." }, { status: 200 });
+        // Return a more descriptive error in the response for easier debugging during tests
+        return NextResponse.json(
+            { 
+                message: "Webhook received, but an internal error occurred.",
+                error: errorMessage
+            }, 
+            { status: 500 } // Use 500 to indicate a server-side failure
+        );
     }
 }
