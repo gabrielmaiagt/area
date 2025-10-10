@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/firebase";
 import { collection, addDoc, query, where, getDocs, serverTimestamp, doc, updateDoc, arrayUnion } from "firebase/firestore";
 import { logToFirestore } from "@/lib/logger";
+import nodemailer from "nodemailer";
 
 /**
  * Generates a unique username from a given name.
@@ -29,6 +30,56 @@ async function generateUniqueUsername(name: string): Promise<string> {
         counter++;
     }
 }
+
+async function sendWelcomeEmail({ name, email, password }: { name: string; email: string; password?: string }) {
+    // IMPORTANT: For this to work, you must set the following environment variables.
+    // For Gmail, you might need to create an "App Password".
+    // See: https://support.google.com/accounts/answer/185833
+    const transporter = nodemailer.createTransport({
+        host: process.env.EMAIL_HOST, // e.g., 'smtp.gmail.com'
+        port: Number(process.env.EMAIL_PORT) || 587,
+        secure: (process.env.EMAIL_PORT === '465'), // true for 465, false for other ports
+        auth: {
+            user: process.env.EMAIL_USER, // Your email address
+            pass: process.env.EMAIL_PASS, // Your email password or App Password
+        },
+    });
+
+    const emailHtml = `
+        <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+            <h1 style="color: #6a0dad;">Bem-vindo(a) ao Fluxo de Páginas!</h1>
+            <p>Olá ${name},</p>
+            <p>Sua conta foi criada com sucesso. Abaixo estão os seus detalhes de login:</p>
+            <div style="background-color: #f4f4f4; padding: 15px; border-radius: 5px; margin: 20px 0;">
+                <p style="margin: 0;"><strong>Login:</strong> ${email}</p>
+                ${password ? `<p style="margin: 5px 0 0 0;"><strong>Senha:</strong> ${password}</p>` : ''}
+            </div>
+            <p>Clique no botão abaixo para aceder à sua área de membros e começar a explorar.</p>
+            <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/entrar" style="background-color: #6a0dad; color: white; padding: 12px 25px; text-decoration: none; border-radius: 5px; display: inline-block; margin-top: 10px;">
+                Aceder à Área de Membros
+            </a>
+            <p style="margin-top: 30px; font-size: 12px; color: #888;">
+                Se você não se inscreveu, por favor ignore este e-mail.
+            </p>
+        </div>
+    `;
+
+    const mailOptions = {
+        from: `"Fluxo de Páginas" <${process.env.EMAIL_FROM || process.env.EMAIL_USER}>`,
+        to: email,
+        subject: "Bem-vindo(a) ao Fluxo de Páginas - Seus Dados de Acesso",
+        html: emailHtml,
+    };
+
+    try {
+        await transporter.sendMail(mailOptions);
+        await logToFirestore('log', `Welcome email sent successfully to ${email}.`, 'email-service');
+    } catch (error) {
+        const errorMessage = (error instanceof Error) ? error.message : "An unknown error occurred";
+        await logToFirestore('error', `Failed to send welcome email to ${email}: ${errorMessage}`, 'email-service', { error: String(error) });
+    }
+}
+
 
 /**
  * Handles POST requests for the /api/create-user webhook.
@@ -86,6 +137,7 @@ export async function POST(request: NextRequest) {
 
         let userId: string;
         let isNewUser = false;
+        const tempPassword = "123456"; // Plaintext password
 
         if (querySnapshot.empty) {
             const uniqueUsername = await generateUniqueUsername(customerName);
@@ -93,7 +145,7 @@ export async function POST(request: NextRequest) {
                 name: customerName,
                 email: customerEmail,
                 username: uniqueUsername,
-                password: "123456", // WARNING: Storing password in plain text.
+                password: tempPassword, // WARNING: Storing password in plain text.
                 role: "Usuário",
                 status: "Ativo",
                 createdAt: serverTimestamp(),
@@ -105,6 +157,10 @@ export async function POST(request: NextRequest) {
             });
             userId = newUserDoc.id;
             isNewUser = true;
+
+            // Send welcome email for new user
+            await sendWelcomeEmail({ name: customerName, email: customerEmail, password: tempPassword });
+            
             await logToFirestore('log', `Successfully created user for ${customerEmail} with ID ${userId}`, 'webhook-handler');
         } else {
              userId = querySnapshot.docs[0].id;
