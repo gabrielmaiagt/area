@@ -86,7 +86,7 @@ async function sendWelcomeEmail({ name, email, password }: { name: string; email
         const errorMessage = (error instanceof Error) ? error.message : "An unknown error occurred during email sending";
         await logToFirestore('error', `Failed to send email to ${email}: ${errorMessage}`, 'email-service', { error: String(error) });
         // Re-throw the error to be caught by the main handler
-        throw new Error(`Email sending failed: ${errorMessage}`);
+        throw new Error(`Falha no envio do email: ${errorMessage}`);
     }
 }
 
@@ -205,11 +205,21 @@ export async function POST(request: NextRequest) {
         }
         // --- End Course Enrollment Logic ---
 
-        return NextResponse.json({ message: `User ${isNewUser ? 'created' : 'found'} and processed successfully.` }, { status: isNewUser ? 201 : 200 });
+        if (isNewUser) {
+             return NextResponse.json({ 
+                message: `Usuário ${customerName} criado com sucesso, com o ${customerEmail}, e o email de boas vindas foi enviado com sucesso.` 
+            }, { status: 201 });
+        } else {
+             return NextResponse.json({ 
+                message: `Utilizador ${customerName} (${customerEmail}) já existia e foi processado com sucesso.` 
+            }, { status: 200 });
+        }
+
 
     } catch (error) {
         const errorMessage = (error instanceof Error) ? error.message : "An unknown error occurred";
         
+        // Log the detailed error to the console for immediate debugging
         console.error("Webhook processing failed:", error);
 
         await logToFirestore(
@@ -217,15 +227,15 @@ export async function POST(request: NextRequest) {
             `CRITICAL: Webhook processing failed: ${errorMessage}`, 
             'webhook-handler-error',
             { 
-                payload: webhookPayload,
+                payload: webhookPayload, // Log the received payload on error
                 error: String(error)
             }
         );
 
-        // Return a more descriptive error in the response for easier debugging during tests
+        // Return a more descriptive error in the response for easier debugging
         return NextResponse.json(
             { 
-                message: "Webhook received, but an internal error occurred.",
+                message: "O webhook foi recebido, mas ocorreu um erro interno.",
                 error: errorMessage
             }, 
             { status: 500 } // Use 500 to indicate a server-side failure
