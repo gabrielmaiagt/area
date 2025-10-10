@@ -32,10 +32,19 @@ async function generateUniqueUsername(name: string): Promise<string> {
 }
 
 async function sendWelcomeEmail({ name, email, password }: { name: string; email: string; password?: string }) {
-    // Using JSON transport to "mock" email sending for development/testing.
-    // The email content will be logged to the console instead of being sent.
+    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+        await logToFirestore('warn', 'EMAIL_USER ou EMAIL_PASS não estão configurados. O envio de e-mail foi ignorado.', 'email-service');
+        return;
+    }
+
     const transporter = nodemailer.createTransport({
-        jsonTransport: true
+        host: process.env.EMAIL_HOST || 'smtp.gmail.com',
+        port: Number(process.env.EMAIL_PORT || 587),
+        secure: (process.env.EMAIL_PORT || '587') === '465',
+        auth: {
+            user: process.env.EMAIL_USER,
+            pass: process.env.EMAIL_PASS,
+        },
     });
 
     const emailHtml = `
@@ -65,18 +74,11 @@ async function sendWelcomeEmail({ name, email, password }: { name: string; email
     };
 
     try {
-        const info = await transporter.sendMail(mailOptions);
-        console.log("--- MOCKED EMAIL SENT ---");
-        console.log("To:", mailOptions.to);
-        console.log("Subject:", mailOptions.subject);
-        // The `info.message` contains the full JSON of the email object.
-        console.log("Email Content (JSON):", JSON.parse(info.message as string));
-        console.log("-------------------------");
-        
-        await logToFirestore('log', `Mocked welcome email generated for ${email}.`, 'email-service-mock');
+        await transporter.sendMail(mailOptions);
+        await logToFirestore('log', `Welcome email sent to ${email}.`, 'email-service');
     } catch (error) {
         const errorMessage = (error instanceof Error) ? error.message : "An unknown error occurred";
-        await logToFirestore('error', `Failed to generate mock email for ${email}: ${errorMessage}`, 'email-service-mock', { error: String(error) });
+        await logToFirestore('error', `Failed to send email to ${email}: ${errorMessage}`, 'email-service', { error: String(error) });
     }
 }
 
