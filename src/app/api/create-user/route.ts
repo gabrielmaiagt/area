@@ -32,17 +32,10 @@ async function generateUniqueUsername(name: string): Promise<string> {
 }
 
 async function sendWelcomeEmail({ name, email, password }: { name: string; email: string; password?: string }) {
-    // IMPORTANT: For this to work, you must set the following environment variables.
-    // For Gmail, you might need to create an "App Password".
-    // See: https://support.google.com/accounts/answer/185833
+    // Using JSON transport to "mock" email sending for development/testing.
+    // The email content will be logged to the console instead of being sent.
     const transporter = nodemailer.createTransport({
-        host: process.env.EMAIL_HOST, // e.g., 'smtp.gmail.com'
-        port: Number(process.env.EMAIL_PORT) || 587,
-        secure: (process.env.EMAIL_PORT === '465'), // true for 465, false for other ports
-        auth: {
-            user: process.env.EMAIL_USER, // Your email address
-            pass: process.env.EMAIL_PASS, // Your email password or App Password
-        },
+        jsonTransport: true
     });
 
     const emailHtml = `
@@ -65,18 +58,25 @@ async function sendWelcomeEmail({ name, email, password }: { name: string; email
     `;
 
     const mailOptions = {
-        from: `"Fluxo de Páginas" <${process.env.EMAIL_FROM || process.env.EMAIL_USER}>`,
+        from: `"Fluxo de Páginas" <${process.env.EMAIL_FROM || 'noreply@example.com'}>`,
         to: email,
         subject: "Bem-vindo(a) ao Fluxo de Páginas - Seus Dados de Acesso",
         html: emailHtml,
     };
 
     try {
-        await transporter.sendMail(mailOptions);
-        await logToFirestore('log', `Welcome email sent successfully to ${email}.`, 'email-service');
+        const info = await transporter.sendMail(mailOptions);
+        console.log("--- MOCKED EMAIL SENT ---");
+        console.log("To:", mailOptions.to);
+        console.log("Subject:", mailOptions.subject);
+        // The `info.message` contains the full JSON of the email object.
+        console.log("Email Content (JSON):", JSON.parse(info.message as string));
+        console.log("-------------------------");
+        
+        await logToFirestore('log', `Mocked welcome email generated for ${email}.`, 'email-service-mock');
     } catch (error) {
         const errorMessage = (error instanceof Error) ? error.message : "An unknown error occurred";
-        await logToFirestore('error', `Failed to send welcome email to ${email}: ${errorMessage}`, 'email-service', { error: String(error) });
+        await logToFirestore('error', `Failed to generate mock email for ${email}: ${errorMessage}`, 'email-service-mock', { error: String(error) });
     }
 }
 
