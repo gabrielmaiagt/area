@@ -59,9 +59,9 @@ async function sendWelcomeEmail({ name, email, password }: { name: string; email
                 <p style="margin: 0;"><strong>Login:</strong> ${email}</p>
                 ${password ? `<p style="margin: 5px 0 0 0;"><strong>Senha:</strong> ${password}</p>` : ''}
             </div>
-            <p>Clique no botão abaixo para aceder à sua área de membros e começar a explorar.</p>
+            <p>Clique no botão abaixo para entrar na sua área de membros e começar a explorar.</p>
             <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/entrar" style="background-color: #6a0dad; color: white; padding: 12px 25px; text-decoration: none; border-radius: 5px; display: inline-block; margin-top: 10px;">
-                Aceder à Área de Membros
+                Entrar na Área de Membros
             </a>
             <p style="margin-top: 30px; font-size: 12px; color: #888;">
                 Se você não se inscreveu, por favor ignore este e-mail.
