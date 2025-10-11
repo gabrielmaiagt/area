@@ -18,12 +18,9 @@ const app = getApps().length ? getApps()[0]! : initializeApp(cfg);
 /** 1) Registra o SW com escopo "/" e espera ficar pronto */
 export async function registerFcmSW(): Promise<ServiceWorkerRegistration | null> {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator) || !(await isSupported())) {
-    console.log("FCM not supported.");
     return null;
   }
-  
   const reg = await navigator.serviceWorker.register("/firebase-messaging-sw.js", { scope: "/" });
-  
   // Garante que está ativo (evita race)
   await navigator.serviceWorker.ready;
   return reg;

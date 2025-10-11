@@ -11,26 +11,29 @@ export default function ClientInit() {
   const { toast } = useToast();
 
   useEffect(() => {
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) {
+        return;
+    }
+
     // Attach foreground handler immediately to catch any incoming messages
     attachForegroundHandler((payload) => {
-        if (payload.notification) {
-            toast({
-                title: payload.notification.title,
-                description: payload.notification.body,
-            });
-        }
+        const title = payload.notification?.title ?? "Nova Notificação";
+        const description = payload.notification?.body ?? "";
+        
+        toast({
+            title: title,
+            description: description,
+        });
     });
-  }, [toast]);
-  
-  useEffect(() => {
-    // This effect handles the registration and token request logic
+    
     if (currentUserId) {
         (async () => {
             const reg = await registerFcmSW();
             if (reg) {
                 // Check if we should prompt for permission
                 const permissionRequested = localStorage.getItem('pushPermissionRequested');
-                if (!permissionRequested) {
+                if (Notification.permission === 'default' && !permissionRequested) {
+                    // Delay the toast to not be too intrusive on page load
                     setTimeout(() => {
                         toast({
                             title: "Receba Notificações!",
@@ -41,7 +44,7 @@ export default function ClientInit() {
                                     if(token) {
                                         toast({ title: "Obrigado!", description: "Notificações ativadas."})
                                     } else {
-                                        toast({ variant: "destructive", title: "Falha", description: "Não foi possível ativar as notificações."})
+                                        toast({ variant: "destructive", title: "Falha", description: "Não foi possível ativar as notificações. Verifique as permissões no seu navegador."})
                                     }
                                 }}>
                                     Ativar
@@ -50,7 +53,7 @@ export default function ClientInit() {
                             duration: 15000,
                         });
                         localStorage.setItem('pushPermissionRequested', 'true');
-                    }, 5000);
+                    }, 8000); // 8-second delay
                 } else if (Notification.permission === 'granted') {
                     // If permission is already granted, just get the token silently
                     await requestFcmToken(reg, currentUserId);
