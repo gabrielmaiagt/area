@@ -27,8 +27,14 @@ export const logToFirestore = async (
         logData.userAgent = window.navigator.userAgent;
         logData.url = window.location.href;
     }
-
+    
+    // The client-side `db` instance from 'firebase/firestore' is used here.
+    // The API routes which are server-side will need to use the Admin SDK.
+    // This function as-is works for client-side logging.
+    // Server-side logging needs its own implementation or a modified one.
+    // Let's assume for now this function is primarily used on the client.
     await addDoc(collection(db, 'app_logs'), logData);
+
   } catch (error) {
     // If logging to Firestore fails, log to the original console to avoid an infinite loop
     console.log(`Failed to log to Firestore: ${ (error as Error).message }`);

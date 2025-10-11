@@ -1,7 +1,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminApp } from "@/lib/firebase-admin";
-import { collection, getDocs } from "firebase/firestore";
+// Removido: import { collection, getDocs } from "firebase/firestore";
 import { getFirestore } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 import { logToFirestore } from "@/lib/logger";
@@ -20,7 +20,8 @@ export async function POST(request: NextRequest) {
         }
 
         // 1. Buscar todos os tokens FCM da base de dados
-        const tokensSnapshot = await getDocs(collection(db, "fcm_tokens"));
+        // CORREÇÃO: Usar db.collection() para o SDK de Admin
+        const tokensSnapshot = await db.collection("fcm_tokens").get();
         if (tokensSnapshot.empty) {
             await logToFirestore('warn', 'Nenhum token FCM encontrado para enviar notificações push.', 'send-push-notification');
             return NextResponse.json({ message: "Nenhum utilizador para notificar." }, { status: 200 });
