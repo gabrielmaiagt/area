@@ -7,28 +7,27 @@ const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT
 
 let adminApp: admin.app.App;
 
-if (serviceAccount) {
-    if (!admin.apps.length) {
+// Garante que a inicialização só acontece uma vez.
+if (admin.apps.length === 0) {
+    if (serviceAccount) {
         adminApp = admin.initializeApp({
             credential: admin.credential.cert(serviceAccount)
         });
     } else {
-        adminApp = admin.app();
+        console.warn("FIREBASE_SERVICE_ACCOUNT not set. Firebase Admin SDK features will be unavailable.");
+        // Em ambientes de desenvolvimento sem a chave, podemos inicializar sem credenciais
+        // para evitar que a aplicação quebre, embora as funcionalidades de admin não funcionem.
+        adminApp = admin.initializeApp();
     }
 } else {
-    console.warn("FIREBASE_SERVICE_ACCOUNT not set. Firebase Admin SDK not initialized.");
-    // Criar uma app "falsa" para evitar que o código quebre, mas que não funcionará
-    if (!admin.apps.length) {
-        adminApp = admin.initializeApp();
-    } else {
-        adminApp = admin.app();
-    }
+    adminApp = admin.app();
 }
 
 
 export const getAdminApp = () => {
-    if (!serviceAccount) {
-        throw new Error("Firebase Admin SDK not initialized. Service account is missing.");
+    // A verificação agora é feita no uso, não na inicialização.
+    if (!serviceAccount && process.env.NODE_ENV === "production") {
+        throw new Error("Firebase Admin SDK not initialized. Service account is missing in production.");
     }
     return adminApp;
 };
