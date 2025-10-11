@@ -22,51 +22,66 @@ import 'react-image-crop/dist/ReactCrop.css';
 const ASPECT_RATIO = 1920 / 512;
 const MIN_DIMENSION = 150;
 
-function getCroppedImg(image: HTMLImageElement, crop: CropType): Promise<Blob> {
-  const canvas = document.createElement("canvas");
-  const scaleX = image.naturalWidth / image.width;
-  const scaleY = image.naturalHeight / image.height;
-  canvas.width = crop.width;
-  canvas.height = crop.height;
-  const ctx = canvas.getContext("2d");
+function getCroppedImg(
+    image: HTMLImageElement,
+    crop: CropType,
+    fileName: string
+): Promise<File> {
+    const canvas = document.createElement("canvas");
+    const scaleX = image.naturalWidth / image.width;
+    const scaleY = image.naturalHeight / image.height;
+    
+    // Ensure crop dimensions are valid
+    const cropWidth = crop.width || 0;
+    const cropHeight = crop.height || 0;
+    
+    canvas.width = cropWidth;
+    canvas.height = cropHeight;
+    const ctx = canvas.getContext("2d");
 
-  if (!ctx) {
-    return Promise.reject(new Error('Failed to get canvas context'));
-  }
+    if (!ctx) {
+        return Promise.reject(new Error('Failed to get canvas context'));
+    }
 
-  const pixelRatio = window.devicePixelRatio;
-  canvas.width = crop.width * pixelRatio;
-  canvas.height = crop.height * pixelRatio;
-  ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-  ctx.imageSmoothingQuality = "high";
+    const pixelRatio = window.devicePixelRatio;
+    canvas.width = cropWidth * pixelRatio;
+    canvas.height = cropHeight * pixelRatio;
+    ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+    ctx.imageSmoothingQuality = "high";
 
-  ctx.drawImage(
-    image,
-    crop.x * scaleX,
-    crop.y * scaleY,
-    crop.width * scaleX,
-    crop.height * scaleY,
-    0,
-    0,
-    crop.width,
-    crop.height
-  );
+    ctx.drawImage(
+        image,
+        crop.x * scaleX,
+        crop.y * scaleY,
+        cropWidth * scaleX,
+        cropHeight * scaleY,
+        0,
+        0,
+        cropWidth,
+        cropHeight
+    );
 
-  return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => {
-      if (!blob) {
-        reject(new Error('Canvas is empty'));
-        return;
-      }
-      resolve(blob);
-    }, "image/jpeg", 0.95);
-  });
+    return new Promise((resolve, reject) => {
+        canvas.toBlob(
+            (blob) => {
+                if (!blob) {
+                    reject(new Error('Canvas is empty'));
+                    return;
+                }
+                const file = new File([blob], fileName, { type: 'image/jpeg', lastModified: Date.now() });
+                resolve(file);
+            },
+            'image/jpeg',
+            0.95
+        );
+    });
 }
 
 export default function AdminBannerPage() {
     const [imageUrl, setImageUrl] = useState<string | null>(null);
     const [linkUrl, setLinkUrl] = useState('');
     const [imageFile, setImageFile] = useState<File | null>(null); // This will be the cropped image file
+    const [originalFileName, setOriginalFileName] = useState('');
     const [loading, setLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -118,6 +133,7 @@ export default function AdminBannerPage() {
     const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         if (file) {
+            setOriginalFileName(file.name);
             const reader = new FileReader();
             reader.addEventListener('load', () => {
                 setImgSrc(reader.result?.toString() || '');
@@ -130,8 +146,7 @@ export default function AdminBannerPage() {
     const handleCropConfirm = async () => {
         if (imgRef.current && crop && crop.width && crop.height) {
             try {
-                const croppedImageBlob = await getCroppedImg(imgRef.current, crop);
-                const croppedImageFile = new File([croppedImageBlob], "cropped-banner.jpg", { type: "image/jpeg" });
+                const croppedImageFile = await getCroppedImg(imgRef.current, crop, originalFileName);
                 
                 setImageFile(croppedImageFile);
                 setImageUrl(URL.createObjectURL(croppedImageFile));
@@ -244,7 +259,7 @@ export default function AdminBannerPage() {
                             />
                             <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isSaving}>
                                 <Upload className="mr-2 h-4 w-4" />
-                                {imageFile ? `Alterar Imagem` : "Carregar Nova Imagem"}
+                                {imageUrl ? `Alterar Imagem` : "Carregar Nova Imagem"}
                             </Button>
                              <p className="text-xs text-muted-foreground mt-2">Recomendado: 1920x512 pixels.</p>
                         </div>
