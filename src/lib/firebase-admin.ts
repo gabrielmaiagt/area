@@ -1,46 +1,59 @@
 
 import * as admin from 'firebase-admin';
 
-// Carrega as variáveis de ambiente do ficheiro .env. Isto é crucial para ambientes de desenvolvimento.
+// Carrega as variáveis de ambiente do ficheiro .env.
 require('dotenv').config();
 
 let adminApp: admin.app.App | undefined;
+
+/**
+ * Analisa a string da conta de serviço, corrigindo a formatação da chave privada.
+ * Esta é a solução robusta para lidar com a forma como as variáveis de ambiente
+ * de múltiplas linhas são tratadas em diferentes ambientes (build vs. execução).
+ * @param serviceAccountString A string JSON da variável de ambiente.
+ * @returns Um objeto de conta de serviço válido.
+ */
+function parseServiceAccount(serviceAccountString: string): admin.ServiceAccount {
+    try {
+        const serviceAccountJson = JSON.parse(serviceAccountString);
+
+        // CORREÇÃO CRÍTICA: Assegura que a private_key tem as quebras de linha corretas.
+        // As variáveis de ambiente podem escapar o '\n' como '\\n'.
+        if (serviceAccountJson.private_key) {
+            serviceAccountJson.private_key = serviceAccountJson.private_key.replace(/\\n/g, '\n');
+        }
+
+        return serviceAccountJson;
+    } catch (e) {
+        console.error("Falha CRÍTICA ao analisar FIREBASE_SERVICE_ACCOUNT. Verifique se é um JSON válido.", e);
+        throw new Error("A variável de ambiente FIREBASE_SERVICE_ACCOUNT está mal formatada.");
+    }
+}
+
 
 function initializeAdminApp(): admin.app.App {
     const serviceAccountString = process.env.FIREBASE_SERVICE_ACCOUNT;
 
     if (!serviceAccountString) {
+        console.error("FIREBASE_SERVICE_ACCOUNT não encontrada no ambiente.");
         throw new Error("A variável de ambiente FIREBASE_SERVICE_ACCOUNT não foi encontrada.");
     }
-
-    try {
-        const serviceAccountJson = JSON.parse(serviceAccountString);
-
-        // Correção definitiva: A `private_key` vem com `\\n` em vez de `\n` da variável de ambiente.
-        // Precisamos de substituir manualmente para que o SDK do Firebase a aceite.
-        serviceAccountJson.private_key = serviceAccountJson.private_key.replace(/\\n/g, '\n');
-
-        if (admin.apps.length > 0) {
-            // Se já houver uma app inicializada, retorna-a.
-            // Isto pode acontecer em ambientes com "hot-reloading".
-            return admin.apps[0]!;
-        }
-
-        // Inicializa a app do Firebase Admin com as credenciais corrigidas.
-        return admin.initializeApp({
-            credential: admin.credential.cert(serviceAccountJson)
-        });
-
-    } catch (e: any) {
-        console.error("Falha CRÍTICA ao inicializar o Firebase Admin SDK:", e.message);
-        // Lança um erro claro que será capturado pela API route.
-        throw new Error("A variável FIREBASE_SERVICE_ACCOUNT contém um JSON inválido ou está mal formatada.");
+    
+    // Evita inicialização dupla em ambientes com hot-reload
+    if (admin.apps.length > 0) {
+        return admin.apps[0]!;
     }
+
+    const serviceAccount = parseServiceAccount(serviceAccountString);
+
+    return admin.initializeApp({
+        credential: admin.credential.cert(serviceAccount)
+    });
 }
 
 /**
- * Obtém a instância da aplicação de Admin do Firebase.
- * Implementa um padrão Singleton para garantir que a app só é inicializada uma vez.
+ * Obtém a instância da aplicação de Admin do Firebase (Singleton).
+ * A inicialização é "preguiçosa" (lazy), ocorrendo apenas na primeira chamada.
  */
 export const getAdminApp = (): admin.app.App => {
     if (!adminApp) {
