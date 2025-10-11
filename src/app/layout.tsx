@@ -9,6 +9,7 @@ import { Suspense, useEffect } from 'react';
 import { setupLogging } from '@/lib/logger';
 import { AppShell } from '@/components/layout/app-shell';
 import { ThemeProvider } from '@/hooks/use-theme';
+import { registerServiceWorker } from '@/lib/firebase-messaging';
 
 export default function RootLayout({
   children,
@@ -19,6 +20,8 @@ export default function RootLayout({
 
   useEffect(() => {
     setupLogging();
+    // Registra o Service Worker assim que a aplicação carrega.
+    registerServiceWorker();
   }, []);
 
   const isAuthRoute = pathname === '/entrar' || pathname === '/cadastrar' || pathname === '/recuperar';

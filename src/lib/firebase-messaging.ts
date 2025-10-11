@@ -6,29 +6,32 @@ import { app, db } from "./firebase";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 
 // Função para registrar o Service Worker
-async function registerServiceWorker() {
-  if ('serviceWorker' in navigator) {
-    try {
-      const firebaseConfigParams = new URLSearchParams({
-        apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY!,
-        authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN!,
-        projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID!,
-        storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET!,
-        messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID!,
-        appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID!,
-      }).toString();
-      
-      // CORREÇÃO: Removido o { scope: '/' } para permitir que o navegador use o escopo padrão e mais seguro,
-      // evitando conflitos de permissão em alguns ambientes.
-      const registration = await navigator.serviceWorker.register(`/firebase-messaging-sw.js?${firebaseConfigParams}`);
-      console.log('Service Worker registrado com sucesso, escopo:', registration.scope);
-      return registration;
-    } catch (error) {
-      console.error('Falha ao registrar o Service Worker:', error);
-      return null;
-    }
+// Esta função deve ser chamada o mais cedo possível no ciclo de vida da aplicação.
+export async function registerServiceWorker() {
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) {
+    console.log("Service Worker não é suportado neste navegador.");
+    return;
   }
-  return null;
+
+  try {
+    const firebaseConfigParams = new URLSearchParams({
+      apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY!,
+      authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN!,
+      projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID!,
+      storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET!,
+      messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID!,
+      appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID!,
+    }).toString();
+    
+    // Registra o Service Worker especificando o escopo para a raiz do site.
+    // Isto é crucial para que ele possa receber notificações para qualquer página.
+    const registration = await navigator.serviceWorker.register(`/firebase-messaging-sw.js?${firebaseConfigParams}`, { scope: '/' });
+    console.log('Service Worker registrado com sucesso, escopo:', registration.scope);
+    return registration;
+  } catch (error) {
+    console.error('Falha ao registrar o Service Worker:', error);
+    return null;
+  }
 }
 
 export const requestPermissionAndGetToken = async (userId: string) => {
@@ -49,19 +52,15 @@ export const requestPermissionAndGetToken = async (userId: string) => {
         return null;
     }
 
-    // 2. Registar o Service Worker de forma explícita
-    const registration = await registerServiceWorker();
-    if (!registration) {
-        console.error("Registo do Service Worker falhou. Não é possível obter o token.");
-        return null;
-    }
-
-    // 3. Obter o VAPID key do ambiente
+    // 2. Obter o VAPID key do ambiente
     const vapidKey = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY;
     if (!vapidKey) {
         console.error("VAPID key para o FCM não encontrada nas variáveis de ambiente.");
         return null;
     }
+
+    // 3. Obter o registo do Service Worker que já deve ter sido feito
+    const registration = await navigator.serviceWorker.ready;
 
     try {
         const messaging = getMessaging(app);
