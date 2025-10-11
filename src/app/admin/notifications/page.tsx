@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Send, Trash2 } from "lucide-react";
-import { collection, addDoc, serverTimestamp, getDocs, query, orderBy, deleteDoc, doc } from "firebase/firestore";
+import { collection, addDoc, serverTimestamp, getDocs, query, orderBy, deleteDoc, doc, writeBatch } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDistanceToNow } from "date-fns";
@@ -141,6 +141,31 @@ export default function AdminNotificationsPage() {
             toast({ variant: "destructive", title: "Erro ao excluir." });
         }
     };
+    
+    const handleClearAll = async () => {
+        try {
+            const notificationsCollection = collection(db, "notifications");
+            const snapshot = await getDocs(notificationsCollection);
+
+            if (snapshot.empty) {
+                toast({ title: "Nenhuma notificação para limpar." });
+                return;
+            }
+
+            const batch = writeBatch(db);
+            snapshot.docs.forEach(doc => {
+                batch.delete(doc.ref);
+            });
+            await batch.commit();
+
+            setNotifications([]);
+            toast({ title: "Notificações limpas!", description: "Todas as notificações foram removidas." });
+        } catch (error) {
+            console.error("Error clearing notifications:", error);
+            toast({ variant: "destructive", title: "Erro", description: "Não foi possível limpar as notificações." });
+        }
+    }
+
 
     return (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
@@ -194,11 +219,35 @@ export default function AdminNotificationsPage() {
             </div>
 
             <div className="space-y-6">
-                 <div>
-                    <h1 className="text-2xl font-bold">Notificações Enviadas</h1>
-                    <p className="text-muted-foreground">
-                        Gerencie as notificações que já foram enviadas.
-                    </p>
+                 <div className="flex justify-between items-start">
+                    <div>
+                        <h1 className="text-2xl font-bold">Notificações Enviadas</h1>
+                        <p className="text-muted-foreground">
+                            Gerencie as notificações que já foram enviadas.
+                        </p>
+                    </div>
+                     <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                            <Button variant="outline" disabled={notifications.length === 0 || loadingNotifications}>
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Limpar Tudo
+                            </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>Limpar todas as notificações?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    Esta ação não pode ser desfeita. Todas as notificações serão excluídas permanentemente.
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={handleClearAll} className="bg-destructive hover:bg-destructive/90">
+                                    Sim, Limpar
+                                </AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
                 </div>
                  <Card>
                     <CardContent className="p-4 space-y-4">

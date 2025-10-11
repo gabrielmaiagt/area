@@ -1,5 +1,4 @@
 
-
 "use client"
 
 import { useEffect, useState } from "react";
@@ -9,20 +8,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { BellRing, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { 
-    AlertDialog, 
-    AlertDialogAction, 
-    AlertDialogCancel, 
-    AlertDialogContent, 
-    AlertDialogDescription, 
-    AlertDialogFooter, 
-    AlertDialogHeader, 
-    AlertDialogTitle, 
-    AlertDialogTrigger 
-} from "@/components/ui/alert-dialog";
-import { useToast } from "@/hooks/use-toast";
+import { BellRing } from "lucide-react";
+
 
 type Notification = {
     id: string;
@@ -48,7 +35,6 @@ function NotificationSkeleton() {
 export default function NotificationsPage() {
     const [notifications, setNotifications] = useState<Notification[]>([]);
     const [loading, setLoading] = useState(true);
-    const { toast } = useToast();
 
     useEffect(() => {
         const fetchNotifications = async () => {
@@ -76,57 +62,11 @@ export default function NotificationsPage() {
 
         fetchNotifications();
     }, []);
-    
-    const handleClearAll = async () => {
-        try {
-            const notificationsCollection = collection(db, "notifications");
-            const snapshot = await getDocs(notificationsCollection);
-
-            if (snapshot.empty) {
-                toast({ title: "Nenhuma notificação para limpar." });
-                return;
-            }
-
-            const batch = writeBatch(db);
-            snapshot.docs.forEach(doc => {
-                batch.delete(doc.ref);
-            });
-            await batch.commit();
-
-            setNotifications([]);
-            toast({ title: "Notificações limpas!", description: "Todas as notificações foram removidas." });
-        } catch (error) {
-            console.error("Error clearing notifications:", error);
-            toast({ variant: "destructive", title: "Erro", description: "Não foi possível limpar as notificações." });
-        }
-    }
 
   return (
     <div className="max-w-3xl mx-auto">
       <div className="flex justify-between items-center mb-2">
         <h1 className="text-3xl font-bold">Notificações</h1>
-         <AlertDialog>
-            <AlertDialogTrigger asChild>
-                <Button variant="outline" size="sm" disabled={notifications.length === 0 || loading}>
-                    <Trash2 className="mr-2 h-4 w-4" />
-                    Limpar Tudo
-                </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>Limpar todas as notificações?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                        Esta ação não pode ser desfeita. Todas as notificações serão excluídas permanentemente.
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleClearAll} className="bg-destructive hover:bg-destructive/90">
-                        Sim, Limpar
-                    </AlertDialogAction>
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
       </div>
       <p className="text-muted-foreground mt-2">Aqui está uma lista de todas as suas notificações.</p>
       
