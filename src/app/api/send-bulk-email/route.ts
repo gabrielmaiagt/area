@@ -3,8 +3,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/firebase";
 import { collection, getDocs, query, where, documentId, addDoc, serverTimestamp } from "firebase/firestore";
 import nodemailer from "nodemailer";
-import { getAuth } from "firebase-admin/auth";
-import { getAdminApp } from "@/lib/firebase-admin";
 
 interface ImageAttachment {
     filename: string;
@@ -67,11 +65,6 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: "Assunto e mensagem são obrigatórios." }, { status: 400 });
         }
         
-        // Simples verificação de segurança. Numa app real, usaria a autenticação do Next.js/Firebase Admin SDK
-        const adminApp = getAdminApp();
-        const authToken = request.headers.get('Authorization')?.split('Bearer ')[1];
-        // Este é um espaço reservado. A autenticação real do administrador deve ser implementada aqui.
-
         const usersRef = collection(db, "users");
         let q;
         let targetDescription = "Todos os usuários";
