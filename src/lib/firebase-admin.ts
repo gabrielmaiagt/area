@@ -1,33 +1,53 @@
 
 import * as admin from 'firebase-admin';
 
-const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT
-  ? JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)
-  : undefined;
+// Função para analisar a chave da conta de serviço de forma segura
+function parseServiceAccount(): admin.ServiceAccount | undefined {
+  const serviceAccountEnv = process.env.FIREBASE_SERVICE_ACCOUNT;
+  if (!serviceAccountEnv) {
+    return undefined;
+  }
+  try {
+    // Tenta analisar diretamente, assumindo que já é um objeto JSON válido (comum em alguns ambientes de implantação)
+    if (typeof serviceAccountEnv === 'object') {
+        return serviceAccountEnv as admin.ServiceAccount;
+    }
+    // Se for uma string, tenta analisá-la.
+    return JSON.parse(serviceAccountEnv);
+  } catch (e) {
+    console.error("Falha ao analisar FIREBASE_SERVICE_ACCOUNT. Certifique-se de que é um JSON válido.", e);
+    return undefined;
+  }
+}
 
-let adminApp: admin.app.App;
+const serviceAccount = parseServiceAccount();
 
 // Garante que a inicialização só acontece uma vez.
 if (admin.apps.length === 0) {
     if (serviceAccount) {
-        adminApp = admin.initializeApp({
+        admin.initializeApp({
             credential: admin.credential.cert(serviceAccount)
         });
     } else {
-        console.warn("FIREBASE_SERVICE_ACCOUNT not set. Firebase Admin SDK features will be unavailable.");
-        // Em ambientes de desenvolvimento sem a chave, podemos inicializar sem credenciais
-        // para evitar que a aplicação quebre, embora as funcionalidades de admin não funcionem.
-        adminApp = admin.initializeApp();
+        // Em ambientes de desenvolvimento/build sem a chave, podemos inicializar sem credenciais
+        // para evitar que a aplicação quebre. As funcionalidades de admin não funcionarão.
+        if (process.env.NODE_ENV !== 'production') {
+            admin.initializeApp();
+        }
+        console.warn("FIREBASE_SERVICE_ACCOUNT não definida ou inválida. As funcionalidades do Firebase Admin SDK estarão indisponíveis.");
     }
-} else {
-    adminApp = admin.app();
 }
 
-
 export const getAdminApp = () => {
-    // A verificação agora é feita no uso, não na inicialização.
-    if (!serviceAccount && process.env.NODE_ENV === "production") {
-        throw new Error("Firebase Admin SDK not initialized. Service account is missing in production.");
+    // A verificação agora é feita no uso. Se não houver app inicializado E estiver em produção, lança erro.
+    if (admin.apps.length === 0) {
+        if (process.env.NODE_ENV === 'production') {
+            throw new Error("SDK de Admin do Firebase não inicializado. A conta de serviço está em falta ou é inválida na produção.");
+        } else {
+            // Em desenvolvimento, retorna uma app "falsa" para evitar quebrar, mas avisa.
+            console.warn("SDK de Admin do Firebase não está configurado. As chamadas de API do servidor falharão.");
+            return admin.initializeApp(); // Tenta inicializar de forma básica se ainda não o fez.
+        }
     }
-    return adminApp;
+    return admin.app();
 };
