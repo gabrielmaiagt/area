@@ -6,8 +6,15 @@ import nodemailer from "nodemailer";
 import { getAuth } from "firebase-admin/auth";
 import { getAdminApp } from "@/lib/firebase-admin";
 
+interface ImageAttachment {
+    filename: string;
+    content: string;
+    contentType: string;
+    cid: string;
+}
+
 // Helper para enviar e-mails
-async function sendBulkEmail(recipients: string[], subject: string, htmlMessage: string) {
+async function sendBulkEmail(recipients: string[], subject: string, htmlMessage: string, image?: ImageAttachment) {
     if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
         console.warn('EMAIL_USER ou EMAIL_PASS não estão configurados. O envio de e-mail foi ignorado.');
         throw new Error('As credenciais de e-mail não estão configuradas no servidor.');
@@ -22,15 +29,25 @@ async function sendBulkEmail(recipients: string[], subject: string, htmlMessage:
             pass: process.env.EMAIL_PASS,
         },
     });
+    
+    const attachments = image ? [{
+        filename: image.filename,
+        content: image.content,
+        encoding: 'base64',
+        contentType: image.contentType,
+        cid: image.cid,
+    }] : [];
 
     const mailOptions = {
         from: `"Fluxo de Páginas" <${process.env.EMAIL_FROM || process.env.EMAIL_USER}>`,
         bcc: recipients, // Use BCC para proteger a privacidade dos utilizadores
         subject: subject,
         html: htmlMessage,
+        attachments: attachments,
     };
 
     try {
+        // @ts-ignore
         await transporter.sendMail(mailOptions);
         console.log(`Bulk email sent successfully to ${recipients.length} users.`);
     } catch (error) {
@@ -44,7 +61,7 @@ async function sendBulkEmail(recipients: string[], subject: string, htmlMessage:
 export async function POST(request: NextRequest) {
     try {
         const body = await request.json();
-        const { subject, message, userIds } = body;
+        const { subject, message, userIds, image } = body;
 
         if (!subject || !message) {
             return NextResponse.json({ error: "Assunto e mensagem são obrigatórios." }, { status: 400 });
@@ -80,7 +97,17 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ message: "Nenhum utilizador com e-mail válido encontrado." }, { status: 200 });
         }
         
-        await sendBulkEmail(recipientEmails, subject, message);
+        let imageAttachment: ImageAttachment | undefined;
+        if (image) {
+            imageAttachment = {
+                filename: image.filename,
+                content: image.content,
+                contentType: image.contentType,
+                cid: 'email-image' // Unique ID for embedding
+            };
+        }
+
+        await sendBulkEmail(recipientEmails, subject, message, imageAttachment);
 
         // Log the sent email to history
         await addDoc(collection(db, 'email_history'), {
