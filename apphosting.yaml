@@ -6,5 +6,5 @@ runConfig:
   # more instances in response to increased traffic.
   maxInstances: 1
 build:
-  - run: npm install
+  - fetch: npm
   - run: npm run build
