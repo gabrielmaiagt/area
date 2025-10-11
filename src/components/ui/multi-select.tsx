@@ -10,6 +10,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandList,
 } from "@/components/ui/command"
 import {
   Popover,
@@ -82,7 +83,7 @@ const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>(({
                         }}
                     >
                         {item.label}
-                        <div
+                        <button
                             className="ml-1 rounded-full outline-none ring-offset-background focus:ring-2 focus:ring-ring focus:ring-offset-2"
                             onKeyDown={(e) => {
                                 if (e.key === "Enter") {
@@ -93,9 +94,10 @@ const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>(({
                                 e.preventDefault();
                                 e.stopPropagation();
                             }}
+                            onClick={() => handleUnselect(item.value)}
                         >
                             <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
-                        </div>
+                        </button>
                     </Badge>
                 ))
             ) : (
@@ -104,33 +106,34 @@ const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>(({
             </div>
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-full p-0" align="start">
+      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
         <Command>
           <CommandInput placeholder="Procurar..." />
-          <CommandEmpty>Nenhum resultado.</CommandEmpty>
-          <CommandGroup className="max-h-64 overflow-auto">
-            {options.map((option) => (
-              <CommandItem
-                key={option.value}
-                onSelect={() => {
-                  onChange(
-                    selected.includes(option.value)
-                      ? selected.filter((item) => item !== option.value)
-                      : [...selected, option.value]
-                  )
-                  setOpen(true)
-                }}
-              >
-                <Check
-                  className={cn(
-                    "mr-2 h-4 w-4",
-                    selected.includes(option.value) ? "opacity-100" : "opacity-0"
-                  )}
-                />
-                {option.label}
-              </CommandItem>
-            ))}
-          </CommandGroup>
+          <CommandList>
+            <CommandEmpty>Nenhum resultado.</CommandEmpty>
+            <CommandGroup className="max-h-64 overflow-auto">
+              {options.map((option) => (
+                <CommandItem
+                  key={option.value}
+                  onSelect={() => {
+                    onChange(
+                      selected.includes(option.value)
+                        ? selected.filter((item) => item !== option.value)
+                        : [...selected, option.value]
+                    )
+                  }}
+                >
+                  <Check
+                    className={cn(
+                      "mr-2 h-4 w-4",
+                      selected.includes(option.value) ? "opacity-100" : "opacity-0"
+                    )}
+                  />
+                  {option.label}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
         </Command>
       </PopoverContent>
     </Popover>
