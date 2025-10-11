@@ -38,7 +38,7 @@ export async function requestFcmToken(reg: ServiceWorkerRegistration | null, use
   };
 
   // CORREÇÃO: Adicionada a VAPID key diretamente.
-  const vapidKey = "BFEJjIunqTY6hQbq9sCTUNaYjA8vHE4g7Q_Tq6wLz9FfC41DqSg6T5B-_mD4jH_e3j3n-J-PcjxVim4fWpcLNYg";
+  const vapidKey = "BBae4VX0yuLpxXKcOlx99hanh2inSK2SAVrFew3w68HWY5rzsqIl5J1FURMk0OpwGQzUkGIMaALZ-vBGbCMAGPA";
   if (!vapidKey) {
         console.error("VAPID key para o FCM não encontrada.");
         return null;
