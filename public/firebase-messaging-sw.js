@@ -1,83 +1,83 @@
 
-// Importações necessárias para o Firebase (disponíveis globalmente no Service Worker)
-importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
-importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
+// Importar os scripts do Firebase
+importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
+importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
 
-// A sua configuração do Firebase
+// Configuração do Firebase
 const firebaseConfig = {
-  "projectId": "studio-5790951349-d2e87",
-  "appId": "1:150108774051:web:eb6ae2c4aba6260f10e916",
-  "apiKey": "AIzaSyDf458xi83-IQMskiIJcmsy-HrLYrItRA4",
-  "authDomain": "studio-5790951349-d2e87.firebaseapp.com",
-  "messagingSenderId": "150108774051",
-  "storageBucket": "studio-5790951349-d2e87.firebasestorage.app"
+    apiKey: "AIzaSyDf458xi83-IQMskiIJcmsy-HrLYrItRA4",
+    authDomain: "studio-5790951349-d2e87.firebaseapp.com",
+    projectId: "studio-5790951349-d2e87",
+    storageBucket: "studio-5790951349-d2e87.firebasestorage.app",
+    messagingSenderId: "150108774051",
+    appId: "1:150108774051:web:eb6ae2c4aba6260f10e916"
 };
 
-
-// Inicialize o Firebase
+// Inicializar o Firebase
 const app = firebase.initializeApp(firebaseConfig);
 const messaging = firebase.messaging();
 
-// Adiciona um listener para quando o Service Worker é instalado
-self.addEventListener('install', (event) => {
-  console.log('Service Worker instalando.');
-  // Força o novo Service Worker a tornar-se ativo
-  event.waitUntil(self.skipWaiting());
-});
-
-// Adiciona um listener para quando o Service Worker é ativado
-self.addEventListener('activate', (event) => {
-  console.log('Service Worker ativando.');
-  // Assume o controlo imediato de todas as páginas abertas
-  event.waitUntil(self.clients.claim());
-});
-
-// Handler para mensagens recebidas em segundo plano
+// Handler para mensagens em segundo plano
 messaging.onBackgroundMessage((payload) => {
-  console.log("Background message received: ", payload);
+    console.log('[firebase-messaging-sw.js] Received background message ', payload);
 
-  // CORREÇÃO: Evita notificações duplicadas. Se o payload já tiver um campo 'notification',
-  // deixa o navegador/sistema lidar com ele. O nosso Service Worker só deve agir
-  // em mensagens 'data-only', que é o que a nossa API envia.
-  if (payload.notification) {
-    return;
-  }
+    // Estratégia para evitar duplicados:
+    // Se a aplicação já estiver visível, não mostramos a notificação push,
+    // pois o handler de foreground (o "toast") já deve ter sido acionado.
+    
+    // 1. Verifica se temos acesso aos clientes (abas/janelas abertas)
+    return self.clients.matchAll({
+        type: 'window',
+        includeUncontrolled: true
+    }).then((windowClients) => {
+        // 2. Itera sobre as abas abertas
+        for (let i = 0; i < windowClients.length; i++) {
+            // 3. Se qualquer uma delas estiver visível, não fazemos nada.
+            if (windowClients[i].visibilityState === 'visible') {
+                console.log('[firebase-messaging-sw.js] App is in foreground, not showing notification.');
+                return; // Interrompe a execução
+            }
+        }
 
-  // Extrai os dados do nosso payload 'data'
-  const notificationTitle = payload.data.title;
-  const notificationOptions = {
-    body: payload.data.body,
-    icon: payload.data.icon || "/logo.png",
-    data: {
-      url: payload.data.url, // Passa a URL para ser usada no evento de clique
-    },
-  };
+        // 4. Se NENHUMA aba estiver visível, mostramos a notificação.
+        // Extrai o título e o corpo da notificação do campo 'data' do payload.
+        const notificationTitle = payload.data?.title || 'Nova Notificação';
+        const notificationOptions = {
+            body: payload.data?.body || 'Você tem uma nova mensagem.',
+            icon: payload.data?.icon || '/logo-192.png',
+            data: {
+                url: payload.data?.url || '/' // URL para abrir ao clicar
+            }
+        };
 
-  self.registration.showNotification(notificationTitle, notificationOptions);
+        console.log('[firebase-messaging-sw.js] App is in background, showing notification.');
+        return self.registration.showNotification(notificationTitle, notificationOptions);
+    });
 });
 
-
-// Handler para o clique na notificação
+// Evento 'notificationclick' para lidar com cliques na notificação
 self.addEventListener('notificationclick', (event) => {
-  console.log('On notification click: ', event.notification);
-  // Fecha a notificação
-  event.notification.close();
+    console.log('[firebase-messaging-sw.js] Notification click Received.', event.notification.data);
 
-  const urlToOpen = event.notification.data.url || '/';
+    event.notification.close(); // Fecha a notificação
 
-  // Abre a URL associada à notificação
-  event.waitUntil(clients.matchAll({
-    type: "window"
-  }).then((clientList) => {
-    // Se a janela/aba já estiver aberta, foca nela
-    for (const client of clientList) {
-      if (client.url === urlToOpen && 'focus' in client) {
-        return client.focus();
-      }
-    }
-    // Caso contrário, abre uma nova janela/aba
-    if (clients.openWindow) {
-      return clients.openWindow(urlToOpen);
-    }
-  }));
+    // Abre a URL especificada nos dados da notificação ou a página principal
+    const urlToOpen = event.notification.data?.url || '/';
+
+    // Procura por uma aba já aberta para focar nela, ou abre uma nova
+    event.waitUntil(
+        clients.matchAll({
+            type: "window"
+        }).then((clientList) => {
+            for (let i = 0; i < clientList.length; i++) {
+                const client = clientList[i];
+                if (client.url === urlToOpen && 'focus' in client) {
+                    return client.focus();
+                }
+            }
+            if (clients.openWindow) {
+                return clients.openWindow(urlToOpen);
+            }
+        })
+    );
 });
