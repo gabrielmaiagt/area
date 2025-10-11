@@ -1,10 +1,11 @@
 {
   "name": "Fluxo de Páginas",
-  "short_name": "Fluxo",
+  "short_name": "FluxoDePaginas",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#478BE6",
+  "theme_color": "#6a0dad",
+  "description": "Comunidade para aprender a criar funis de alta conversão.",
   "icons": [
     {
       "src": "/logo.png",
@@ -12,5 +13,9 @@
       "type": "image/png"
     },
     {
-      "src": "/logo-512.png",
-      
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
