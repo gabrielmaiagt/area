@@ -7,4 +7,5 @@ runConfig:
   maxInstances: 1
 build:
   - fetch: npm
+    cache: true
   - run: npm run build
