@@ -1,21 +1,21 @@
 {
-  "name": "Fluxo de Páginas",
-  "short_name": "FluxoDePaginas",
-  "start_url": "/",
-  "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#6a0dad",
-  "description": "Comunidade para aprender a criar funis de alta conversão.",
-  "icons": [
-    {
-      "src": "/logo.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "/logo.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
-  ]
+    "name": "Fluxo de Páginas",
+    "short_name": "FluxoDePáginas",
+    "description": "Comunidade de Marketing Digital",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#ffffff",
+    "theme_color": "#6a0dad",
+    "icons": [
+        {
+            "src": "/logo-192.png",
+            "type": "image/png",
+            "sizes": "192x192"
+        },
+        {
+            "src": "/logo-512.png",
+            "type": "image/png",
+            "sizes": "512x512"
+        }
+    ]
 }
