@@ -122,6 +122,17 @@ const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>(({
                         : [...selected, option.value]
                     )
                   }}
+                  onMouseDown={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                  }}
+                  onClick={() => {
+                    onChange(
+                      selected.includes(option.value)
+                        ? selected.filter((item) => item !== option.value)
+                        : [...selected, option.value]
+                    )
+                  }}
                 >
                   <Check
                     className={cn(
