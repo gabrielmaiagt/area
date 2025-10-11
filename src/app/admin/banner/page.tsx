@@ -3,16 +3,17 @@
 
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
 import { db, storage } from "@/lib/firebase";
-import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage";
+import { ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 import NextImage from "next/image";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Upload, Image as ImageIcon } from "lucide-react";
+import { Upload, Image as ImageIcon, Trash2 } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 export default function AdminBannerPage() {
     const [imageUrl, setImageUrl] = useState<string | null>(null);
@@ -23,11 +24,12 @@ export default function AdminBannerPage() {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const { toast } = useToast();
 
+    const bannerRef = doc(db, "settings", "promoBanner");
+
     useEffect(() => {
         const fetchBannerData = async () => {
             setLoading(true);
             try {
-                const bannerRef = doc(db, "settings", "promoBanner");
                 const docSnap = await getDoc(bannerRef);
                 if (docSnap.exists()) {
                     const data = docSnap.data();
@@ -68,14 +70,13 @@ export default function AdminBannerPage() {
                 finalImageUrl = await getDownloadURL(fileRef);
             }
 
-            const bannerRef = doc(db, "settings", "promoBanner");
             await setDoc(bannerRef, {
                 imageUrl: finalImageUrl,
                 linkUrl: linkUrl,
             }, { merge: true });
 
             setImageUrl(finalImageUrl);
-            setImageFile(null); // Reset file input
+            setImageFile(null); 
 
             toast({ title: "Banner salvo!", description: "O banner da página inicial foi atualizado com sucesso." });
         } catch (error) {
@@ -85,6 +86,32 @@ export default function AdminBannerPage() {
             setIsSaving(false);
         }
     };
+    
+    const handleRemoveBanner = async () => {
+        setIsSaving(true);
+        try {
+            // Se existir uma imagem antiga no storage (não local), pode-se deletar.
+            // Esta lógica pode ser complexa se o nome do ficheiro não for guardado.
+            // Por simplicidade, vamos apenas limpar os campos no Firestore.
+            await updateDoc(bannerRef, {
+                imageUrl: null,
+                linkUrl: ''
+            });
+
+            setImageUrl(null);
+            setLinkUrl('');
+            setImageFile(null);
+            if(fileInputRef.current) fileInputRef.current.value = "";
+            
+            toast({ title: "Banner removido!", description: "O banner foi removido da página inicial." });
+        } catch (error) {
+            console.error("Error removing banner:", error);
+            toast({ variant: "destructive", title: "Erro ao remover", description: "Não foi possível remover o banner." });
+        } finally {
+            setIsSaving(false);
+        }
+    }
+
 
     return (
         <div className="space-y-6">
@@ -148,11 +175,35 @@ export default function AdminBannerPage() {
                         />
                          <p className="text-xs text-muted-foreground mt-2">Quando o utilizador clicar no banner, será redirecionado para este URL.</p>
                     </div>
-
+                </CardContent>
+                 <CardFooter className="border-t px-6 py-4 flex justify-between">
                     <Button onClick={handleSave} disabled={isSaving}>
                         {isSaving ? "Salvando..." : "Salvar Alterações"}
                     </Button>
-                </CardContent>
+
+                     <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                             <Button variant="destructive" disabled={isSaving || (!imageUrl && !linkUrl)}>
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Remover Banner
+                            </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>Remover Banner?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    Tem a certeza de que deseja remover o banner? A imagem e o link serão apagados.
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                <AlertDialogAction onClick={handleRemoveBanner} className="bg-destructive hover:bg-destructive/90">
+                                    Sim, Remover
+                                </AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
+                </CardFooter>
             </Card>
         </div>
     );

@@ -1,5 +1,4 @@
 
-
 "use client"
 
 import { Button } from "@/components/ui/button";
@@ -332,22 +331,32 @@ export default function FeedPage() {
     setPosts(prevPosts => prevPosts.filter(p => p.id !== postId));
   }
 
+  const BannerContent = () => (
+    <NextImage
+        src={promoBanner!.imageUrl}
+        alt="Banner promocional"
+        width={1920}
+        height={512}
+        className="w-full h-auto"
+        priority
+    />
+  );
+
   return (
     <div>
       <div className="-mx-4 sm:-mx-6 lg:-mx-8 -mt-4 sm:-mt-6 lg:-mt-8 mb-6">
         {loadingBanner ? (
           <Skeleton className="w-full aspect-[1920/512]" />
         ) : promoBanner?.imageUrl ? (
-          <Link href={promoBanner.linkUrl || '#'} className="block w-full shadow-lg hover:shadow-xl transition-shadow duration-300">
-            <NextImage
-                src={promoBanner.imageUrl}
-                alt="Banner promocional"
-                width={1920}
-                height={512}
-                className="w-full h-auto"
-                priority
-            />
-          </Link>
+          <div className="block w-full shadow-lg hover:shadow-xl transition-shadow duration-300">
+             {promoBanner.linkUrl ? (
+                  <Link href={promoBanner.linkUrl}>
+                      <BannerContent />
+                  </Link>
+              ) : (
+                  <BannerContent />
+              )}
+          </div>
         ) : null}
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-[1fr,320px] gap-8 items-start">
