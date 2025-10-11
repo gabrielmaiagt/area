@@ -5,6 +5,36 @@ import { getMessaging, getToken, onMessage } from "firebase/messaging";
 import { app, db } from "./firebase";
 import { doc, setDoc } from "firebase/firestore";
 
+// Função para registrar o Service Worker
+async function registerServiceWorker() {
+  if ('serviceWorker' in navigator) {
+    try {
+      const firebaseConfigParams = new URLSearchParams({
+        apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY!,
+        authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN!,
+        projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID!,
+        storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET!,
+        messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID!,
+        appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID!,
+      }).toString();
+      
+      const registration = await navigator.serviceWorker.register(`/firebase-messaging-sw.js?${firebaseConfigParams}`);
+      console.log('Service Worker registrado com sucesso, escopo:', registration.scope);
+      return registration;
+    } catch (error) {
+      console.error('Falha ao registrar o Service Worker:', error);
+      return null;
+    }
+  }
+  return null;
+}
+
+// Chamar o registro assim que o módulo for carregado no cliente
+if (typeof window !== 'undefined') {
+  registerServiceWorker();
+}
+
+
 export const requestPermissionAndGetToken = async (userId: string) => {
     // A verificação `typeof window` garante que este código só é executado no cliente
     if (typeof window === 'undefined' || !('Notification' in window)) {

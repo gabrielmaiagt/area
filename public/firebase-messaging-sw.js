@@ -1,37 +1,36 @@
+// Este ficheiro é intencionalmente quase vazio.
+// A biblioteca do Firebase Messaging irá preenchê-lo dinamicamente em memória
+// quando for importada.
 
-// Este ficheiro precisa estar na pasta `public` para funcionar como um Service Worker.
+// Importa os scripts do Firebase. O 'self' refere-se ao próprio service worker.
+self.importScripts("https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js");
+self.importScripts("https://www.gstatic.com/firebasejs/9.6.1/firebase-messaging-compat.js");
 
-// Importar os scripts do Firebase. 
-// A versão `9.0.0` é um exemplo; use a versão compatível com a do seu projeto.
-importScripts("https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js");
-importScripts("https://www.gstatic.com/firebasejs/9.6.1/firebase-messaging-compat.js");
+// A configuração do Firebase é lida a partir do URL.
+// O SDK procura por estes parâmetros na query string do URL do service worker.
+// Ex: /firebase-messaging-sw.js?apiKey=...&authDomain=...
+const urlParams = new URLSearchParams(self.location.search);
+const firebaseConfig = Object.fromEntries(urlParams.entries());
 
-// A configuração do seu projeto Firebase.
-// Substitua pelos valores do seu projeto, mas mantenha-os como strings aqui.
-const firebaseConfig = {
-  apiKey: "AIzaSyDf458xi83-IQMskiIJcmsy-HrLYrItRA4",
-  authDomain: "studio-5790951349-d2e87.firebaseapp.com",
-  projectId: "studio-5790951349-d2e87",
-  storageBucket: "studio-5790951349-d2e87.appspot.com",
-  messagingSenderId: "150108774051",
-  appId: "1:150108774051:web:eb6ae2c4aba6260f10e916",
-};
+if (firebaseConfig.apiKey) {
+  // Inicializa o app Firebase no service worker com a configuração recebida.
+  firebase.initializeApp(firebaseConfig);
 
-// Inicializar o Firebase
-firebase.initializeApp(firebaseConfig);
+  // Obtém a instância do Messaging.
+  const messaging = firebase.messaging();
 
-// Obter a instância do Messaging para lidar com as notificações em segundo plano.
-const messaging = firebase.messaging();
+  // Opcional: Manipulador para quando a notificação é recebida com a app em segundo plano.
+  // Permite personalizar o que acontece antes de a notificação ser mostrada.
+  messaging.onBackgroundMessage((payload) => {
+    console.log('[firebase-messaging-sw.js] Received background message ', payload);
 
-messaging.onBackgroundMessage(function(payload) {
-  console.log('[firebase-messaging-sw.js] Received background message ', payload);
-  
-  // Personalizar a notificação
-  const notificationTitle = payload.notification.title;
-  const notificationOptions = {
-    body: payload.notification.body,
-    icon: '/logo.png' // Caminho para um ícone na sua pasta `public`
-  };
+    // Personalize a notificação aqui.
+    const notificationTitle = payload.notification.title;
+    const notificationOptions = {
+      body: payload.notification.body,
+      icon: '/logo.png' // Ícone padrão
+    };
 
-  self.registration.showNotification(notificationTitle, notificationOptions);
-});
+    self.registration.showNotification(notificationTitle, notificationOptions);
+  });
+}
