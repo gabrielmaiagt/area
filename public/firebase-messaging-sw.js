@@ -1,67 +1,83 @@
-/* public/firebase-messaging-sw.js  — versão compat e anti-duplicação */
-importScripts("https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js");
-importScripts("https://www.gstatic.com/firebasejs/9.23.0/firebase-messaging-compat.js");
 
-/* BUMP de versão SEMPRE que editar o SW */
-self.__SW_VERSION__ = "2025-10-11-06";
-self.addEventListener('install', () => {
-  self.skipWaiting();
+// Importações necessárias para o Firebase (disponíveis globalmente no Service Worker)
+importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
+importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
+
+// A sua configuração do Firebase
+const firebaseConfig = {
+  "projectId": "studio-5790951349-d2e87",
+  "appId": "1:150108774051:web:eb6ae2c4aba6260f10e916",
+  "apiKey": "AIzaSyDf458xi83-IQMskiIJcmsy-HrLYrItRA4",
+  "authDomain": "studio-5790951349-d2e87.firebaseapp.com",
+  "messagingSenderId": "150108774051",
+  "storageBucket": "studio-5790951349-d2e87.firebasestorage.app"
+};
+
+
+// Inicialize o Firebase
+const app = firebase.initializeApp(firebaseConfig);
+const messaging = firebase.messaging();
+
+// Adiciona um listener para quando o Service Worker é instalado
+self.addEventListener('install', (event) => {
+  console.log('Service Worker instalando.');
+  // Força o novo Service Worker a tornar-se ativo
+  event.waitUntil(self.skipWaiting());
 });
+
+// Adiciona um listener para quando o Service Worker é ativado
 self.addEventListener('activate', (event) => {
+  console.log('Service Worker ativando.');
+  // Assume o controlo imediato de todas as páginas abertas
   event.waitUntil(self.clients.claim());
 });
 
-
-/* -> Coloque seu config público aqui (mesmo do front) */
-firebase.initializeApp({
-  apiKey: "AIzaSyDf458xi83-IQMskiIJcmsy-HrLYrItRA4",
-  authDomain: "studio-5790951349-d2e87.firebaseapp.com",
-  projectId: "studio-5790951349-d2e87",
-  storageBucket: "studio-5790951349-d2e87.firebasestorage.app",
-  messagingSenderId: "150108774051",
-  appId: "1:150108774051:web:eb6ae2c4aba6260f10e916",
-});
-
-const messaging = firebase.messaging();
-
-/**
- * Regras:
- * - O servidor agora envia "data-only" payloads.
- * - O Service Worker SEMPRE é responsável por mostrar a notificação.
- * - URL de clique: tenta webpush.fcmOptions.link, depois data.url, senão origem.
- */
+// Handler para mensagens recebidas em segundo plano
 messaging.onBackgroundMessage((payload) => {
-  console.log('[firebase-messaging-sw.js] Received background message ', payload);
+  console.log("Background message received: ", payload);
 
-  // Extrai os dados da notificação do payload `data`.
-  const notificationTitle = payload.data.title || "Nova notificação";
+  // CORREÇÃO: Evita notificações duplicadas. Se o payload já tiver um campo 'notification',
+  // deixa o navegador/sistema lidar com ele. O nosso Service Worker só deve agir
+  // em mensagens 'data-only', que é o que a nossa API envia.
+  if (payload.notification) {
+    return;
+  }
+
+  // Extrai os dados do nosso payload 'data'
+  const notificationTitle = payload.data.title;
   const notificationOptions = {
-    body: payload.data.body || "",
+    body: payload.data.body,
     icon: payload.data.icon || "/logo.png",
-    data: { 
-      url: payload.data.url || self.origin 
+    data: {
+      url: payload.data.url, // Passa a URL para ser usada no evento de clique
     },
   };
 
   self.registration.showNotification(notificationTitle, notificationOptions);
 });
 
-self.addEventListener("notificationclick", (event) => {
-  event.notification.close();
-  const url = (event.notification.data && event.notification.data.url) || self.origin;
 
-  event.waitUntil(
-    clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
-      // Se uma janela com a mesma URL já estiver aberta, foca nela.
-      for (const client of clientList) {
-        if (client.url === url && 'focus' in client) {
-          return client.focus();
-        }
+// Handler para o clique na notificação
+self.addEventListener('notificationclick', (event) => {
+  console.log('On notification click: ', event.notification);
+  // Fecha a notificação
+  event.notification.close();
+
+  const urlToOpen = event.notification.data.url || '/';
+
+  // Abre a URL associada à notificação
+  event.waitUntil(clients.matchAll({
+    type: "window"
+  }).then((clientList) => {
+    // Se a janela/aba já estiver aberta, foca nela
+    for (const client of clientList) {
+      if (client.url === urlToOpen && 'focus' in client) {
+        return client.focus();
       }
-      // Se não, abre uma nova janela.
-      if (clients.openWindow) {
-        return clients.openWindow(url);
-      }
-    })
-  );
+    }
+    // Caso contrário, abre uma nova janela/aba
+    if (clients.openWindow) {
+      return clients.openWindow(urlToOpen);
+    }
+  }));
 });
