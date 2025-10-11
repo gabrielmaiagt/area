@@ -1,9 +1,9 @@
 
 "use client";
 import { initializeApp, getApps } from "firebase/app";
-import { getMessaging, isSupported, getToken, deleteToken, onMessage } from "firebase/messaging";
+import { getMessaging, isSupported, getToken, deleteToken, onMessage, Unsubscribe } from "firebase/messaging";
 import { db } from "./firebase";
-import { doc, setDoc, serverTimestamp } from "firebase/firestore";
+import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 
 const cfg = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY!,
@@ -17,34 +17,34 @@ const app = getApps().length ? getApps()[0]! : initializeApp(cfg);
 
 /** 1) Registra o SW com escopo "/" e espera ficar pronto */
 export async function registerFcmSW(): Promise<ServiceWorkerRegistration | null> {
-  if (typeof window === 'undefined' || !('serviceWorker' in navigator) || !(await isSupported())) {
-    return null;
-  }
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return null;
+  if (!(await isSupported())) return null;
+
   const reg = await navigator.serviceWorker.register("/firebase-messaging-sw.js", { scope: "/" });
-  // Garante que está ativo (evita race)
+  // Garante que está ativo (evita race condition)
   await navigator.serviceWorker.ready;
   return reg;
 }
 
-/** 2) Depois do SW pronto: pede permissão e obtém token */
-export async function requestFcmToken(reg: ServiceWorkerRegistration | null, userId: string) {
-  if (!reg || !userId) return null;
+/** 2) Depois do SW pronto: pede permissão e obtém token, depois salva no Firestore */
+export async function requestFcmToken(reg: ServiceWorkerRegistration | null, userId?: string | null): Promise<string | null> {
+  if (!reg) return null;
   if (!("Notification" in window)) return null;
 
   const perm = await Notification.requestPermission();
   if (perm !== "granted") {
-      console.log("Notification permission not granted.");
+      console.log("Permissão de notificação não concedida.");
       return null;
   };
 
   const vapidKey = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY!;
    if (!vapidKey) {
-        console.error("VAPID key para o FCM não encontrada nas variáveis de ambiente.");
+        console.error("VAPID key para o FCM não encontrada.");
         return null;
     }
   const msg = getMessaging(app);
 
-  // opcional: garantir token novo em pós-deploy
+  // Opcional: garantir token novo em pós-deploy para evitar tokens desatualizados
   try { await deleteToken(msg); } catch {}
 
   const token = await getToken(msg, {
@@ -54,25 +54,24 @@ export async function requestFcmToken(reg: ServiceWorkerRegistration | null, use
 
    if (token) {
         console.log('FCM Token obtido:', token);
-        const tokenRef = doc(db, "fcm_tokens", token);
-        await setDoc(tokenRef, {
-            uid: userId,
+        // Monta o payload SEM undefined, usando addDoc para ID automático
+        const data: Record<string, any> = {
             token: token,
+            userId: userId ?? null, // Garante que nunca seja undefined
             createdAt: serverTimestamp(),
-        }, { merge: true });
+            platform: "web",
+        };
+        await addDoc(collection(db, "fcm_tokens"), data);
     }
 
   return token;
 }
 
 /** 3) Handler de foreground (toast) */
-export function attachForegroundHandler(callback: (payload: any) => void) {
-    isSupported().then(supported => {
-        if (!supported) return;
-        const msg = getMessaging(app);
-        onMessage(msg, (payload) => {
-            console.log("FCM foreground:", payload);
-            callback(payload);
-        });
+export function attachForegroundHandler(callback: (payload: any) => void): Unsubscribe {
+    const msg = getMessaging(app);
+    return onMessage(msg, (payload) => {
+        console.log("FCM foreground:", payload);
+        callback(payload);
     });
 }
