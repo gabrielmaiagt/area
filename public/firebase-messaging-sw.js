@@ -1,19 +1,18 @@
-/* public/firebase-messaging-sw.js */
+/* public/firebase-messaging-sw.js  — versão compat e anti-duplicação */
 importScripts("https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/9.23.0/firebase-messaging-compat.js");
 
-self.__SW_VERSION__ = "2025-10-11-08"; // Versão incrementada
-
-// Garante que o novo SW assuma o controlo imediatamente
-self.addEventListener('install', (event) => {
-  event.waitUntil(self.skipWaiting());
+/* BUMP de versão SEMPRE que editar o SW */
+self.__SW_VERSION__ = "2025-10-11-06";
+self.addEventListener('install', () => {
+  self.skipWaiting();
 });
-
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim()); // CORREÇÃO: self.clients.claim() é uma função
+  event.waitUntil(self.clients.claim());
 });
 
 
+/* -> Coloque seu config público aqui (mesmo do front) */
 firebase.initializeApp({
   apiKey: "AIzaSyDf458xi83-IQMskiIJcmsy-HrLYrItRA4",
   authDomain: "studio-5790951349-d2e87.firebaseapp.com",
@@ -25,37 +24,43 @@ firebase.initializeApp({
 
 const messaging = firebase.messaging();
 
+/**
+ * Regras:
+ * - O servidor agora envia "data-only" payloads.
+ * - O Service Worker SEMPRE é responsável por mostrar a notificação.
+ * - URL de clique: tenta webpush.fcmOptions.link, depois data.url, senão origem.
+ */
 messaging.onBackgroundMessage((payload) => {
-  console.log("Background message received: ", payload);
+  console.log('[firebase-messaging-sw.js] Received background message ', payload);
 
-  const notificationTitle = payload.notification?.title || (payload.data && payload.data.title) || "Nova Notificação";
+  // Extrai os dados da notificação do payload `data`.
+  const notificationTitle = payload.data.title || "Nova notificação";
   const notificationOptions = {
-    body: payload.notification?.body || (payload.data && payload.data.body) || "",
-    icon: payload.notification?.icon || (payload.data && payload.data.icon) || "https://i.postimg.cc/qRMw2F8T/logo-escura.png",
-    data: {
-      url: (payload.fcmOptions && payload.fcmOptions.link) || (payload.data && payload.data.url) || self.origin,
+    body: payload.data.body || "",
+    icon: payload.data.icon || "/logo.png",
+    data: { 
+      url: payload.data.url || self.origin 
     },
   };
 
   self.registration.showNotification(notificationTitle, notificationOptions);
 });
 
-
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const urlToOpen = event.notification.data.url;
+  const url = (event.notification.data && event.notification.data.url) || self.origin;
 
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
-      // Se uma janela com a mesma URL já estiver aberta, foque nela.
+      // Se uma janela com a mesma URL já estiver aberta, foca nela.
       for (const client of clientList) {
-        if (client.url === urlToOpen && 'focus' in client) {
+        if (client.url === url && 'focus' in client) {
           return client.focus();
         }
       }
-      // Se não, abra uma nova janela.
+      // Se não, abre uma nova janela.
       if (clients.openWindow) {
-        return clients.openWindow(urlToOpen);
+        return clients.openWindow(url);
       }
     })
   );

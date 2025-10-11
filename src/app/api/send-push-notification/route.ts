@@ -1,7 +1,6 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminApp } from "@/lib/firebase-admin";
-// Removido: import { collection, getDocs } from "firebase/firestore";
 import { getFirestore } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 import { logToFirestore } from "@/lib/logger";
@@ -19,8 +18,6 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: "Título e corpo da mensagem são obrigatórios." }, { status: 400 });
         }
 
-        // 1. Buscar todos os tokens FCM da base de dados
-        // CORREÇÃO: Usar db.collection() para o SDK de Admin
         const tokensSnapshot = await db.collection("fcm_tokens").get();
         if (tokensSnapshot.empty) {
             await logToFirestore('warn', 'Nenhum token FCM encontrado para enviar notificações push.', 'send-push-notification');
@@ -29,27 +26,19 @@ export async function POST(request: NextRequest) {
 
         const tokens = tokensSnapshot.docs.map(doc => doc.data().token);
         
-        // Remover duplicados, se houver
         const uniqueTokens = [...new Set(tokens)];
 
-        // 2. Construir a mensagem da notificação
+        // CORREÇÃO: Enviar como uma notificação "data-only" para dar controlo total ao Service Worker.
         const message = {
-            notification: {
+            data: {
                 title,
                 body: messageBody,
-            },
-            webpush: {
-                fcm_options: {
-                    link: link || process.env.NEXT_PUBLIC_APP_URL || '/', // Link para abrir ao clicar
-                },
-                notification: {
-                    icon: '/logo.png', // Ícone da notificação
-                }
+                icon: '/logo.png', // Ícone padrão
+                url: link || process.env.NEXT_PUBLIC_APP_URL || '/', // Link para abrir ao clicar
             },
             tokens: uniqueTokens,
         };
 
-        // 3. Enviar a mensagem para múltiplos dispositivos
         const batchResponse = await messaging.sendEachForMulticast(message);
 
         const successCount = batchResponse.successCount;
