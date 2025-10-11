@@ -9,7 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 export default function ClientInit() {
   const { currentUserId } = useAuth();
   const { toast } = useToast();
-  const initRef = useRef(false);
+  const initRef = useRef(false); // Flag para prevenir execução dupla
 
   useEffect(() => {
     // Garante que a inicialização ocorra apenas uma vez, mesmo em Strict Mode
