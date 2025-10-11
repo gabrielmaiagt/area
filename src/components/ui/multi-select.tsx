@@ -85,6 +85,7 @@ const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>(({
                         {item.label}
                         <span
                             role="button"
+                            tabIndex={0}
                             aria-label={`Remover ${item.label}`}
                             className="ml-1 rounded-full outline-none ring-offset-background focus:ring-2 focus:ring-ring focus:ring-offset-2"
                             onKeyDown={(e) => {
@@ -121,17 +122,6 @@ const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>(({
                 <CommandItem
                   key={option.value}
                   onSelect={() => {
-                    onChange(
-                      selected.includes(option.value)
-                        ? selected.filter((item) => item !== option.value)
-                        : [...selected, option.value]
-                    )
-                  }}
-                  onMouseDown={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                  }}
-                  onClick={() => {
                     onChange(
                       selected.includes(option.value)
                         ? selected.filter((item) => item !== option.value)

@@ -1,24 +1,139 @@
 
 "use client"
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Send, AlertTriangle } from "lucide-react";
+import { Send, AlertTriangle, UserPlus, X } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { db } from "@/lib/firebase";
 import { collection, getDocs, query, orderBy } from "firebase/firestore";
-import { MultiSelect, type MultiSelectOption } from "@/components/ui/multi-select";
+import { 
+    Dialog, 
+    DialogContent, 
+    DialogHeader, 
+    DialogTitle, 
+    DialogTrigger,
+    DialogFooter,
+    DialogClose
+} from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
 
-type User = {
+
+type UserOption = {
     id: string;
     name: string;
     email: string;
+    avatarUrl?: string;
+}
+
+function UserSelectionDialog({ allUsers, selectedUsers, setSelectedUsers, loading, children }: { 
+    allUsers: UserOption[], 
+    selectedUsers: string[], 
+    setSelectedUsers: (ids: string[]) => void, 
+    loading: boolean,
+    children: React.ReactNode 
+}) {
+    const [searchQuery, setSearchQuery] = useState("");
+    const [internalSelection, setInternalSelection] = useState<string[]>(selectedUsers);
+
+    useEffect(() => {
+        setInternalSelection(selectedUsers);
+    }, [selectedUsers]);
+
+    const filteredUsers = useMemo(() => {
+        if (!searchQuery) return allUsers;
+        return allUsers.filter(user => 
+            user.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            user.email.toLowerCase().includes(searchQuery.toLowerCase())
+        );
+    }, [allUsers, searchQuery]);
+
+    const handleSelect = (userId: string) => {
+        setInternalSelection(prev => 
+            prev.includes(userId) 
+                ? prev.filter(id => id !== userId) 
+                : [...prev, userId]
+        );
+    }
+    
+    const handleConfirm = () => {
+        setSelectedUsers(internalSelection);
+    }
+
+    return (
+        <Dialog onOpenChange={(open) => !open && setInternalSelection(selectedUsers)}>
+            <DialogTrigger asChild>
+                {children}
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                    <DialogTitle>Selecionar Destinatários</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4">
+                     <Input 
+                        placeholder="Buscar por nome ou email..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                    />
+                    <ScrollArea className="h-72 border rounded-md">
+                        <div className="p-4 space-y-3">
+                           {loading ? Array.from({length: 3}).map((_, i) => (
+                               <div key={i} className="flex items-center gap-3">
+                                   <Skeleton className="h-5 w-5" />
+                                   <Skeleton className="h-10 w-10 rounded-full" />
+                                   <div className="space-y-1.5">
+                                       <Skeleton className="h-4 w-24" />
+                                       <Skeleton className="h-3 w-32" />
+                                   </div>
+                               </div>
+                           )) : filteredUsers.map(user => (
+                                <div key={user.id} className="flex items-center gap-3">
+                                    <Checkbox 
+                                        id={`user-${user.id}`}
+                                        checked={internalSelection.includes(user.id)}
+                                        onCheckedChange={() => handleSelect(user.id)}
+                                    />
+                                    <Label htmlFor={`user-${user.id}`} className="flex-1 flex items-center gap-3 cursor-pointer">
+                                        <Avatar className="h-10 w-10">
+                                            <AvatarImage src={user.avatarUrl} />
+                                            <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+                                        </Avatar>
+                                        <div>
+                                            <p className="font-medium">{user.name}</p>
+                                            <p className="text-xs text-muted-foreground">{user.email}</p>
+                                        </div>
+                                    </Label>
+                                </div>
+                            ))}
+                             {!loading && filteredUsers.length === 0 && (
+                                <p className="text-center text-sm text-muted-foreground py-8">Nenhum usuário encontrado.</p>
+                            )}
+                        </div>
+                    </ScrollArea>
+                </div>
+                <DialogFooter>
+                    <DialogClose asChild>
+                        <Button type="button" variant="secondary">Cancelar</Button>
+                    </DialogClose>
+                     <DialogClose asChild>
+                        <Button type="button" onClick={handleConfirm}>
+                            Confirmar ({internalSelection.length})
+                        </Button>
+                    </DialogClose>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    )
 }
 
 export default function AdminSendEmailPage() {
@@ -28,7 +143,7 @@ export default function AdminSendEmailPage() {
     const [isSending, setIsSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [sendTo, setSendTo] = useState("all");
-    const [allUsers, setAllUsers] = useState<MultiSelectOption[]>([]);
+    const [allUsers, setAllUsers] = useState<UserOption[]>([]);
     const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
     const [loadingUsers, setLoadingUsers] = useState(false);
 
@@ -42,8 +157,10 @@ export default function AdminSendEmailPage() {
                 const usersList = snapshot.docs.map(doc => {
                     const data = doc.data();
                     return {
-                        value: doc.id,
-                        label: `${data.name} <${data.email}>`,
+                        id: doc.id,
+                        name: data.name,
+                        email: data.email,
+                        avatarUrl: data.avatarUrl,
                     };
                 });
                 setAllUsers(usersList);
@@ -154,15 +271,29 @@ export default function AdminSendEmailPage() {
                         
                         {sendTo === 'selected' && (
                             <div className="space-y-2">
-                                <Label htmlFor="users">Selecionar Usuários</Label>
-                                <MultiSelect
-                                    id="users"
-                                    options={allUsers}
-                                    selected={selectedUsers}
-                                    onChange={setSelectedUsers}
-                                    placeholder="Selecione os usuários..."
-                                    loading={loadingUsers}
-                                />
+                                <Label>Usuários Selecionados</Label>
+                                 <UserSelectionDialog 
+                                     allUsers={allUsers}
+                                     selectedUsers={selectedUsers}
+                                     setSelectedUsers={setSelectedUsers}
+                                     loading={loadingUsers}
+                                 >
+                                    <Button type="button" variant="outline" className="w-full justify-start text-left h-auto">
+                                        {selectedUsers.length > 0 ? (
+                                            <div className="flex flex-wrap gap-1 py-1">
+                                                {selectedUsers.slice(0, 5).map(id => {
+                                                    const user = allUsers.find(u => u.id === id);
+                                                    return user ? <Badge key={id} variant="secondary">{user.name}</Badge> : null;
+                                                })}
+                                                {selectedUsers.length > 5 && (
+                                                    <Badge variant="outline">+{selectedUsers.length - 5} outros</Badge>
+                                                )}
+                                            </div>
+                                        ) : (
+                                            <span className="text-muted-foreground">Clique para selecionar</span>
+                                        )}
+                                    </Button>
+                                </UserSelectionDialog>
                             </div>
                         )}
 
