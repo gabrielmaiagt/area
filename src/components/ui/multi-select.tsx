@@ -83,7 +83,9 @@ const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>(({
                         }}
                     >
                         {item.label}
-                        <button
+                        <span
+                            role="button"
+                            aria-label={`Remover ${item.label}`}
                             className="ml-1 rounded-full outline-none ring-offset-background focus:ring-2 focus:ring-ring focus:ring-offset-2"
                             onKeyDown={(e) => {
                                 if (e.key === "Enter") {
@@ -94,10 +96,13 @@ const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>(({
                                 e.preventDefault();
                                 e.stopPropagation();
                             }}
-                            onClick={() => handleUnselect(item.value)}
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                handleUnselect(item.value);
+                            }}
                         >
                             <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
-                        </button>
+                        </span>
                     </Badge>
                 ))
             ) : (
