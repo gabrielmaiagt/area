@@ -1,9 +1,9 @@
 
 "use client";
 
-import { getMessaging, getToken, onMessage, Unsubscribe } from "firebase/messaging";
+import { getMessaging, getToken, onMessage, Unsubscribe, isSupported } from "firebase/messaging";
 import { app, db } from "./firebase";
-import { doc, setDoc } from "firebase/firestore";
+import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 
 // Função para registrar o Service Worker
 async function registerServiceWorker() {
@@ -18,7 +18,7 @@ async function registerServiceWorker() {
         appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID!,
       }).toString();
       
-      const registration = await navigator.serviceWorker.register(`/firebase-messaging-sw.js?${firebaseConfigParams}`);
+      const registration = await navigator.serviceWorker.register(`/firebase-messaging-sw.js?${firebaseConfigParams}`, { scope: '/' });
       console.log('Service Worker registrado com sucesso, escopo:', registration.scope);
       return registration;
     } catch (error) {
@@ -29,21 +29,17 @@ async function registerServiceWorker() {
   return null;
 }
 
-// Chamar o registro assim que o módulo for carregado no cliente
-if (typeof window !== 'undefined') {
-  registerServiceWorker();
-}
-
-
 export const requestPermissionAndGetToken = async (userId: string) => {
-    // A verificação `typeof window` garante que este código só é executado no cliente
-    if (typeof window === 'undefined' || !('Notification' in window)) {
-        console.log("Este navegador não suporta notificações de desktop.");
+    // Verificações para garantir que o código só roda no cliente e o navegador tem suporte.
+    if (typeof window === 'undefined' || !(await isSupported())) {
+        console.log("Este navegador não suporta Firebase Messaging.");
         return null;
     }
-
-    const messaging = getMessaging(app);
-
+    if (!("Notification" in window)) {
+        console.log("Este navegador não suporta a API de Notificações.");
+        return null;
+    }
+    
     // 1. Pedir permissão
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') {
@@ -51,29 +47,40 @@ export const requestPermissionAndGetToken = async (userId: string) => {
         return null;
     }
 
-    // 2. Obter o VAPID key do ambiente
+    // 2. Registar o Service Worker de forma explícita
+    const registration = await registerServiceWorker();
+    if (!registration) {
+        console.error("Registo do Service Worker falhou. Não é possível obter o token.");
+        return null;
+    }
+
+    // 3. Obter o VAPID key do ambiente
     const vapidKey = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY;
     if (!vapidKey) {
-        console.error("VAPID key for FCM not found in environment variables.");
+        console.error("VAPID key para o FCM não encontrada nas variáveis de ambiente.");
         return null;
     }
 
     try {
-        // 3. Obter o token
-        const currentToken = await getToken(messaging, { vapidKey });
+        const messaging = getMessaging(app);
+        // 4. Obter o token, passando o serviceWorkerRegistration
+        const currentToken = await getToken(messaging, { 
+            vapidKey,
+            serviceWorkerRegistration: registration,
+        });
 
         if (currentToken) {
-            // 4. Salvar o token no Firestore
+            // 5. Salvar o token no Firestore
             console.log('FCM Token obtido:', currentToken);
             const tokenRef = doc(db, "fcm_tokens", currentToken);
             await setDoc(tokenRef, {
                 uid: userId,
                 token: currentToken,
-                createdAt: new Date().toISOString(),
+                createdAt: serverTimestamp(),
             }, { merge: true });
             return currentToken;
         } else {
-            console.log('Não foi possível obter o token de registro. A permissão foi concedida?');
+            console.log('Não foi possível obter o token de registo. A permissão foi concedida?');
             return null;
         }
     } catch (err) {
@@ -84,7 +91,10 @@ export const requestPermissionAndGetToken = async (userId: string) => {
 
 // Lidar com mensagens recebidas enquanto o app está em primeiro plano
 export const onForegroundMessage = (callback: (payload: any) => void): Unsubscribe => {
-    if (typeof window !== 'undefined' && 'Notification' in window) {
+    if (typeof window !== 'undefined' && 'Notification' in window && 'serviceWorker' in navigator) {
+        isSupported().then(supported => {
+            if (!supported) return () => {};
+        });
         const messaging = getMessaging(app);
         const unsubscribe = onMessage(messaging, (payload) => {
             console.log('Mensagem recebida em primeiro plano. ', payload);

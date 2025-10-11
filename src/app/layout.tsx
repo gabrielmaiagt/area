@@ -32,8 +32,8 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
       </head>
       <body className="font-body antialiased">
-        <ThemeProvider>
-          <AuthProvider>
+        <AuthProvider>
+          <ThemeProvider>
             <Suspense>
               {isAuthRoute ? (
                 <div className="min-h-screen flex items-center justify-center p-4 bg-muted/20">
@@ -44,8 +44,8 @@ export default function RootLayout({
               )}
             </Suspense>
             <Toaster />
-          </AuthProvider>
-        </ThemeProvider>
+          </ThemeProvider>
+        </AuthProvider>
       </body>
     </html>
   );

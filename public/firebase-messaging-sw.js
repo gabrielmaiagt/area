@@ -1,39 +1,63 @@
+// Scripts for firebase and firebase messaging
+importScripts("https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js");
+importScripts("https://www.gstatic.com/firebasejs/9.23.0/firebase-messaging-compat.js");
 
-// O Service Worker para o Firebase Cloud Messaging.
-// Este ficheiro DEVE estar na pasta /public.
-
-// Importa os scripts necessários do Firebase.
-importScripts('https://www.gstatic.com/firebasejs/9.15.0/firebase-app-compat.js');
-importScripts('https://www.gstatic.com/firebasejs/9.15.0/firebase-messaging-compat.js');
-
-// Obtém a configuração do Firebase dos parâmetros da URL.
+// Get Firebase config from URL query params
 const urlParams = new URLSearchParams(self.location.search);
-const firebaseConfig = {
-    apiKey: urlParams.get('apiKey'),
-    authDomain: urlParams.get('authDomain'),
-    projectId: urlParams.get('projectId'),
-    storageBucket: urlParams.get('storageBucket'),
-    messagingSenderId: urlParams.get('messagingSenderId'),
-    appId: urlParams.get('appId'),
-};
+const firebaseConfig = Object.fromEntries(urlParams.entries());
 
-// Inicializa a aplicação Firebase.
-firebase.initializeApp(firebaseConfig);
+// Initialize Firebase
+if (firebaseConfig.apiKey) {
+  firebase.initializeApp(firebaseConfig);
 
-// Obtém a instância do Messaging.
-const messaging = firebase.messaging();
+  const messaging = firebase.messaging();
 
-// Adiciona um listener para quando uma notificação é recebida em segundo plano.
-messaging.onBackgroundMessage((payload) => {
-  console.log('[firebase-messaging-sw.js] Received background message ', payload);
+  // Handler for background messages
+  messaging.onBackgroundMessage((payload) => {
+    console.log(
+      "[firebase-messaging-sw.js] Received background message ",
+      payload
+    );
+    
+    const notificationTitle = payload.notification?.title || (payload.data && payload.data.title) || "Nova Notificação";
+    const notificationOptions = {
+      body: payload.notification?.body || (payload.data && payload.data.body) || "",
+      icon: payload.notification?.icon || (payload.data && payload.data.icon) || "/logo.png",
+      data: {
+        url: payload.fcmOptions?.link || (payload.data && payload.data.url) || self.origin,
+      },
+    };
+
+    self.registration.showNotification(notificationTitle, notificationOptions);
+  });
+} else {
+    console.error("Firebase config not found in Service Worker. Push notifications will not work in the background.");
+}
+
+
+// Handler for when a notification is clicked
+self.addEventListener("notificationclick", (event) => {
+  console.log("[firebase-messaging-sw.js] Notification click Received.", event.notification);
+
+  event.notification.close();
   
-  // Extrai o título e o corpo da notificação.
-  const notificationTitle = payload.notification.title;
-  const notificationOptions = {
-    body: payload.notification.body,
-    icon: '/logo.png' // Caminho para o ícone da notificação.
-  };
-
-  // Exibe a notificação usando a API de Notificações do navegador.
-  self.registration.showNotification(notificationTitle, notificationOptions);
+  const urlToOpen = event.notification.data?.url || self.origin;
+  
+  event.waitUntil(
+    clients.matchAll({
+      type: "window",
+      includeUncontrolled: true,
+    }).then((clientList) => {
+      // If a window for the app is already open, focus it
+      for (const client of clientList) {
+        if (client.url === urlToOpen && "focus" in client) {
+          return client.focus();
+        }
+      }
+      // Otherwise, open a new window
+      if (clients.openWindow) {
+        return clients.openWindow(urlToOpen);
+      }
+    })
+  );
 });
