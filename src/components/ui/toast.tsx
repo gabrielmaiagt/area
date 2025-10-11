@@ -32,9 +32,9 @@ const toastVariants = cva(
       variant: {
         default: "border bg-background/80 backdrop-blur-lg text-foreground",
         destructive:
-          "destructive group border-destructive/50 bg-destructive/20 text-destructive-foreground backdrop-blur-lg",
+          "destructive group border-destructive/50 bg-destructive/20 text-foreground",
         success:
-          "success group border-emerald-500/50 bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 backdrop-blur-lg",
+          "success group border-emerald-500/50 bg-emerald-500/20 text-emerald-foreground",
       },
     },
     defaultVariants: {
