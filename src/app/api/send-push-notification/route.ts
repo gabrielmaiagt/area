@@ -28,12 +28,12 @@ export async function POST(request: NextRequest) {
         
         const uniqueTokens = [...new Set(tokens)];
 
-        // CORREÇÃO: Enviar como uma notificação "data-only" para dar controlo total ao Service Worker.
+        // Enviar como uma notificação "data-only" para dar controlo total ao Service Worker.
         const message = {
             data: {
                 title,
                 body: messageBody,
-                icon: '/logo.png', // Ícone padrão
+                icon: 'https://i.postimg.cc/qRMw2F8T/logo-escura.png', // Ícone padrão
                 url: link || process.env.NEXT_PUBLIC_APP_URL || '/', // Link para abrir ao clicar
             },
             tokens: uniqueTokens,
