@@ -1,7 +1,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/firebase";
-import { collection, getDocs, query, where, documentId } from "firebase/firestore";
+import { collection, getDocs, query, where, documentId, addDoc, serverTimestamp } from "firebase/firestore";
 import nodemailer from "nodemailer";
 import { getAuth } from "firebase-admin/auth";
 import { getAdminApp } from "@/lib/firebase-admin";
@@ -57,10 +57,12 @@ export async function POST(request: NextRequest) {
 
         const usersRef = collection(db, "users");
         let q;
+        let targetDescription = "Todos os usuários";
 
         if (Array.isArray(userIds) && userIds.length > 0) {
             // Fetch only selected users
             q = query(usersRef, where(documentId(), "in", userIds));
+            targetDescription = `${userIds.length} usuário(s) selecionado(s)`;
         } else {
             // Fetch all users
             q = query(usersRef);
@@ -79,6 +81,15 @@ export async function POST(request: NextRequest) {
         }
         
         await sendBulkEmail(recipientEmails, subject, message);
+
+        // Log the sent email to history
+        await addDoc(collection(db, 'email_history'), {
+            subject,
+            message,
+            recipientCount: recipientEmails.length,
+            sentAt: serverTimestamp(),
+            target: targetDescription,
+        });
 
         return NextResponse.json({ 
             message: `${recipientEmails.length} e-mails foram colocados na fila para envio.` 

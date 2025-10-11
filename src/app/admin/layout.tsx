@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { BookOpen, LayoutDashboard, Menu, Shield, Users, Bell, LayoutList, FileText, Image as ImageIcon, Mail } from "lucide-react";
+import { BookOpen, LayoutDashboard, Menu, Shield, Users, Bell, LayoutList, FileText, Image as ImageIcon, Mail, History } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
@@ -23,6 +23,7 @@ const navItems = [
   { href: "/admin/banner", label: "Banner", icon: ImageIcon },
   { href: "/admin/notifications", label: "Notificações", icon: Bell },
   { href: "/admin/send-email", label: "Enviar Email", icon: Mail },
+  { href: "/admin/email-history", label: "Histórico de Emails", icon: History },
   { href: "/admin/logs", label: "Logs", icon: FileText },
 ];
 
