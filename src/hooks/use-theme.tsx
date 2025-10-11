@@ -2,6 +2,8 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
+import { onForegroundMessage } from '@/lib/firebase-messaging';
+import { useToast } from './use-toast';
 
 type ThemeMode = "light" | "dark" | "system";
 type ThemeColor = "violet" | "green" | "blue" | "orange" | "gray";
@@ -16,6 +18,7 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
+    const { toast } = useToast();
     const [themeColor, setThemeColorState] = useState<ThemeColor>('violet');
     const [themeMode, setThemeModeState] = useState<ThemeMode>('dark');
     const [isMounted, setIsMounted] = useState(false);
@@ -35,6 +38,24 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
             console.error("Could not access localStorage:", error);
         }
     }, []);
+
+    // Effect to handle foreground notifications
+    useEffect(() => {
+        if (isMounted) {
+            const unsubscribe = onForegroundMessage((payload) => {
+                console.log('Foreground message received:', payload);
+                if (payload.notification) {
+                    toast({
+                        title: payload.notification.title,
+                        description: payload.notification.body,
+                    });
+                }
+            });
+            
+            // Cleanup the subscription when the component unmounts
+            return () => unsubscribe();
+        }
+    }, [isMounted, toast]);
 
     const setThemeColor = useCallback((newTheme: ThemeColor) => {
         try {

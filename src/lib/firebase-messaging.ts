@@ -1,7 +1,7 @@
 
 "use client";
 
-import { getMessaging, getToken, onMessage } from "firebase/messaging";
+import { getMessaging, getToken, onMessage, Unsubscribe } from "firebase/messaging";
 import { app, db } from "./firebase";
 import { doc, setDoc } from "firebase/firestore";
 
@@ -82,14 +82,16 @@ export const requestPermissionAndGetToken = async (userId: string) => {
     }
 };
 
-// Opcional: Lidar com mensagens recebidas enquanto o app está em primeiro plano
-export const onForegroundMessage = () => {
+// Lidar com mensagens recebidas enquanto o app está em primeiro plano
+export const onForegroundMessage = (callback: (payload: any) => void): Unsubscribe => {
     if (typeof window !== 'undefined' && 'Notification' in window) {
         const messaging = getMessaging(app);
-        onMessage(messaging, (payload) => {
+        const unsubscribe = onMessage(messaging, (payload) => {
             console.log('Mensagem recebida em primeiro plano. ', payload);
-            // Você pode exibir uma notificação personalizada aqui, se desejar
-            // Ex: new Notification(payload.notification.title, { body: payload.notification.body });
+            callback(payload);
         });
+        return unsubscribe;
     }
+    // Return a no-op function if messaging is not supported
+    return () => {};
 };
