@@ -1,7 +1,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/firebase";
-import { collection, getDocs, query } from "firebase/firestore";
+import { collection, getDocs, query, where, documentId } from "firebase/firestore";
 import nodemailer from "nodemailer";
 import { getAuth } from "firebase-admin/auth";
 import { getAdminApp } from "@/lib/firebase-admin";
@@ -44,7 +44,7 @@ async function sendBulkEmail(recipients: string[], subject: string, htmlMessage:
 export async function POST(request: NextRequest) {
     try {
         const body = await request.json();
-        const { subject, message } = body;
+        const { subject, message, userIds } = body;
 
         if (!subject || !message) {
             return NextResponse.json({ error: "Assunto e mensagem são obrigatórios." }, { status: 400 });
@@ -54,14 +54,18 @@ export async function POST(request: NextRequest) {
         const adminApp = getAdminApp();
         const authToken = request.headers.get('Authorization')?.split('Bearer ')[1];
         // Este é um espaço reservado. A autenticação real do administrador deve ser implementada aqui.
-        // Por agora, vamos prosseguir, assumindo que apenas administradores podem aceder a esta rota.
-        // Exemplo: const decodedToken = await getAuth(adminApp).verifyIdToken(authToken);
-        // if (decodedToken.role !== 'admin') {
-        //     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-        // }
 
         const usersRef = collection(db, "users");
-        const q = query(usersRef);
+        let q;
+
+        if (Array.isArray(userIds) && userIds.length > 0) {
+            // Fetch only selected users
+            q = query(usersRef, where(documentId(), "in", userIds));
+        } else {
+            // Fetch all users
+            q = query(usersRef);
+        }
+
         const querySnapshot = await getDocs(q);
 
         if (querySnapshot.empty) {

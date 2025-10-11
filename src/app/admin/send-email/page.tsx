@@ -1,16 +1,25 @@
 
 "use client"
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Send } from "lucide-react";
+import { Send, AlertTriangle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertTriangle } from "lucide-react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { db } from "@/lib/firebase";
+import { collection, getDocs, query, orderBy } from "firebase/firestore";
+import { MultiSelect, type MultiSelectOption } from "@/components/ui/multi-select";
+
+type User = {
+    id: string;
+    name: string;
+    email: string;
+}
 
 export default function AdminSendEmailPage() {
     const { toast } = useToast();
@@ -18,12 +27,40 @@ export default function AdminSendEmailPage() {
     const [message, setMessage] = useState("");
     const [isSending, setIsSending] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [sendTo, setSendTo] = useState("all");
+    const [allUsers, setAllUsers] = useState<MultiSelectOption[]>([]);
+    const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
+    const [loadingUsers, setLoadingUsers] = useState(false);
+
+    useEffect(() => {
+        const fetchUsers = async () => {
+            setLoadingUsers(true);
+            try {
+                const usersCollection = collection(db, "users");
+                const q = query(usersCollection, orderBy("name"));
+                const snapshot = await getDocs(q);
+                const usersList = snapshot.docs.map(doc => {
+                    const data = doc.data();
+                    return {
+                        value: doc.id,
+                        label: `${data.name} <${data.email}>`,
+                    };
+                });
+                setAllUsers(usersList);
+            } catch (error) {
+                toast({ variant: "destructive", title: "Erro ao carregar usuários" });
+            } finally {
+                setLoadingUsers(false);
+            }
+        };
+        fetchUsers();
+    }, [toast]);
 
     const handleSendEmail = async (e: React.FormEvent) => {
         e.preventDefault();
         setError(null);
 
-        if(!subject.trim() || !message.trim()) {
+        if (!subject.trim() || !message.trim()) {
             toast({
                 variant: "destructive",
                 title: "Campos obrigatórios",
@@ -32,15 +69,30 @@ export default function AdminSendEmailPage() {
             return;
         }
 
+        if (sendTo === 'selected' && selectedUsers.length === 0) {
+            toast({
+                variant: "destructive",
+                title: "Nenhum usuário selecionado",
+                description: "Por favor, selecione pelo menos um usuário para enviar o e-mail.",
+            });
+            return;
+        }
+
         setIsSending(true);
         
+        const payload = {
+            subject,
+            message,
+            userIds: sendTo === 'selected' ? selectedUsers : undefined,
+        };
+
         try {
             const response = await fetch('/api/send-bulk-email', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({ subject, message }),
+                body: JSON.stringify(payload),
             });
 
             const result = await response.json();
@@ -51,10 +103,11 @@ export default function AdminSendEmailPage() {
 
             toast({
                 title: "E-mails na fila para envio!",
-                description: result.message || "A sua mensagem está a ser processada e será enviada a todos os utilizadores.",
+                description: result.message || "A sua mensagem está a ser processada.",
             });
             setSubject("");
             setMessage("");
+            setSelectedUsers([]);
 
         } catch (err: any) {
             console.error("Error sending bulk email: ", err);
@@ -84,7 +137,35 @@ export default function AdminSendEmailPage() {
                         <CardTitle>Compor E-mail</CardTitle>
                         <CardDescription>Esta mensagem será enviada para o e-mail de cada utilizador.</CardDescription>
                     </CardHeader>
-                    <CardContent className="space-y-4">
+                    <CardContent className="space-y-6">
+                        <div className="space-y-2">
+                             <Label>Destinatários</Label>
+                             <RadioGroup value={sendTo} onValueChange={setSendTo} className="flex items-center gap-6">
+                                <div className="flex items-center space-x-2">
+                                    <RadioGroupItem value="all" id="all" />
+                                    <Label htmlFor="all">Todos os usuários</Label>
+                                </div>
+                                <div className="flex items-center space-x-2">
+                                    <RadioGroupItem value="selected" id="selected" />
+                                    <Label htmlFor="selected">Selecionar usuários</Label>
+                                </div>
+                            </RadioGroup>
+                        </div>
+                        
+                        {sendTo === 'selected' && (
+                            <div className="space-y-2">
+                                <Label htmlFor="users">Selecionar Usuários</Label>
+                                <MultiSelect
+                                    id="users"
+                                    options={allUsers}
+                                    selected={selectedUsers}
+                                    onChange={setSelectedUsers}
+                                    placeholder="Selecione os usuários..."
+                                    loading={loadingUsers}
+                                />
+                            </div>
+                        )}
+
                         <div className="space-y-2">
                             <Label htmlFor="subject">Assunto</Label>
                             <Input 
@@ -115,8 +196,8 @@ export default function AdminSendEmailPage() {
                         )}
                     </CardContent>
                     <CardFooter>
-                        <Button type="submit" disabled={isSending}>
-                            {isSending ? "Enviando para todos..." : <>
+                        <Button type="submit" disabled={isSending || (sendTo === 'selected' && loadingUsers)}>
+                            {isSending ? "Enviando..." : <>
                                 <Send className="mr-2 h-4 w-4" />
                                 Enviar E-mail
                             </>}
