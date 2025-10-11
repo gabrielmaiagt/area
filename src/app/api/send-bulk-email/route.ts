@@ -84,7 +84,9 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ message: "Nenhum utilizador encontrado para enviar e-mail." }, { status: 200 });
         }
 
-        const recipientEmails = querySnapshot.docs.map(doc => doc.data().email).filter(email => !!email);
+        const recipientEmails = querySnapshot.docs
+            .map(doc => doc.data().email)
+            .filter(email => typeof email === 'string' && email.includes('@'));
 
         if (recipientEmails.length === 0) {
             return NextResponse.json({ message: "Nenhum utilizador com e-mail válido encontrado." }, { status: 200 });
