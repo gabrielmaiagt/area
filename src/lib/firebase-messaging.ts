@@ -18,7 +18,9 @@ async function registerServiceWorker() {
         appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID!,
       }).toString();
       
-      const registration = await navigator.serviceWorker.register(`/firebase-messaging-sw.js?${firebaseConfigParams}`, { scope: '/' });
+      // CORREÇÃO: Removido o { scope: '/' } para permitir que o navegador use o escopo padrão e mais seguro,
+      // evitando conflitos de permissão em alguns ambientes.
+      const registration = await navigator.serviceWorker.register(`/firebase-messaging-sw.js?${firebaseConfigParams}`);
       console.log('Service Worker registrado com sucesso, escopo:', registration.scope);
       return registration;
     } catch (error) {
