@@ -12,17 +12,71 @@ import { db, storage } from "@/lib/firebase";
 import { ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 import NextImage from "next/image";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Upload, Image as ImageIcon, Trash2 } from "lucide-react";
+import { Upload, Image as ImageIcon, Trash2, Crop } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from "@/components/ui/dialog";
+import ReactCrop, { type Crop as CropType, centerCrop, makeAspectCrop } from 'react-image-crop';
+import 'react-image-crop/dist/ReactCrop.css';
+
+// Aspect ratio for the banner
+const ASPECT_RATIO = 1920 / 512;
+const MIN_DIMENSION = 150;
+
+function getCroppedImg(image: HTMLImageElement, crop: CropType): Promise<Blob> {
+  const canvas = document.createElement("canvas");
+  const scaleX = image.naturalWidth / image.width;
+  const scaleY = image.naturalHeight / image.height;
+  canvas.width = crop.width;
+  canvas.height = crop.height;
+  const ctx = canvas.getContext("2d");
+
+  if (!ctx) {
+    return Promise.reject(new Error('Failed to get canvas context'));
+  }
+
+  const pixelRatio = window.devicePixelRatio;
+  canvas.width = crop.width * pixelRatio;
+  canvas.height = crop.height * pixelRatio;
+  ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  ctx.imageSmoothingQuality = "high";
+
+  ctx.drawImage(
+    image,
+    crop.x * scaleX,
+    crop.y * scaleY,
+    crop.width * scaleX,
+    crop.height * scaleY,
+    0,
+    0,
+    crop.width,
+    crop.height
+  );
+
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        reject(new Error('Canvas is empty'));
+        return;
+      }
+      resolve(blob);
+    }, "image/jpeg", 0.95);
+  });
+}
 
 export default function AdminBannerPage() {
     const [imageUrl, setImageUrl] = useState<string | null>(null);
     const [linkUrl, setLinkUrl] = useState('');
-    const [imageFile, setImageFile] = useState<File | null>(null);
+    const [imageFile, setImageFile] = useState<File | null>(null); // This will be the cropped image file
     const [loading, setLoading] = useState(true);
     const [isSaving, setIsSaving] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const imgRef = useRef<HTMLImageElement>(null);
     const { toast } = useToast();
+
+    // Cropper state
+    const [imgSrc, setImgSrc] = useState('');
+    const [crop, setCrop] = useState<CropType>();
+    const [isCropperOpen, setIsCropperOpen] = useState(false);
 
     const bannerRef = doc(db, "settings", "promoBanner");
 
@@ -46,15 +100,47 @@ export default function AdminBannerPage() {
         fetchBannerData();
     }, [toast]);
 
+    const onImageLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
+      const { width, height } = e.currentTarget;
+      const crop = makeAspectCrop(
+        {
+          unit: '%',
+          width: 90,
+        },
+        ASPECT_RATIO,
+        width,
+        height
+      );
+      const centeredCrop = centerCrop(crop, width, height);
+      setCrop(centeredCrop);
+    };
+
     const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         if (file) {
-            setImageFile(file);
             const reader = new FileReader();
-            reader.onloadend = () => {
-                setImageUrl(reader.result as string);
-            };
+            reader.addEventListener('load', () => {
+                setImgSrc(reader.result?.toString() || '');
+                setIsCropperOpen(true);
+            });
             reader.readAsDataURL(file);
+        }
+    };
+
+    const handleCropConfirm = async () => {
+        if (imgRef.current && crop && crop.width && crop.height) {
+            try {
+                const croppedImageBlob = await getCroppedImg(imgRef.current, crop);
+                const croppedImageFile = new File([croppedImageBlob], "cropped-banner.jpg", { type: "image/jpeg" });
+                
+                setImageFile(croppedImageFile);
+                setImageUrl(URL.createObjectURL(croppedImageFile));
+                setIsCropperOpen(false);
+                setImgSrc('');
+            } catch (error) {
+                 console.error("Error cropping image:", error);
+                 toast({ variant: "destructive", title: "Erro ao Recortar", description: "Não foi possível processar a imagem." });
+            }
         }
     };
 
@@ -64,7 +150,8 @@ export default function AdminBannerPage() {
             let finalImageUrl = imageUrl;
             
             if (imageFile) {
-                const filePath = `banners/promo-banner/${imageFile.name}`;
+                // We are uploading the new (cropped) file
+                const filePath = `banners/promo-banner/${Date.now()}-${imageFile.name}`;
                 const fileRef = storageRef(storage, filePath);
                 await uploadBytes(fileRef, imageFile);
                 finalImageUrl = await getDownloadURL(fileRef);
@@ -75,8 +162,8 @@ export default function AdminBannerPage() {
                 linkUrl: linkUrl,
             }, { merge: true });
 
-            setImageUrl(finalImageUrl);
-            setImageFile(null); 
+            setImageUrl(finalImageUrl); // Ensure UI shows the stored URL
+            setImageFile(null); // Clear the temporary file
 
             toast({ title: "Banner salvo!", description: "O banner da página inicial foi atualizado com sucesso." });
         } catch (error) {
@@ -90,9 +177,6 @@ export default function AdminBannerPage() {
     const handleRemoveBanner = async () => {
         setIsSaving(true);
         try {
-            // Se existir uma imagem antiga no storage (não local), pode-se deletar.
-            // Esta lógica pode ser complexa se o nome do ficheiro não for guardado.
-            // Por simplicidade, vamos apenas limpar os campos no Firestore.
             await updateDoc(bannerRef, {
                 imageUrl: null,
                 linkUrl: ''
@@ -114,97 +198,131 @@ export default function AdminBannerPage() {
 
 
     return (
-        <div className="space-y-6">
-            <div>
-                <h1 className="text-2xl font-bold">Gerir Banner da Página Inicial</h1>
-                <p className="text-muted-foreground">Altere a imagem e o link do banner promocional.</p>
-            </div>
+        <>
+            <div className="space-y-6">
+                <div>
+                    <h1 className="text-2xl font-bold">Gerir Banner da Página Inicial</h1>
+                    <p className="text-muted-foreground">Altere a imagem e o link do banner promocional.</p>
+                </div>
 
-            <Card className="max-w-4xl">
-                <CardHeader>
-                    <CardTitle>Configurações do Banner</CardTitle>
-                    <CardDescription>Faça o upload de uma nova imagem e defina o URL de destino.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-6 pt-6">
-                    <div>
-                        <Label>Pré-visualização do Banner</Label>
-                        <div className="mt-2 aspect-[1920/512] w-full rounded-lg border-2 border-dashed flex items-center justify-center bg-muted/50 overflow-hidden">
-                            {loading ? (
-                                <Skeleton className="w-full h-full" />
-                            ) : imageUrl ? (
-                                <NextImage
-                                    src={imageUrl}
-                                    alt="Preview do banner"
-                                    width={1920}
-                                    height={512}
-                                    className="w-full h-auto object-contain"
-                                />
-                            ) : (
-                                <div className="text-center text-muted-foreground">
-                                    <ImageIcon className="mx-auto h-12 w-12" />
-                                    <p>Nenhuma imagem de banner definida</p>
-                                </div>
-                            )}
+                <Card className="max-w-4xl">
+                    <CardHeader>
+                        <CardTitle>Configurações do Banner</CardTitle>
+                        <CardDescription>Faça o upload de uma nova imagem e defina o URL de destino.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-6 pt-6">
+                        <div>
+                            <Label>Pré-visualização do Banner</Label>
+                            <div className="mt-2 aspect-[1920/512] w-full rounded-lg border-2 border-dashed flex items-center justify-center bg-muted/50 overflow-hidden">
+                                {loading ? (
+                                    <Skeleton className="w-full h-full" />
+                                ) : imageUrl ? (
+                                    <NextImage
+                                        src={imageUrl}
+                                        alt="Preview do banner"
+                                        width={1920}
+                                        height={512}
+                                        className="w-full h-auto object-contain"
+                                    />
+                                ) : (
+                                    <div className="text-center text-muted-foreground">
+                                        <ImageIcon className="mx-auto h-12 w-12" />
+                                        <p>Nenhuma imagem de banner definida</p>
+                                    </div>
+                                )}
+                            </div>
                         </div>
-                    </div>
 
-                     <div>
-                        <input
-                            type="file"
-                            ref={fileInputRef}
-                            onChange={handleImageChange}
-                            className="hidden"
-                            accept="image/png, image/jpeg, image/webp"
-                            disabled={isSaving}
-                        />
-                        <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isSaving}>
-                            <Upload className="mr-2 h-4 w-4" />
-                            {imageFile ? `Alterar Imagem (${imageFile.name})` : "Carregar Nova Imagem"}
-                        </Button>
-                         <p className="text-xs text-muted-foreground mt-2">Recomendado: 1920x512 pixels.</p>
-                    </div>
-
-                    <div>
-                        <Label htmlFor="linkUrl">Link de Destino</Label>
-                        <Input
-                            id="linkUrl"
-                            placeholder="Ex: /cursos"
-                            value={linkUrl}
-                            onChange={(e) => setLinkUrl(e.target.value)}
-                            disabled={isSaving}
-                        />
-                         <p className="text-xs text-muted-foreground mt-2">Quando o utilizador clicar no banner, será redirecionado para este URL.</p>
-                    </div>
-                </CardContent>
-                 <CardFooter className="border-t px-6 py-4 flex justify-between">
-                    <Button onClick={handleSave} disabled={isSaving}>
-                        {isSaving ? "Salvando..." : "Salvar Alterações"}
-                    </Button>
-
-                     <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                             <Button variant="destructive" disabled={isSaving || (!imageUrl && !linkUrl)}>
-                                <Trash2 className="mr-2 h-4 w-4" />
-                                Remover Banner
+                         <div>
+                            <input
+                                type="file"
+                                ref={fileInputRef}
+                                onChange={handleImageChange}
+                                className="hidden"
+                                accept="image/png, image/jpeg, image/webp"
+                                disabled={isSaving}
+                            />
+                            <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} disabled={isSaving}>
+                                <Upload className="mr-2 h-4 w-4" />
+                                {imageFile ? `Alterar Imagem` : "Carregar Nova Imagem"}
                             </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                            <AlertDialogHeader>
-                                <AlertDialogTitle>Remover Banner?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                    Tem a certeza de que deseja remover o banner? A imagem e o link serão apagados.
-                                </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                <AlertDialogAction onClick={handleRemoveBanner} className="bg-destructive hover:bg-destructive/90">
-                                    Sim, Remover
-                                </AlertDialogAction>
-                            </AlertDialogFooter>
-                        </AlertDialogContent>
-                    </AlertDialog>
-                </CardFooter>
-            </Card>
-        </div>
+                             <p className="text-xs text-muted-foreground mt-2">Recomendado: 1920x512 pixels.</p>
+                        </div>
+
+                        <div>
+                            <Label htmlFor="linkUrl">Link de Destino</Label>
+                            <Input
+                                id="linkUrl"
+                                placeholder="Ex: /cursos"
+                                value={linkUrl}
+                                onChange={(e) => setLinkUrl(e.target.value)}
+                                disabled={isSaving}
+                            />
+                             <p className="text-xs text-muted-foreground mt-2">Quando o utilizador clicar no banner, será redirecionado para este URL.</p>
+                        </div>
+                    </CardContent>
+                     <CardFooter className="border-t px-6 py-4 flex justify-between">
+                        <Button onClick={handleSave} disabled={isSaving}>
+                            {isSaving ? "Salvando..." : "Salvar Alterações"}
+                        </Button>
+
+                         <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                                 <Button variant="destructive" disabled={isSaving || (!imageUrl && !linkUrl)}>
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Remover Banner
+                                </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                                <AlertDialogHeader>
+                                    <AlertDialogTitle>Remover Banner?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                        Tem a certeza de que deseja remover o banner? A imagem e o link serão apagados.
+                                    </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                                    <AlertDialogAction onClick={handleRemoveBanner} className="bg-destructive hover:bg-destructive/90">
+                                        Sim, Remover
+                                    </AlertDialogAction>
+                                </AlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
+                    </CardFooter>
+                </Card>
+            </div>
+            
+            <Dialog open={isCropperOpen} onOpenChange={setIsCropperOpen}>
+                <DialogContent className="max-w-4xl">
+                    <DialogHeader>
+                        <DialogTitle>Recortar Imagem do Banner</DialogTitle>
+                    </DialogHeader>
+                    <div className="my-4">
+                        {imgSrc && (
+                            <ReactCrop
+                                crop={crop}
+                                onChange={(c, percentCrop) => setCrop(percentCrop)}
+                                aspect={ASPECT_RATIO}
+                                minWidth={MIN_DIMENSION}
+                            >
+                                <img
+                                    ref={imgRef}
+                                    src={imgSrc}
+                                    alt="Imagem para recortar"
+                                    onLoad={onImageLoad}
+                                    style={{ maxHeight: "70vh" }}
+                                />
+                            </ReactCrop>
+                        )}
+                    </div>
+                    <DialogFooter>
+                        <DialogClose asChild>
+                            <Button variant="outline" onClick={() => setImgSrc('')}>Cancelar</Button>
+                        </DialogClose>
+                        <Button onClick={handleCropConfirm}><Crop className="mr-2 h-4 w-4" />Confirmar Recorte</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </>
     );
 }
