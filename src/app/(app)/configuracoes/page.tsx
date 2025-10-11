@@ -18,8 +18,11 @@ import { ref as storageRef, uploadBytes, getDownloadURL } from "firebase/storage
 import { Skeleton } from "@/components/ui/skeleton";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { User } from "lucide-react";
+import { User, Bell, AlertTriangle } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { requestPermissionAndGetToken } from "@/lib/firebase-messaging";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+
 
 // Schema for form validation
 const profileFormSchema = z.object({
@@ -28,6 +31,8 @@ const profileFormSchema = z.object({
 });
 
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
+
+type NotificationPermission = "default" | "granted" | "denied";
 
 export default function SettingsPage() {
   const { toast } = useToast();
@@ -39,6 +44,7 @@ export default function SettingsPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   
   const [initialUserData, setInitialUserData] = useState<{name: string, username: string, avatarUrl?: string} | null>(null);
+  const [notificationStatus, setNotificationStatus] = useState<NotificationPermission>('default');
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
@@ -47,6 +53,25 @@ export default function SettingsPage() {
       bio: "",
     },
   });
+
+  useEffect(() => {
+    // Check notification permission status on mount
+    if (typeof window !== "undefined" && "Notification" in window) {
+      setNotificationStatus(Notification.permission);
+    }
+  }, []);
+
+  const handleActivateNotifications = async () => {
+    if (!userId) return;
+    const token = await requestPermissionAndGetToken(userId);
+    if (token) {
+      toast({ title: "Notificações ativadas!", description: "Você receberá novidades por aqui." });
+    } else {
+      toast({ variant: "destructive", title: "Ativação falhou", description: "Não foi possível ativar as notificações. Verifique as permissões do seu navegador." });
+    }
+    // Update status after request
+    setNotificationStatus(Notification.permission);
+  }
 
   const fetchUserData = async () => {
       if (!userId) return;
@@ -316,6 +341,45 @@ export default function SettingsPage() {
           </Card>
         </form>
       </Form>
+
+       <Card>
+          <CardHeader>
+            <CardTitle>Notificações</CardTitle>
+            <CardDescription>Gerencie como você recebe notificações da plataforma.</CardDescription>
+          </CardHeader>
+          <CardContent>
+             {notificationStatus === 'granted' && (
+              <Alert variant="default" className="border-green-500/50 bg-green-500/10 text-green-700 dark:text-green-300">
+                <Bell className="h-4 w-4 !text-green-600 dark:!text-green-400" />
+                <AlertDescription>
+                  As notificações push estão ativas para este dispositivo.
+                </AlertDescription>
+              </Alert>
+            )}
+             {notificationStatus === 'denied' && (
+              <Alert variant="destructive">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertDescription>
+                  Você bloqueou as notificações. Para reativá-las, você precisa alterar as permissões de notificação nas configurações do seu navegador para este site.
+                </AlertDescription>
+              </Alert>
+            )}
+          </CardContent>
+          <CardFooter className="border-t px-6 py-4">
+            {notificationStatus === 'default' && (
+               <Button onClick={handleActivateNotifications}>
+                <Bell className="mr-2 h-4 w-4"/>
+                Ativar Notificações Push
+               </Button>
+            )}
+             {notificationStatus === 'granted' && (
+               <Button disabled>
+                <Bell className="mr-2 h-4 w-4"/>
+                Notificações Ativas
+               </Button>
+            )}
+          </CardFooter>
+        </Card>
     </div>
   );
 }
