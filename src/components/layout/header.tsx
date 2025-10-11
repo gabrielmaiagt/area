@@ -31,8 +31,6 @@ import { MainNav } from "@/components/layout/main-nav";
 import { useAuth } from "@/hooks/use-auth";
 import { Skeleton } from "../ui/skeleton";
 import { useTheme } from "@/hooks/use-theme";
-import { requestPermissionAndGetToken } from "@/lib/firebase-messaging";
-import { useToast } from "@/hooks/use-toast";
 
 
 type UserData = {
@@ -66,7 +64,6 @@ function HeaderSkeleton() {
 
 export function Header() {
   const router = useRouter();
-  const { toast } = useToast();
   const { currentUserId, logout, loading: authLoading } = useAuth();
   const [userData, setUserData] = useState<UserData | null>(null);
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -78,30 +75,6 @@ export function Header() {
   useEffect(() => {
     setIsClient(true);
   }, []);
-
-  // Effect to request push notification permission
-  useEffect(() => {
-    if (isClient && currentUserId) {
-      // Check if permission has been requested before
-      const permissionRequested = localStorage.getItem('pushPermissionRequested');
-      if (!permissionRequested) {
-        setTimeout(() => {
-          toast({
-            title: "Receba Notificações!",
-            description: "Ative as notificações para se manter atualizado com as novidades da plataforma.",
-            action: (
-              <Button onClick={() => requestPermissionAndGetToken(currentUserId)}>
-                Ativar
-              </Button>
-            ),
-            duration: 15000, // Show for 15 seconds
-          });
-          localStorage.setItem('pushPermissionRequested', 'true');
-        }, 5000); // Wait 5 seconds after login
-      }
-    }
-  }, [isClient, currentUserId, toast]);
-
 
   useEffect(() => {
     const fetchUserData = async () => {

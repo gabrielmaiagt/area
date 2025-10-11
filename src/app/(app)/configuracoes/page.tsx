@@ -1,5 +1,4 @@
 
-
 "use client"
 
 import { useState, useEffect, useRef } from "react";
@@ -20,8 +19,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { User, Bell, AlertTriangle } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-import { requestPermissionAndGetToken } from "@/lib/firebase-messaging";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { registerFcmSW, requestFcmToken } from "@/lib/fcm";
 
 
 // Schema for form validation
@@ -64,24 +63,27 @@ export default function SettingsPage() {
   const handleActivateNotifications = async () => {
     if (!userId) return;
 
-    // Se a permissão já está garantida, não faça nada.
     if (Notification.permission === 'granted') {
         toast({ title: "Notificações já estão ativas." });
         setNotificationStatus('granted');
         return;
     }
 
-    const token = await requestPermissionAndGetToken(userId);
+    try {
+        const registration = await registerFcmSW();
+        const token = await requestFcmToken(registration, userId);
+        
+        const currentPermission = Notification.permission;
+        setNotificationStatus(currentPermission);
 
-    // Atualiza o estado da UI com base no resultado
-    const currentPermission = Notification.permission;
-    setNotificationStatus(currentPermission);
-
-    if (token) {
-      toast({ title: "Notificações ativadas!", description: "Você receberá novidades por aqui." });
-    } else if (currentPermission !== 'granted') {
-      // Só mostra a falha se a permissão não foi concedida no final
-      toast({ variant: "destructive", title: "Ativação falhou", description: "Não foi possível ativar as notificações. Verifique as permissões do seu navegador." });
+        if (token) {
+          toast({ title: "Notificações ativadas!", description: "Você receberá novidades por aqui." });
+        } else if (currentPermission !== 'granted') {
+          toast({ variant: "destructive", title: "Ativação falhou", description: "Não foi possível ativar as notificações. Verifique as permissões do seu navegador." });
+        }
+    } catch (error) {
+        console.error("Error activating notifications:", error);
+        toast({ variant: "destructive", title: "Erro", description: "Ocorreu um erro inesperado ao tentar ativar as notificações." });
     }
   }
 

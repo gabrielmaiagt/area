@@ -2,12 +2,6 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import { onForegroundMessage } from '@/lib/firebase-messaging';
-import { useToast } from './use-toast';
-import { Button } from '@/components/ui/button';
-import { useAuth } from './use-auth';
-import { requestPermissionAndGetToken } from '@/lib/firebase-messaging';
-
 
 type ThemeMode = "light" | "dark" | "system";
 type ThemeColor = "violet" | "green" | "blue" | "orange" | "gray";
@@ -22,8 +16,6 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-    const { toast } = useToast();
-    const { currentUserId } = useAuth();
     const [themeColor, setThemeColorState] = useState<ThemeColor>('violet');
     const [themeMode, setThemeModeState] = useState<ThemeMode>('dark');
     const [isMounted, setIsMounted] = useState(false);
@@ -43,47 +35,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
             console.error("Could not access localStorage:", error);
         }
     }, []);
-
-    // Effect to handle foreground notifications
-    useEffect(() => {
-        if (isMounted) {
-            const unsubscribe = onForegroundMessage((payload) => {
-                console.log('Foreground message received:', payload);
-                if (payload.notification) {
-                    toast({
-                        title: payload.notification.title,
-                        description: payload.notification.body,
-                    });
-                }
-            });
-            
-            // Cleanup the subscription when the component unmounts
-            return () => unsubscribe();
-        }
-    }, [isMounted, toast]);
-
-    // Effect to request push notification permission
-    useEffect(() => {
-        if (isMounted && currentUserId) {
-          // Check if permission has been requested before
-          const permissionRequested = localStorage.getItem('pushPermissionRequested');
-          if (!permissionRequested) {
-            setTimeout(() => {
-              toast({
-                title: "Receba Notificações!",
-                description: "Ative as notificações para se manter atualizado com as novidades da plataforma.",
-                action: (
-                  <Button onClick={() => requestPermissionAndGetToken(currentUserId)}>
-                    Ativar
-                  </Button>
-                ),
-                duration: 15000, // Show for 15 seconds
-              });
-              localStorage.setItem('pushPermissionRequested', 'true');
-            }, 5000); // Wait 5 seconds after login
-          }
-        }
-    }, [isMounted, currentUserId, toast]);
 
     const setThemeColor = useCallback((newTheme: ThemeColor) => {
         try {

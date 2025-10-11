@@ -1,59 +1,42 @@
-
-// Give the service worker access to Firebase Messaging.
-// Note that you can only use Firebase Messaging here, other Firebase libraries
-// are not available in the service worker.
+/* Scripts compat */
 importScripts("https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/9.23.0/firebase-messaging-compat.js");
 
-// Initialize the Firebase app in the service worker by passing in
-// the messagingSenderId.
-const urlParams = new URLSearchParams(self.location.search);
-const firebaseConfig = Object.fromEntries(urlParams.entries());
+/* Versione SEMPRE que mudar esse arquivo */
+self.__SW_VERSION__ = "2025-10-11-03";
+self.addEventListener('install', () => {
+  self.skipWaiting();
+});
+self.addEventListener('activate', (event) => {
+  event.waitUntil(self.clients.claim());
+});
 
-if (firebaseConfig.projectId) {
-  firebase.initializeApp(firebaseConfig);
+/* Seu config público */
+firebase.initializeApp({
+  apiKey: "AIzaSyDf458xi83-IQMskiIJcmsy-HrLYrItRA4",
+  authDomain: "studio-5790951349-d2e87.firebaseapp.com",
+  projectId: "studio-5790951349-d2e87",
+  storageBucket: "studio-5790951349-d2e87.firebasestorage.app",
+  messagingSenderId: "150108774051",
+  appId: "1:150108774051:web:eb6ae2c4aba6260f10e916",
+});
 
-  // Retrieve an instance of Firebase Messaging so that it can handle background
-  // messages.
-  const messaging = firebase.messaging();
+const messaging = firebase.messaging();
 
-  messaging.onBackgroundMessage((payload) => {
-    console.log('[firebase-messaging-sw.js] Received background message ', payload);
-    
-    // Customize notification here
-    const notificationTitle = payload.notification?.title || (payload.data && payload.data.title) || "Nova Notificação";
-    const notificationOptions = {
-      body: payload.notification?.body || (payload.data && payload.data.body) || "",
-      icon: payload.notification?.icon || '/logo.png',
-      data: { 
-        url: payload.fcmOptions?.link || (payload.data && payload.data.url) || self.location.origin 
-      }
-    };
+/* BG handler: cobre notification e data-only */
+messaging.onBackgroundMessage((payload) => {
+  console.log("Background message received: ", payload);
+  const n = payload.notification || {};
+  const title = n.title || (payload.data && payload.data.title) || "Nova Notificação";
+  const body  = n.body  || (payload.data && payload.data.body)  || "";
+  const icon  = n.icon  || (payload.data && payload.data.icon)  || "/logo.png";
+  const url   = (payload.fcmOptions && payload.fcmOptions.link) || (payload.data && payload.data.url) || self.origin;
 
-    self.registration.showNotification(notificationTitle, notificationOptions);
-  });
-}
-
+  self.registration.showNotification(title, { body, icon, data: { url } });
+});
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const urlToOpen = (event.notification.data && event.notification.data.url) || self.location.origin;
-  
-  event.waitUntil(
-    self.clients.matchAll({
-      type: "window",
-      includeUncontrolled: true,
-    }).then((clientList) => {
-      // If a window for this origin is already open, focus it.
-      for (const client of clientList) {
-        if (client.url === urlToOpen && "focus" in client) {
-          return client.focus();
-        }
-      }
-      // Otherwise, open a new window.
-      if (self.clients.openWindow) {
-        return self.clients.openWindow(urlToOpen);
-      }
-    })
-  );
+  const url = (event.notification.data && event.notification.data.url) || self.origin;
+  event.waitUntil(clients.openWindow(url));
 });
