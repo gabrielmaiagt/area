@@ -89,6 +89,7 @@ export default function AdminNotificationsPage() {
         setIsSending(true);
         
         try {
+            // 1. Create the in-app notification
             await addDoc(collection(db, "notifications"), {
                 title,
                 message,
@@ -96,9 +97,23 @@ export default function AdminNotificationsPage() {
                 readBy: [],
             });
 
+            // 2. Trigger the push notification API
+            const response = await fetch('/api/send-push-notification', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ title, body: message }),
+            });
+
+            if (!response.ok) {
+                const errorResult = await response.json();
+                throw new Error(errorResult.error || 'Falha ao enviar notificações push.');
+            }
+
             toast({
                 title: "Notificação enviada!",
-                description: "A notificação foi enviada para os usuários.",
+                description: "A notificação foi criada e as notificações push foram enviadas.",
             });
             setTitle("");
             setMessage("");
@@ -109,7 +124,7 @@ export default function AdminNotificationsPage() {
              toast({
                 variant: "destructive",
                 title: "Erro ao enviar",
-                description: "Não foi possível enviar a notificação.",
+                description: (error as Error).message || "Não foi possível enviar a notificação.",
             });
         } finally {
             setIsSending(false);
@@ -141,7 +156,7 @@ export default function AdminNotificationsPage() {
                     <Card>
                         <CardHeader>
                             <CardTitle>Compor Notificação</CardTitle>
-                            <CardDescription>Esta mensagem será exibida no painel de notificações dos usuários.</CardDescription>
+                            <CardDescription>Esta mensagem será exibida no painel de notificações e enviada como uma notificação push.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <div className="space-y-2">
