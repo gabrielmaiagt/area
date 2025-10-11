@@ -63,14 +63,26 @@ export default function SettingsPage() {
 
   const handleActivateNotifications = async () => {
     if (!userId) return;
+
+    // Se a permissão já está garantida, não faça nada.
+    if (Notification.permission === 'granted') {
+        toast({ title: "Notificações já estão ativas." });
+        setNotificationStatus('granted');
+        return;
+    }
+
     const token = await requestPermissionAndGetToken(userId);
+
+    // Atualiza o estado da UI com base no resultado
+    const currentPermission = Notification.permission;
+    setNotificationStatus(currentPermission);
+
     if (token) {
       toast({ title: "Notificações ativadas!", description: "Você receberá novidades por aqui." });
-    } else {
+    } else if (currentPermission !== 'granted') {
+      // Só mostra a falha se a permissão não foi concedida no final
       toast({ variant: "destructive", title: "Ativação falhou", description: "Não foi possível ativar as notificações. Verifique as permissões do seu navegador." });
     }
-    // Update status after request
-    setNotificationStatus(Notification.permission);
   }
 
   const fetchUserData = async () => {
