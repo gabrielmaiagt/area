@@ -1,39 +1,38 @@
-// Importar os scripts do Firebase SDK.
-// Estes nomes de ficheiro são fornecidos pela biblioteca do Firebase.
-importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
-importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
 
-// A configuração do seu projeto Firebase.
-// É seguro expor esta configuração, pois a segurança é gerida pelas Regras de Segurança do Firebase.
+// Import the Firebase scripts
+importScripts("https://www.gstatic.com/firebasejs/9.15.0/firebase-app-compat.js");
+importScripts("https://www.gstatic.com/firebasejs/9.15.0/firebase-messaging-compat.js");
+
+// Define a configuração do Firebase diretamente no script.
+// Esta é a maneira correta de fazer isso num Service Worker.
 const firebaseConfig = {
-  "projectId": "studio-5790951349-d2e87",
-  "appId": "1:150108774051:web:eb6ae2c4aba6260f10e916",
-  "apiKey": "AIzaSyDf458xi83-IQMskiIJcmsy-HrLYrItRA4",
-  "authDomain": "studio-5790951349-d2e87.firebaseapp.com",
-  "messagingSenderId": "150108774051",
-  "storageBucket": "studio-5790951349-d2e87.firebasestorage.app"
+  apiKey: "AIzaSyDf458xi83-IQMskiIJcmsy-HrLYrItRA4",
+  authDomain: "studio-5790951349-d2e87.firebaseapp.com",
+  projectId: "studio-5790951349-d2e87",
+  storageBucket: "studio-5790951349-d2e87.firebasestorage.app",
+  messagingSenderId: "150108774051",
+  appId: "1:150108774051:web:eb6ae2c4aba6260f10e916",
 };
 
-// Inicializar a aplicação do Firebase no Service Worker.
+// Inicializa o Firebase com a configuração
 firebase.initializeApp(firebaseConfig);
 
-// Obter a instância do serviço de mensagens.
+// Obtém a instância do Messaging.
 const messaging = firebase.messaging();
 
-// Adicionar um manipulador para quando uma notificação é recebida em segundo plano.
+// Adiciona um manipulador para quando uma notificação é recebida
+// enquanto o app está em segundo plano ou fechado.
 messaging.onBackgroundMessage((payload) => {
   console.log(
     "[firebase-messaging-sw.js] Received background message ",
     payload
   );
-  
-  // Extrair o título e as opções da notificação do payload.
-  const notificationTitle = payload.data.title;
+
+  const notificationTitle = payload.data.title || "Nova Notificação";
   const notificationOptions = {
     body: payload.data.body,
-    icon: payload.data.icon || "/logo.png", // Usar um ícone padrão se não for fornecido
+    icon: payload.data.icon || "https://i.postimg.cc/qRMw2F8T/logo-escura.png", // Ícone de fallback
   };
 
-  // Exibir a notificação.
   self.registration.showNotification(notificationTitle, notificationOptions);
 });
