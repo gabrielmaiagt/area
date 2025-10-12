@@ -1,8 +1,10 @@
-// Import the Firebase app and messaging services
-import { initializeApp } from "firebase/app";
-import { getMessaging, onBackgroundMessage } from "firebase/messaging/sw";
+// Importar os scripts do Firebase SDK.
+// Estes nomes de ficheiro são fornecidos pela biblioteca do Firebase.
+importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
+importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
 
-// Your web app's Firebase configuration
+// A configuração do seu projeto Firebase.
+// É seguro expor esta configuração, pois a segurança é gerida pelas Regras de Segurança do Firebase.
 const firebaseConfig = {
   "projectId": "studio-5790951349-d2e87",
   "appId": "1:150108774051:web:eb6ae2c4aba6260f10e916",
@@ -12,49 +14,26 @@ const firebaseConfig = {
   "storageBucket": "studio-5790951349-d2e87.firebasestorage.app"
 };
 
-const app = initializeApp(firebaseConfig);
-const messaging = getMessaging(app);
+// Inicializar a aplicação do Firebase no Service Worker.
+firebase.initializeApp(firebaseConfig);
 
-onBackgroundMessage(messaging, (payload) => {
-  console.log('[firebase-messaging-sw.js] Received background message ', payload);
+// Obter a instância do serviço de mensagens.
+const messaging = firebase.messaging();
+
+// Adicionar um manipulador para quando uma notificação é recebida em segundo plano.
+messaging.onBackgroundMessage((payload) => {
+  console.log(
+    "[firebase-messaging-sw.js] Received background message ",
+    payload
+  );
   
-  // If the payload already has a notification, let the browser handle it.
-  // This prevents duplicate notifications.
-  if (payload.notification) {
-    return;
-  }
-
-  // Customize notification here
-  const notificationTitle = payload.data?.title || 'Nova Notificação';
+  // Extrair o título e as opções da notificação do payload.
+  const notificationTitle = payload.data.title;
   const notificationOptions = {
-    body: payload.data?.body || '',
-    icon: payload.data?.icon || 'https://i.postimg.cc/qRMw2F8T/logo-escura.png', // Fallback icon
-    data: {
-        url: payload.data?.url || '/'
-    }
+    body: payload.data.body,
+    icon: payload.data.icon || "/logo.png", // Usar um ícone padrão se não for fornecido
   };
 
+  // Exibir a notificação.
   self.registration.showNotification(notificationTitle, notificationOptions);
-});
-
-
-self.addEventListener('notificationclick', (event) => {
-    event.notification.close();
-    const urlToOpen = event.notification.data?.url || '/';
-
-    event.waitUntil(
-        clients.matchAll({
-            type: "window",
-        }).then((clientList) => {
-            for (let i = 0; i < clientList.length; i++) {
-                const client = clientList[i];
-                if (client.url === urlToOpen && 'focus' in client) {
-                    return client.focus();
-                }
-            }
-            if (clients.openWindow) {
-                return clients.openWindow(urlToOpen);
-            }
-        })
-    );
 });
