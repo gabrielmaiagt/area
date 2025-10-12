@@ -17,37 +17,49 @@ const firebaseConfig = {
   "storageBucket": "studio-5790951349-d2e87.firebasestorage.app"
 };
 
-firebase.initializeApp(firebaseConfig);
+const app = firebase.initializeApp(firebaseConfig);
+const messaging = firebase.messaging(app);
 
-// Retrieve an instance of Firebase Messaging so that it can handle background
-// messages.
-const messaging = firebase.messaging();
-
-messaging.onBackgroundMessage((payload) => {
-  console.log(
-    '[firebase-messaging-sw.js] Received background message ',
-    payload
-  );
-  
+// If you would like to customize notifications that are received in the
+// background (Web app is closed or not in browser tab) then you should
+// implement this optional method.
+// https://firebase.google.com/docs/cloud-messaging/js/receive#handle-messages-when-your-web-app-is-in-the-background
+messaging.onBackgroundMessage(function(payload) {
+  console.log('[firebase-messaging-sw.js] Received background message ', payload);
   // Customize notification here
-  const notificationTitle = payload.data.title || 'Nova Notificação';
+  const notificationTitle = payload.data.title;
   const notificationOptions = {
-    body: payload.data.body || 'Você tem uma nova mensagem.',
-    icon: payload.data.icon || 'https://i.postimg.cc/qRMw2F8T/logo-escura.png',
+    body: payload.data.body,
+    icon: payload.data.icon,
     data: {
-      url: payload.data.url || '/' // URL para abrir ao clicar
+      url: payload.data.url
     }
   };
 
-  self.registration.showNotification(notificationTitle, notificationOptions);
+  self.registration.showNotification(notificationTitle,
+    notificationOptions);
 });
 
-self.addEventListener('notificationclick', (event) => {
-    event.notification.close();
-    
-    const urlToOpen = event.notification.data.url || '/';
+// Optional: Handle notification clicks
+self.addEventListener('notificationclick', function(event) {
+  event.notification.close();
 
-    event.waitUntil(
-        clients.openWindow(urlToOpen)
-    );
+  const urlToOpen = event.notification.data.url || '/';
+
+  event.waitUntil(clients.matchAll({
+    type: 'window',
+    includeUncontrolled: true
+  }).then(function(clientList) {
+    // If a window for this site is already open, focus it.
+    for (let i = 0; i < clientList.length; i++) {
+      let client = clientList[i];
+      if (client.url === urlToOpen && 'focus' in client) {
+        return client.focus();
+      }
+    }
+    // Otherwise, open a new window.
+    if (clients.openWindow) {
+      return clients.openWindow(urlToOpen);
+    }
+  }));
 });
