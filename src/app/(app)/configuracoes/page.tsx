@@ -65,6 +65,9 @@ export default function SettingsPage() {
 
       try {
           const registration = await registerFcmSW();
+          if (!registration) {
+            throw new Error("Falha ao registrar o Service Worker.");
+          }
           const token = await requestFcmToken(registration, userId);
           
           if (token) {
@@ -72,12 +75,13 @@ export default function SettingsPage() {
               toast({ title: "Notificações ativadas!", description: "Você receberá novidades por aqui." });
           } else {
               // This might happen if getToken fails for other reasons after permission is granted
-              setNotificationStatus(Notification.permission);
-              toast({ variant: "destructive", title: "Ativação falhou", description: "Não foi possível obter o token de notificação. Tente recarregar a página." });
+              throw new Error("Não foi possível obter o token de notificação.");
           }
       } catch (error) {
           console.error("Error during token registration:", error);
-          toast({ variant: "destructive", title: "Erro", description: "Ocorreu um erro inesperado ao tentar registar o seu dispositivo." });
+          // Set status to denied to re-prompt or show blocked message
+          setNotificationStatus('denied');
+          toast({ variant: "destructive", title: "Ativação falhou", description: (error as Error).message || "Ocorreu um erro inesperado ao tentar registar o seu dispositivo." });
       }
   }
 
@@ -86,7 +90,7 @@ export default function SettingsPage() {
 
     if (Notification.permission === 'granted') {
         toast({ title: "As notificações já estão ativas." });
-        proceedWithTokenRegistration(); // Re-register token just in case
+        await proceedWithTokenRegistration(); // Re-register token just in case
         return;
     }
 
@@ -101,11 +105,12 @@ export default function SettingsPage() {
 
     try {
         const permission = await Notification.requestPermission();
-        setNotificationStatus(permission); // Update state with the user's choice
-
+        
         if (permission === 'granted') {
+            // Don't set status here. Let proceedWithTokenRegistration handle it on success.
             await proceedWithTokenRegistration();
         } else {
+            setNotificationStatus('denied');
             console.log('Permissão para notificações negada.');
             toast({
                 title: 'Permissão negada',
@@ -114,6 +119,7 @@ export default function SettingsPage() {
         }
     } catch (error) {
          console.error("Error requesting notification permission:", error);
+         setNotificationStatus('default'); // Reset state
          toast({ variant: "destructive", title: "Erro", description: "Ocorreu um erro inesperado ao pedir permissão." });
     }
   }
@@ -422,6 +428,12 @@ export default function SettingsPage() {
                 <Bell className="mr-2 h-4 w-4"/>
                 Notificações Ativas
                </Button>
+            )}
+             {notificationStatus === 'denied' && (
+                 <Button onClick={handleActivateNotifications}>
+                    <Bell className="mr-2 h-4 w-4" />
+                    Tentar Ativar Novamente
+                </Button>
             )}
           </CardFooter>
         </Card>
