@@ -60,30 +60,61 @@ export default function SettingsPage() {
     }
   }, []);
 
+  const proceedWithTokenRegistration = async () => {
+      if (!userId) return;
+
+      try {
+          const registration = await registerFcmSW();
+          const token = await requestFcmToken(registration, userId);
+          
+          if (token) {
+              setNotificationStatus('granted');
+              toast({ title: "Notificações ativadas!", description: "Você receberá novidades por aqui." });
+          } else {
+              // This might happen if getToken fails for other reasons after permission is granted
+              setNotificationStatus(Notification.permission);
+              toast({ variant: "destructive", title: "Ativação falhou", description: "Não foi possível obter o token de notificação. Tente recarregar a página." });
+          }
+      } catch (error) {
+          console.error("Error during token registration:", error);
+          toast({ variant: "destructive", title: "Erro", description: "Ocorreu um erro inesperado ao tentar registar o seu dispositivo." });
+      }
+  }
+
   const handleActivateNotifications = async () => {
-    if (!userId) return;
+    if (!userId || !('Notification' in window)) return;
 
     if (Notification.permission === 'granted') {
-        toast({ title: "Notificações já estão ativas." });
-        setNotificationStatus('granted');
+        toast({ title: "As notificações já estão ativas." });
+        proceedWithTokenRegistration(); // Re-register token just in case
+        return;
+    }
+
+    if (Notification.permission === 'denied') {
+        toast({
+            variant: 'destructive',
+            title: 'Notificações bloqueadas',
+            description: 'Você precisa de reativar as permissões nas definições do seu navegador.',
+        });
         return;
     }
 
     try {
-        const registration = await registerFcmSW();
-        const token = await requestFcmToken(registration, userId);
-        
-        const currentPermission = Notification.permission;
-        setNotificationStatus(currentPermission);
+        const permission = await Notification.requestPermission();
+        setNotificationStatus(permission); // Update state with the user's choice
 
-        if (token) {
-          toast({ title: "Notificações ativadas!", description: "Você receberá novidades por aqui." });
-        } else if (currentPermission !== 'granted') {
-          toast({ variant: "destructive", title: "Ativação falhou", description: "Não foi possível ativar as notificações. Verifique as permissões do seu navegador." });
+        if (permission === 'granted') {
+            await proceedWithTokenRegistration();
+        } else {
+            console.log('Permissão para notificações negada.');
+            toast({
+                title: 'Permissão negada',
+                description: 'Você optou por não receber notificações.',
+            });
         }
     } catch (error) {
-        console.error("Error activating notifications:", error);
-        toast({ variant: "destructive", title: "Erro", description: "Ocorreu um erro inesperado ao tentar ativar as notificações." });
+         console.error("Error requesting notification permission:", error);
+         toast({ variant: "destructive", title: "Erro", description: "Ocorreu um erro inesperado ao pedir permissão." });
     }
   }
 
