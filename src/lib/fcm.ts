@@ -37,10 +37,9 @@ export async function requestFcmToken(reg: ServiceWorkerRegistration | null, use
       return null;
   };
 
-  // CORREÇÃO: Adicionada a VAPID key diretamente.
-  const vapidKey = "BBae4VX0yuLpxXKcOlx99hanh2inSK2SAVrFew3w68HWY5rzsqIl5J1FURMk0OpwGQzUkGIMaALZ-vBGbCMAGPA";
+  const vapidKey = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY;
   if (!vapidKey) {
-        console.error("VAPID key para o FCM não encontrada.");
+        console.error("VAPID key para o FCM não encontrada em NEXT_PUBLIC_FIREBASE_VAPID_KEY.");
         return null;
   }
   const msg = getMessaging(app);
@@ -62,7 +61,6 @@ export async function requestFcmToken(reg: ServiceWorkerRegistration | null, use
             createdAt: serverTimestamp(),
             platform: "web",
         };
-        // CORREÇÃO: Nome da coleção corrigido para "fcm_tokens"
         await addDoc(collection(db, "fcm_tokens"), data);
     }
 
