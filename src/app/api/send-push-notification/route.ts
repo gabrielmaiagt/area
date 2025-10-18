@@ -28,13 +28,16 @@ export async function POST(request: NextRequest) {
         
         const uniqueTokens = [...new Set(tokens)];
 
+        // Use a URL de produção se disponível, caso contrário, use a de desenvolvimento
+        const appUrl = process.env.FIREBASE_APP_HOSTING_URL || process.env.NEXT_PUBLIC_APP_URL || '/';
+
         // Enviar como uma notificação "data-only" para dar controlo total ao Service Worker.
         const message = {
             data: {
                 title,
                 body: messageBody,
                 icon: 'https://i.postimg.cc/qRMw2F8T/logo-escura.png', // Ícone padrão
-                url: link || process.env.NEXT_PUBLIC_APP_URL || '/', // Link para abrir ao clicar
+                url: link || appUrl, // Link para abrir ao clicar
             },
             tokens: uniqueTokens,
         };
@@ -66,7 +69,7 @@ export async function POST(request: NextRequest) {
     } catch (error) {
         const errorMessage = (error instanceof Error) ? error.message : "Erro desconhecido";
         console.error("API de Notificação Push Falhou:", error);
-        await logToFirestore('error', `Falha crítica na API de notificações push: ${errorMessage}`, 'send-push-notification-error');
+        await logToFirestore('error', `Falha crítica na API de notificações push: ${errorMessage}`, 'send-push-notification-error', { error: String(error) });
         
         return NextResponse.json({
             error: `Erro do servidor: ${errorMessage}`

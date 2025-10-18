@@ -49,6 +49,9 @@ async function sendWelcomeEmail({ name, email, password }: { name: string; email
             pass: process.env.EMAIL_PASS,
         },
     });
+    
+    // Use a URL de produção se disponível, caso contrário, use a de desenvolvimento
+    const appUrl = process.env.FIREBASE_APP_HOSTING_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
 
     const emailHtml = `
         <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
@@ -60,7 +63,7 @@ async function sendWelcomeEmail({ name, email, password }: { name: string; email
                 ${password ? `<p style="margin: 5px 0 0 0;"><strong>Senha:</strong> ${password}</p>` : ''}
             </div>
             <p>Clique no botão abaixo para entrar na sua área de membros e começar a explorar.</p>
-            <a href="${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/entrar" style="background-color: #6a0dad; color: white; padding: 12px 25px; text-decoration: none; border-radius: 5px; display: inline-block; margin-top: 10px;">
+            <a href="${appUrl}/entrar" style="background-color: #6a0dad; color: white; padding: 12px 25px; text-decoration: none; border-radius: 5px; display: inline-block; margin-top: 10px;">
                 Entrar na Área de Membros
             </a>
             <p style="margin-top: 30px; font-size: 12px; color: #888;">
